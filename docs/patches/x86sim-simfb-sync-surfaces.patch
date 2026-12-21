@@ -1,0 +1,392 @@
+--- a/simfb.c
++++ b/simfb.c
+@@ -22,6 +22,9 @@
+ #include <unistd.h>
+ #include <sys/mman.h>
+ #include <time.h>
++#include <mach-o/dyld.h>
++#include <mach-o/loader.h>
++#include <dlfcn.h>
+ 
+ #define EXPORT __attribute__((visibility("default")))
+ 
+@@ -72,6 +75,10 @@
+ 	CFRuntimeBase base;
+ 	uint32_t width, height, presentation_mode;
+ 	IOSurfaceRef pending;
++	CGRect pending_rect;      // x86Sim: dirty bounds CA reported for the pending surface
++	bool pending_has_rect;
++	IOSurfaceRef surfaces[3]; // x86Sim: the rotating display surfaces kept in sync with each other
++	uint32_t nsurfaces;
+ 	void* cb_context;
+ 	dispatch_queue_t cb_queue;
+ 	SFBSwapchainCallback cb;
+@@ -81,6 +88,7 @@
+ 
+ static dispatch_queue_t dump_q;
+ static pthread_mutex_t gpu_lock = PTHREAD_MUTEX_INITIALIZER;
++static pthread_cond_t gpu_cond = PTHREAD_COND_INITIALIZER;
+ static CFTypeID conn_type, display_type, swapchain_type;
+ 
+ // Models 2: a device with several integrated screens (iPhone Duo: the outer "LCD" 1398x2034 and the inner "LCD-1"
+@@ -91,7 +99,7 @@
+ #define MAX_DISPLAYS 4
+ #define PRESENT_QUEUE 2
+ struct ring_hdr;
+-struct waiting { SFBSwapchainRef sc; IOSurfaceRef s; uint64_t target, id, t0ns; };   // target: last command buffer to wait for
++struct waiting { SFBSwapchainRef sc; IOSurfaceRef s; uint64_t target, id, t0ns; bool has_rect; CGRect rect; };   // target: last command buffer to wait for
+ struct disp {
+ 	SFBDisplayRef ref;
+ 	uint32_t id, w, h;
+@@ -113,10 +121,101 @@
+ 	SFBSwapchainRef vs_sc;
+ 	uint64_t vs_t0ns, vs_last_ns;
+ 	bool vs_armed;
++	bool vs_has_rect; CGRect vs_rect;
++	// x86Sim: persistent accumulated frame. CA rotates three IOSurfaces and renders only each surface's dirty
++	// bounds into it; the other two surfaces (and the untouched part of the presented one) hold stale or blank
++	// pixels. Applying the dirty rect onto the last complete frame gives every present a full, current image.
++	void* accum; uint32_t accum_w, accum_h, accum_stride; bool accum_valid;
++	uint64_t dump_count, dump_full_count, dump_partial_count;
+ 	uint64_t st_submits, st_superseded, st_watchdog, st_ready, st_wait_ns, st_wait_max_ns;
+ };
+ static struct disp disps[MAX_DISPLAYS];
+ static int ndisps;
++
++// x86Sim: CoreAnimation allocates three display surfaces and rotates them, rendering only each surface's dirty
++// bounds. A surface that missed an earlier full-screen damage keeps stale/blank pixels, which partial updates then
++// expose (text/buttons vanishing). Make all three swapchain allocations return the same IOSurface so every update
++// lands in one persistent backing store. QuartzCore's IOSurfaceCreate GOT entry is rebound (same technique as
++// metalhostd's VKMTLRebind); the alias is armed by SFBDisplayCreateSwapchain for the next three matching allocations.
++static uint32_t alias_w, alias_h, alias_remaining;
++static pthread_t alias_thread;
++static IOSurfaceRef alias_surface;
++static IOSurfaceRef (*real_iosurface_create)(CFDictionaryRef);
++static int alias_hooked;
++static pthread_mutex_t alias_lock = PTHREAD_MUTEX_INITIALIZER;
++
++static IOSurfaceRef alias_iosurface_create(CFDictionaryRef props) {
++	IOSurfaceRef s = real_iosurface_create ? real_iosurface_create(props) : NULL;
++	if (!s) return NULL;
++	if (alias_remaining > 0 && pthread_equal(pthread_self(), alias_thread)) {
++		uint32_t w = (uint32_t)IOSurfaceGetWidth(s), h = (uint32_t)IOSurfaceGetHeight(s);
++		if (w == alias_w && h == alias_h) {
++			pthread_mutex_lock(&alias_lock);
++			alias_remaining--;
++			unsigned n = 3 - alias_remaining;
++			if (!alias_surface) {
++				alias_surface = (IOSurfaceRef)CFRetain(s);
++				fprintf(stderr, "simfb: alias display surface %u/3 id=%u %ux%u (kept)\n", n, IOSurfaceGetID(s), w, h);
++			} else {
++				uint32_t oldid = IOSurfaceGetID(s), keepid = IOSurfaceGetID(alias_surface);
++				CFRelease(s);
++				s = (IOSurfaceRef)CFRetain(alias_surface);
++				fprintf(stderr, "simfb: alias display surface %u/3 id=%u -> shared id=%u\n", n, oldid, keepid);
++			}
++			if (alias_remaining == 0 && alias_surface) { CFRelease(alias_surface); alias_surface = NULL; }
++			pthread_mutex_unlock(&alias_lock);
++		}
++	}
++	return s;
++}
++
++static void rebind_iosurface_create(void) {
++	if (alias_hooked) return;
++	pthread_mutex_lock(&alias_lock);
++	if (alias_hooked) { pthread_mutex_unlock(&alias_lock); return; }
++	real_iosurface_create = (IOSurfaceRef (*)(CFDictionaryRef))dlsym(RTLD_DEFAULT, "IOSurfaceCreate");
++	void* mine = (void*)&IOSurfaceCreate;
++	if (!real_iosurface_create) { pthread_mutex_unlock(&alias_lock); return; }
++	int patched = 0, scanned_images = 0;
++	for (uint32_t i = 0; i < _dyld_image_count(); i++) {
++		const char* name = _dyld_get_image_name(i);
++		if (!name) continue;
++		if (strstr(name, "SimFramebuffer")) continue;
++		const struct mach_header_64* mh = (const struct mach_header_64*)_dyld_get_image_header(i);
++		if (!mh || mh->magic != MH_MAGIC_64) continue;
++		intptr_t slide = _dyld_get_image_vmaddr_slide(i);
++		const struct load_command* lc = (const struct load_command*)(mh + 1);
++		int image_patched = 0;
++		for (uint32_t c = 0; c < mh->ncmds; c++, lc = (const struct load_command*)((const char*)lc + lc->cmdsize)) {
++			if (lc->cmd != LC_SEGMENT_64) continue;
++			const struct segment_command_64* seg = (const struct segment_command_64*)lc;
++			if (strncmp(seg->segname, "__DATA", 6) != 0 && strcmp(seg->segname, "__AUTH_CONST") != 0 && strcmp(seg->segname, "__AUTH") != 0) continue;
++			void** p = (void**)(seg->vmaddr + slide);
++			size_t n = seg->vmsize / sizeof(void*);
++			for (size_t j = 0; j < n; j++) {
++				void* v = p[j];
++				if (v != (void*)real_iosurface_create && v != mine) continue;
++				uintptr_t page = (uintptr_t)&p[j] & ~(uintptr_t)4095;
++				if (mprotect((void*)page, 8192, PROT_READ | PROT_WRITE) == 0) { p[j] = (void*)alias_iosurface_create; patched++; image_patched++; }
++			}
++		}
++		if (image_patched) {
++			scanned_images++;
++			fprintf(stderr, "simfb: IOSurfaceCreate rebound in %s (%d entries)\n", name, image_patched);
++		}
++	}
++	if (patched) alias_hooked = 1;
++	fprintf(stderr, "simfb: IOSurfaceCreate GOT rebind patched=%d images=%d\n", patched, scanned_images);
++	pthread_mutex_unlock(&alias_lock);
++}
++
++static void arm_display_alias(SFBSwapchainRef sc) {
++	rebind_iosurface_create();
++	alias_w = (uint32_t)sc->width; alias_h = (uint32_t)sc->height;
++	alias_thread = pthread_self();
++	alias_remaining = 3;
++	fprintf(stderr, "simfb: display alias armed %ux%u (next 3 surfaces share one IOSurface)\n", alias_w, alias_h);
++}
+ static struct disp* disp_of(SFBDisplayRef d) { return d && d->idx < (uint32_t)ndisps ? &disps[d->idx] : &disps[0]; }
+ 
+ static CFTypeRef dict_get(CFTypeRef d, const char* k) {
+@@ -197,6 +296,8 @@
+ static void swapchain_finalize(CFTypeRef ref) {
+ 	SFBSwapchainRef sc = (SFBSwapchainRef)ref;
+ 	if (sc->pending) CFRelease(sc->pending);
++	for (uint32_t i = 0; i < sc->nsurfaces; i++) { if (sc->surfaces[i]) CFRelease(sc->surfaces[i]); sc->surfaces[i] = NULL; }
++	sc->nsurfaces = 0;
+ 	if (sc->cb) Block_release(sc->cb);
+ }
+ 
+@@ -370,12 +471,22 @@
+ EXPORT bool SFBSwapchainSwapBegin(SFBSwapchainRef sc, uint64_t t, CFErrorRef* e) {
+ 	gpu_hook();
+ 	if (sc->pending) { CFRelease(sc->pending); sc->pending = NULL; }
++	sc->pending_has_rect = false;
++	sc->pending_rect = CGRectZero;
+ 	return true;
+ }
+ EXPORT bool SFBSwapchainSwapAddSurface(SFBSwapchainRef sc, IOSurfaceRef s, uint64_t a, uint64_t b, CFErrorRef* e, CGRect src, CGRect dst) {
+ 	if (s) {
+ 		if (sc->pending) CFRelease(sc->pending);
+ 		sc->pending = (IOSurfaceRef)CFRetain(s);
++		// x86Sim: remember the dirty bounds CA drew into this surface (pixels; both rects are the same on iOS).
++		bool ok_src = isfinite(src.origin.x) && isfinite(src.origin.y) && isfinite(src.size.width) && isfinite(src.size.height) && src.size.width > 0 && src.size.height > 0;
++		bool ok_dst = isfinite(dst.origin.x) && isfinite(dst.origin.y) && isfinite(dst.size.width) && isfinite(dst.size.height) && dst.size.width > 0 && dst.size.height > 0;
++		if (ok_src || ok_dst) {
++			CGRect r = ok_src ? src : dst;
++			if (sc->pending_has_rect) sc->pending_rect = CGRectUnion(sc->pending_rect, r);
++			else { sc->pending_rect = r; sc->pending_has_rect = true; }
++		}
+ 	}
+ 	return true;
+ }
+@@ -551,21 +662,72 @@
+ 	file_seq = seq;
+ }
+ 
+-static void dump(SFBSwapchainRef sc, IOSurfaceRef s, uint64_t submit_ns) {   // on dump_q
++static void dump(SFBSwapchainRef sc, IOSurfaceRef s, uint64_t submit_ns, CGRect rect, bool has_rect) {   // on dump_q
+ 	struct disp* D = sc->d ?: &disps[0];
+ 	uint64_t t0 = now_ns();
+ 	IOSurfaceLock(s, kIOSurfaceLockReadOnly, NULL);
+ 	uint32_t w = (uint32_t)IOSurfaceGetWidth(s), h = (uint32_t)IOSurfaceGetHeight(s), stride = (uint32_t)IOSurfaceGetBytesPerRow(s);
++	const void* src_px = IOSurfaceGetBaseAddress(s);
+ 	uint64_t seq = ++sc->seq;
++	if (!src_px || !w || !h || stride < w * 4) { IOSurfaceUnlock(s, kIOSurfaceLockReadOnly, NULL); return; }
+ 	ring_open(D, stride, h);
+ 	struct ring_hdr* ring = D->ring;
+ 	size_t ring_slot_bytes = D->ring_slot_bytes;
+-	if (ring && (size_t)stride * h <= ring_slot_bytes) {
++	size_t bytes = (size_t)stride * h;
++	// x86Sim: accumulate the frame: start from the previous complete frame and apply this present's dirty bounds.
++	// CA renders into one of three rotating surfaces and only damages the changed rect, so the presented surface
++	// alone can be missing unchanged text/controls (the other surfaces are stale). A rect that covers the whole
++	// surface (or the first frame / no rect info) replaces the accumulated frame entirely.
++	if (!D->accum || D->accum_w != w || D->accum_h != h || D->accum_stride != stride) {
++		free(D->accum);
++		D->accum = malloc(bytes);
++		D->accum_w = w; D->accum_h = h; D->accum_stride = stride; D->accum_valid = false;
++	}
++	bool have_rect = has_rect;
++	int x0 = 0, y0 = 0, x1 = (int)w, y1 = (int)h;
++	if (have_rect) {
++		double rx = rect.origin.x, ry = rect.origin.y, rw = rect.size.width, rh = rect.size.height;
++		if (rx < 0) { rw += rx; rx = 0; }
++		if (ry < 0) { rh += ry; ry = 0; }
++		if (rx + rw > w) rw = w - rx;
++		if (ry + rh > h) rh = h - ry;
++		if (rw <= 0 || rh <= 0) { x0 = x1 = 0; y0 = y1 = 0; }
++		else { x0 = (int)floor(rx); y0 = (int)floor(ry); x1 = (int)ceil(rx + rw); y1 = (int)ceil(ry + rh); }
++		if (x0 < 0) x0 = 0; if (y0 < 0) y0 = 0; if (x1 > (int)w) x1 = (int)w; if (y1 > (int)h) y1 = (int)h;
++	}
++	bool full = !have_rect || (x0 == 0 && y0 == 0 && x1 >= (int)w && y1 >= (int)h);
++	bool empty = have_rect && (x1 <= x0 || y1 <= y0);
++	if (D->accum) {
++		if (!D->accum_valid || full) {
++			memcpy(D->accum, src_px, bytes);
++			D->accum_valid = true;
++			D->dump_full_count++;
++		} else if (!empty) {
++			for (int y = y0; y < y1; y++)
++				memcpy((char*)D->accum + (size_t)y * stride + (size_t)x0 * 4, (const char*)src_px + (size_t)y * stride + (size_t)x0 * 4, (size_t)(x1 - x0) * 4);
++			D->dump_partial_count++;
++		}
++	}
++	const void* out_px = D->accum ? D->accum : src_px;
++	D->dump_count++;
++	{
++		bool is_strip = (x0 == 78 && y0 == 592 && x1 == 324 && y1 == 596);
++		static _Atomic uint64_t nonstrip_logged;
++		if (!is_strip && atomic_fetch_add(&nonstrip_logged, 1) < 600)
++			fprintf(stderr, "simfb: nonstrip %llu surf=%u %ux%u rect=[%.1f,%.1f %.1fx%.1f] full=%d empty=%d accum=%d\n",
++				(unsigned long long)atomic_load(&nonstrip_logged), IOSurfaceGetID(s), w, h, rect.origin.x, rect.origin.y, rect.size.width, rect.size.height,
++				full, empty, D->accum_valid);
++	}
++	if (D->dump_count <= 12 || D->dump_count % 200 == 0)
++		fprintf(stderr, "simfb: dump %llu surf=%u %ux%u rect=[%.1f,%.1f %.1fx%.1f] has=%d full=%d empty=%d accum=%d (full=%llu partial=%llu)\n",
++			(unsigned long long)D->dump_count, IOSurfaceGetID(s), w, h, rect.origin.x, rect.origin.y, rect.size.width, rect.size.height,
++			has_rect, full, empty, D->accum_valid, (unsigned long long)D->dump_full_count, (unsigned long long)D->dump_partial_count);
++	if (ring && bytes <= ring_slot_bytes) {
+ 		uint32_t slot = (atomic_load_explicit(&ring->latest, memory_order_relaxed) + 1) % RING_SLOTS;
+ 		struct ring_slot* rs = &ring->slots[slot];
+ 		atomic_store_explicit(&rs->seq, 0, memory_order_relaxed);
+ 		atomic_thread_fence(memory_order_release);
+-		memcpy((char*)ring + RING_HDR + slot * ring_slot_bytes, IOSurfaceGetBaseAddress(s), (size_t)stride * h);
++		memcpy((char*)ring + RING_HDR + slot * ring_slot_bytes, out_px, bytes);
+ 		rs->time_ns = wall_ns(); rs->width = w; rs->height = h; rs->stride = stride;
+ 		{ uint64_t age = submit_ns ? (now_ns() - submit_ns) / 1000 : 0; rs->age_us = age > 0xffffffffu ? 0xffffffffu : (uint32_t)age; }
+ 		ring->width = w; ring->height = h; ring->stride = stride;
+@@ -593,7 +755,7 @@
+ 			dispatch_resume(file_timer);
+ 		}
+ 	} else {   // no ring: every frame to the file, as before (display 1)
+-		if (D == &disps[0]) file_write(IOSurfaceGetBaseAddress(s), w, h, stride, seq);
++		if (D == &disps[0]) file_write(out_px, w, h, stride, seq);
+ 		IOSurfaceUnlock(s, kIOSurfaceLockReadOnly, NULL);
+ 	}
+ 	uint64_t dt = now_ns() - t0;
+@@ -639,19 +801,21 @@
+ static void vsync_fire(struct disp* D) {   // on dump_q
+ 	pthread_mutex_lock(&gpu_lock);
+ 	IOSurfaceRef s = D->vs_s; SFBSwapchainRef sc = D->vs_sc; uint64_t t0ns = D->vs_t0ns;
+-	D->vs_s = NULL; D->vs_sc = NULL; D->vs_armed = false;
++	bool has_rect = D->vs_has_rect; CGRect rect = D->vs_rect;
++	D->vs_s = NULL; D->vs_sc = NULL; D->vs_has_rect = false; D->vs_armed = false;
+ 	uint64_t now = now_ns();
+ 	// keep the slot grid while frames keep coming; start a new one after a pause
+ 	D->vs_last_ns = (now - D->vs_last_ns < 2 * vs_period_ns) ? D->vs_last_ns + vs_period_ns : now;
+ 	if (D->vs_last_ns > now) D->vs_last_ns = now;
+ 	pthread_mutex_unlock(&gpu_lock);
+-	if (s) { dump(sc, s, t0ns); CFRelease(s); CFRelease(sc); }
++	if (s) { dump(sc, s, t0ns, rect, has_rect); CFRelease(s); CFRelease(sc); }
+ }
+ static void present_fire_locked(struct disp* D, size_t i) {   // gpu_lock held: copy waiting present i (and drop it from the queue)
+ 	struct waiting* present = D->present;
+ 	SFBSwapchainRef sc = present[i].sc;
+ 	IOSurfaceRef s = present[i].s;
+ 	uint64_t t0ns = present[i].t0ns;
++	bool has_rect = present[i].has_rect; CGRect rect = present[i].rect;
+ 	uint64_t w = now_ns() - present[i].t0ns;
+ 	D->st_wait_ns += w; if (w > D->st_wait_max_ns) D->st_wait_max_ns = w;
+ 	memmove(&present[i], &present[i + 1], (D->npresent - i - 1) * sizeof(present[0]));
+@@ -662,9 +826,9 @@
+ 		double f = hz ? atof(hz) : 60;
+ 		vs_period_ns = f > 0 ? (uint64_t)(1e9 / f) : 1;
+ 	}
+-	if (vs_period_ns <= 1) { dispatch_async(dump_q, ^{ dump(sc, s, t0ns); CFRelease(s); CFRelease(sc); }); return; }
++	if (vs_period_ns <= 1) { dispatch_async(dump_q, ^{ dump(sc, s, t0ns, rect, has_rect); CFRelease(s); CFRelease(sc); }); return; }
+ 	if (D->vs_s) { CFRelease(D->vs_s); CFRelease(D->vs_sc); D->st_superseded++; }
+-	D->vs_s = s; D->vs_sc = sc; D->vs_t0ns = t0ns;
++	D->vs_s = s; D->vs_sc = sc; D->vs_t0ns = t0ns; D->vs_rect = rect; D->vs_has_rect = has_rect;
+ 	if (!D->vs_armed) {
+ 		D->vs_armed = true;
+ 		uint64_t now = now_ns(), next = D->vs_last_ns + vs_period_ns;
+@@ -680,6 +844,7 @@
+ 	for (size_t i = 0; i < gpu_noutstanding; i++)
+ 		if (gpu_outstanding[i] == seq) { gpu_outstanding[i] = gpu_outstanding[--gpu_noutstanding]; break; }
+ 	for (int i = 0; i < ndisps; i++) present_fire_ready_locked(&disps[i]);
++	pthread_cond_broadcast(&gpu_cond);
+ 	pthread_mutex_unlock(&gpu_lock);
+ }
+ static void hooked_commit(id self, SEL cmd) {
+@@ -729,12 +894,79 @@
+ 		}
+ 		pthread_mutex_unlock(&gpu_lock);
+ 	});
++}
++
++// x86Sim: keep CA's rotating display surfaces in sync. CA renders only the dirty rect into the current surface;
++// copying that rect into the other two after the GPU work finishes gives every surface the complete UI, so partial
++// updates on any surface no longer expose stale/blank pixels. Runs on CA's render thread inside SwapSubmit, before
++// CA starts rendering the next frame into the next surface.
++static void sync_display_surfaces(SFBSwapchainRef sc, IOSurfaceRef s, CGRect rect, bool has_rect) {
++	bool found = false;
++	for (uint32_t i = 0; i < sc->nsurfaces; i++) if (sc->surfaces[i] == s) { found = true; break; }
++	if (!found) {
++		if (sc->nsurfaces == 3) {
++			for (uint32_t i = 0; i < 3; i++) CFRelease(sc->surfaces[i]);
++			sc->nsurfaces = 0;
++		}
++		sc->surfaces[sc->nsurfaces++] = (IOSurfaceRef)CFRetain(s);
++	}
++	if (sc->nsurfaces <= 1) return;
++	if (IOSurfaceLock(s, kIOSurfaceLockReadOnly, NULL) != 0) return;
++	uint32_t w = (uint32_t)IOSurfaceGetWidth(s), h = (uint32_t)IOSurfaceGetHeight(s), stride = (uint32_t)IOSurfaceGetBytesPerRow(s);
++	const char* src = IOSurfaceGetBaseAddress(s);
++	if (!src || !w || !h) { IOSurfaceUnlock(s, kIOSurfaceLockReadOnly, NULL); return; }
++	int x0 = 0, y0 = 0, x1 = (int)w, y1 = (int)h;
++	if (has_rect && isfinite(rect.origin.x) && isfinite(rect.origin.y) && isfinite(rect.size.width) && isfinite(rect.size.height)) {
++		double rx = rect.origin.x, ry = rect.origin.y, rw = rect.size.width, rh = rect.size.height;
++		if (rx < 0) { rw += rx; rx = 0; }
++		if (ry < 0) { rh += ry; ry = 0; }
++		if (rx + rw > w) rw = w - rx;
++		if (ry + rh > h) rh = h - ry;
++		if (rw <= 0 || rh <= 0) { IOSurfaceUnlock(s, kIOSurfaceLockReadOnly, NULL); return; }
++		x0 = (int)floor(rx); y0 = (int)floor(ry); x1 = (int)ceil(rx + rw); y1 = (int)ceil(ry + rh);
++		if (x0 < 0) x0 = 0; if (y0 < 0) y0 = 0; if (x1 > (int)w) x1 = (int)w; if (y1 > (int)h) y1 = (int)h;
++	}
++	size_t rowbytes = (size_t)(x1 - x0) * 4;
++	for (uint32_t i = 0; i < sc->nsurfaces; i++) {
++		IOSurfaceRef t = sc->surfaces[i];
++		if (!t || t == s) continue;
++		if ((uint32_t)IOSurfaceGetWidth(t) != w || (uint32_t)IOSurfaceGetHeight(t) != h) continue;
++		if (IOSurfaceLock(t, 0, NULL) != 0) continue;
++		uint32_t tstride = (uint32_t)IOSurfaceGetBytesPerRow(t);
++		char* dst = IOSurfaceGetBaseAddress(t);
++		if (dst && rowbytes) {
++			for (int y = y0; y < y1; y++)
++				memcpy(dst + (size_t)y * tstride + (size_t)x0 * 4, src + (size_t)y * stride + (size_t)x0 * 4, rowbytes);
++		}
++		IOSurfaceUnlock(t, 0, NULL);
++	}
++	IOSurfaceUnlock(s, kIOSurfaceLockReadOnly, NULL);
++	static _Atomic uint64_t sync_logged;
++	if (atomic_fetch_add(&sync_logged, 1) < 8)
++		fprintf(stderr, "simfb: sync surf=%u rect=[%d,%d %dx%d] surfaces=%u\n", IOSurfaceGetID(s), x0, y0, x1 - x0, y1 - y0, sc->nsurfaces);
+ }
+ 
+ EXPORT bool SFBSwapchainSwapSubmit(SFBSwapchainRef sc, CFErrorRef* e) {
+ 	IOSurfaceRef s = sc->pending;
+ 	sc->pending = NULL;
++	CGRect swap_rect = sc->pending_rect;
++	bool swap_has_rect = sc->pending_has_rect;
++	sc->pending_has_rect = false; sc->pending_rect = CGRectZero;
+ 	if (s) {
++		uint64_t target;
++		pthread_mutex_lock(&gpu_lock);
++		target = gpu_commits;
++		struct timespec ts;
++		clock_gettime(CLOCK_REALTIME, &ts);
++		ts.tv_sec += 30;
++		while (!gpu_done_upto(target)) {
++			if (pthread_cond_timedwait(&gpu_cond, &gpu_lock, &ts) == ETIMEDOUT) break;
++		}
++		bool ready = gpu_done_upto(target);
++		pthread_mutex_unlock(&gpu_lock);
++		if (ready) sync_display_surfaces(sc, s, swap_rect, swap_has_rect);
++	}
++	if (s) {
+ 		static dispatch_once_t once;
+ 		dispatch_once(&once, ^{ dump_q = dispatch_queue_create("simfb.dump", DISPATCH_QUEUE_SERIAL); });
+ 		CFRetain(sc);
+@@ -748,7 +980,7 @@
+ 			D->npresent--;
+ 		}
+ 		uint64_t id = ++present_ids;
+-		present[D->npresent++] = (struct waiting){ sc, s, gpu_commits, id, now_ns() };
++		present[D->npresent++] = (struct waiting){ sc, s, gpu_commits, id, now_ns(), swap_has_rect, swap_rect };
+ 		present_fire_ready_locked(D);
+ 		bool now = D->npresent == 0;
+ 		if (now) { stat_immediate++; D->st_ready++; } else stat_waited++;

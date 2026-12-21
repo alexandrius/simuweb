@@ -1,0 +1,12 @@
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+  Cross-Origin-Resource-Policy: same-origin
+
+/qemu/*.wasm
+  Content-Type: application/wasm
+
+# The asset filenames are not content-hashed, so keep this cache short:
+# a long immutable cache would serve stale emulator bits after an upgrade.
+/qemu/*
+  Cache-Control: public, max-age=3600

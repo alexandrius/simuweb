@@ -1,0 +1,932 @@
+SimuWeb development handoff
+Updated December 6, 2026 (Asia/Tbilisi)
+
+Real-SpringBoard work: see docs/LLM_HANDOVER.md (concise, actionable) and the
+"December 5, 2026: real SpringBoard under unkernel" section at the end of this
+file. The standalone UIKit fixture acceptance below remains valid.
+
+Acceptance
+
+Run Apple's iOS Simulator runtime inside the browser using x86Sim. A static
+server may deliver assets. After loading, the guest, rendering, and input must
+work offline. Measure at least 10 distinct visible UIKit frames per second
+over 30 seconds and a visible response to a tap in under 500 ms. The current
+experimental work uses desktop Chromium on an Apple Silicon Mac.
+
+FINAL ACCEPTANCE (browser W5, December 3, 2026)
+
+The offline browser acceptance passes with the unkernel WASM Linux kernel:
+
+  SIMUWEB_FPS frames=900 distinct=900 sec=30.0 fps=30.0 tap_ms=142.6
+  [browser tap click->frame 168.8 ms rgb=15,143,92]
+  ring SFBR 160x240 stride=640 seq=900
+  BROWSER_LOOP_PASS
+
+Reproduce:
+  SIMUWEB_RUNTIME_ROOT="<iOS 27.2 RuntimeRoot>" PORT=5180     node scripts/browser-fs-server.mjs &
+  node test/browser-unkernel-loop.mjs
+  python3 scripts/verify-uikit-loop.py     artifacts/browser-uikit-loop.log artifacts/browser-simfb.ring
+
+Artifacts: artifacts/browser-uikit-loop.log, artifacts/browser-simfb.ring,
+artifacts/browser-uikit-loop.png. The 91-pixel Metal regression is intact
+(requests=6 offline=0, SIMUWEB_DIRECT_METAL_CLEAR=91).
+
+The tap is a real browser canvas click: the page writes a tap command into the
+already-open simfb ring header (offset 28), the fixture preads it, taps and
+renders, and the page detects the new ring frame. Click-to-visible-frame is
+168.8-240.6 ms across runs (latest 184.9; fixture trigger-to-frame
+142.6-225.4 ms). Only loop.started remains a pre-created control file; the
+fixture executable is SimuWebLoop.
+
+Interactive UI: SIMUWEB_RUNTIME_ROOT=<RuntimeRoot> npm run dev, then open
+http://localhost:5173/?view=browser. The Browser UIKit tab boots the kernel
+through the Vite /fs middleware, runs the 30 s loop at 30 FPS/900 frames, and
+draws the ring on a device canvas and reports a 104.3 ms tap. Screenshot:
+artifacts/browser-ui.png. The verified browser-click measurement remains the
+harness (npm run test:browser:all).
+
+Production: npm run build; SIMUWEB_RUNTIME_ROOT=<RuntimeRoot> npm run
+browser:serve; open http://localhost:5180/?view=browser. The built app
+passes the UI test through the Node server (900 frames, 30 FPS, tap
+124.9 ms).
+
+Caveat: this is the standalone software UIKit loop, not a live
+SpringBoard/backboardd window. The live SpringBoard path remains incomplete
+but is not required by this acceptance.
+
+Live SpringBoard progress: agent-sim's darlingserver interrupt-stack patch was
+applied and darlingserver rebuilt. The native unkernel launchd boot now creates
+the 1206x2622 simfb display/swapchain, starts lsd/runningboardd/configd_sim,
+and SpringBoard reaches the IFConcreteImage ICRIconLayer hook. No live frame
+yet; a shared libdispatch cold trap (pc=0x1e675f214) kills launchctl/configd/
+metalhostd and launchd_sim aborts with SIGABRT. The browser gets to the same
+stage but backboardd creates no display, so the HTTP 9p filesystem is the
+browser-specific blocker. Run with scripts/run-live-node.mjs under Deno.
+
+Latest live diagnosis: the libdispatch SIGTRAPs are cold assertion helpers;
+the shim skips only the five assertion calls from
+voucher_activity_create_with_data_2, so launchctl/configd/metalhostd no longer
+trap. DSERVER_KEEP_STDIO=1 shows lsd/configd still dying (SIGABRT, one
+libswiftCore SIGSEGV) and every staged launchctl load returning
+"Operation already in progress" (37), so SpringBoard is sometimes never
+spawned. SIMHOST_BOOTSTRAP_DONE=1 now ends the system-domain bootstrap before
+the staged loader runs.
+
+Bootstrap-done result: EALREADY disappears and SpringBoard/lsd/configd/
+runningboardd spawn; SpringBoard gets past dyld into framework loading but
+still no simfb frame. The next fault is a libswiftCore SIGSEGV in
+runningboardd on a TBI-tagged pointer (pc 0x1c1821770); the shim now masks the
+tag and reinstalls handlers late, but dserver still logs the fault loop.
+
+Final live status: dserver emulates the Swift TBI load in processSignal, which
+cuts the fault loop to a handful and keeps SpringBoard alive across a 10-minute
+hold, but SpringBoard never finishes dyld/UIKit setup and writes no live
+frame. launchd_sim still aborts with SIGABRT after ~3-4 minutes (the pre-patch
+control also aborts; it is not guest abort/raise or dserver SIGABRT delivery).
+The live SpringBoard path is experimental; the shipped browser fixture is
+re-verified with the final binaries: 900 frames/30.0 s/30 FPS, tap 122.2 ms,
+browser click 143.1 ms, UI 96.0 ms (latest; 92.6-154.2 across runs), Metal requests=6 offline=0 CLEAR=91.
+Runners: npm run test:live (native, LIVE_HOLD for post-launchd observation)
+and npm run test:browser:live.
+
+Browser live milestone: the live page runs the kernel in a module Web Worker
+and the standalone server now sends COOP/COEP/CORP, so the page is
+cross-origin isolated, the vsock transport is shared, and Chromium creates the
+1206x2622 simfb display. The HTTP 9p mount still reads ~0.7 GB in 180-240 s,
+so SpringBoard does not finish before launchd dies. Removing _PanicOnCrash
+from every staged plist did not stop the launchd SIGABRT (218.6 s).
+
+Host /fs/read benchmark: 159 MB/s sequential, 489 MB/s with 32 parallel 1 MB
+reads; the guest 9p mount is ~4 MB/s, so the remaining live bottleneck is the
+guest 9p/vsock round trip. Native `npm run test:live` is single-CPU (Deno's
+worker shim cannot run the SMP module worker); the browser live page uses 4
+CPUs.
+
+TBI emulation is verified in a fresh work copy: dserver logs
+TBI-IN/TBI-OK and advances the Swift metadata load; the per-fault trace is
+off by default. The 3.6 GB dyld shared cache is on a 4 GB ext4 image attached
+as /dev/wdb and bind-mounted over /runtime/System/Library/Caches/com.apple.dyld.
+That leaves dserver.log empty of crashes and creates the display, but
+SpringBoard still has no live frame. Probe evidence:
+TBI-IN fault=0xc000000222290bb8 -> TBI-OK pc=0x1c1821770 addr=0x222290bb8
+insn=0xf9400820, and EXT4-fs (wdb): mounted filesystem ... ro. The browser
+live page attaches the same 4 GB cache image over HTTP, uses 4 CPUs, and holds
+10 minutes after launchd exits. The browser guest confirms
+`smp: Brought up 1 node, 4 CPUs`.
+
+The loader's late libdispatch trap is now patched on every dyld image load
+(_dyld_register_func_for_add_image). A fresh native boot shows
+MALLOCSHIM-DISPATCH-ASSERT-SKIP 0x5 in SpringBoard's log and SpringBoard alive
+at 27.7% CPU; that run missed the backboardd display. The 4-CPU browser run
+with the same shim/cache disk is the current test.
+
+Pre-TBI control: with darlingserver.interrupt + new shim + cache disk,
+backboardd logs simfb: display 1 1206x2622 and the swapchain. The dserver TBI
+emulation was blocking the display. It is now gated to SpringBoard via
+/proc/<pid>/cmdline; backboardd uses the guest mallocshim handler. A fresh
+gated boot logs the display again. The gated 240 s run has SpringBoard alive
+with DISPATCH-ASSERT-SKIP 0x5 and reaches
+simshim: hooked IFConcreteImage ICRIconLayer, then stops. iconservicesagent is
+now loaded before SpringBoard; the next run tests the icon path.
+
+9p request size: raising the server MSIZE from 128 KB to 1 MB did not change
+the guest's read pattern (10.3 k reads for 693 MB), so the guest kernel's 9p
+client/mount is the limiter; the value is restored.
+
+Latest verified (December 3, 2026)
+
+* launchd_sim now gets past the guest LDAPR faults (proactive patch of
+  launchd_sim/libdispatch/libswiftCore), the host _elfcalls abort, and the
+  waitpid() reaper fatal. Restoring x86Sim's tank child
+  (XPC_SIMULATOR_HOLDING_TANK_HACK=<pid>) was the decisive reaper fix.
+  launchd starts xpcproxy_sim for com.apple.syslogd, backboardd, SpringBoard,
+  runningboardd and configd_sim. It then dies with SIGSEGV on a null+0x818
+  dereference inside launchd before the proxies exec the real daemons; no job
+  log files appear, so the live SpringBoard/backboardd path is still open.
+* The arm64 UIKit path now emulates UDOT/SDOT and FP16 FNEG 4H/8H in addition
+  to LDAPR/TBI. SoftFixture renders a valid 320x480 PNG
+  (SIMUWEB_SOFT_OK bytes=6367 wrote=1). SoftLoopFixture renders 900 distinct
+  160x240 frames in 30.0 s at 30.0 FPS with tap response 126.7 ms (repeats 133.7 ms, 121.8 ms)
+  (SIMUWEB_FPS frames=900 distinct=900 sec=30.0 fps=30.0 tap_ms=126.7/133.7) into
+  .simuweb-x86/unkernel/simfb.ring; the official fbring.py reads
+  "frame 900 160x240 stride 640", and artifacts/simfb-latest.png is the
+  decoded latest frame. scripts/verify-uikit-loop.py validates the log and ring
+  (all PASS; frames>=300, distinct>=300, sec>=30, fps>=10, tap<500,
+  ring SFBR/seq/size).
+* System services milestone (December 3, later): launchd keeps syslogd,
+  backboardd, SpringBoard, runningboardd and configd_sim alive. SimulatorHID
+  initializes (touchscreen/buttons/proximity); backboardd creates the
+  1206x2622 display and swapchain. Fixes: shared-cache libdyld TSD rewrite; HID
+  framework-directory path and iOS gamepad disabled; growable shim heap;
+  FrontBoardServices fatal-stub return; fatal-signal handler reinstall stop.
+  The shared-cache libdyld TSD pair is now rewritten (`mrs tpidr_el0;
+  ldr [tp,#0x168]`), fixing the first null-base faults; later dispatch threads
+  (71/120) still lose the Darling dserver TSD slot and log
+  semaphore_timedwait/pthread_kill -111. The socket comes from mldr's
+  _elfcalls[0xc8]; new threads return -1 and reusing the main fd 1023 still
+  got ECONNREFUSED (removed). A pthread_create wrapper calling mldr's refresh
+  gives fd 1021 for wrapped threads, but the later libdispatch/sim-host
+  thread (69/71) still fails; patching mldr's __darling_thread_rpc_socket to
+  lazy-refresh gave ENOTSOCK -88 and was reverted. A common __pthread_start
+  trampoline at libsystem_pthread+0x62f8 now performs
+  dserver_rpc_checkin(tid, tid, 0, -1) plus the socket refresh; check-in
+  returns rc=0 for guest pthreads (0x37/0x39/0x3c/0x44/0x4b). The later
+  sim-host/workqueue thread (68) bypasses this entry and still gets -111.
+  A __pthread_wqthread entry trampoline (0x81b4) SIGBUSed launchd (signal 10)
+  because it checked in before __pthread_wqthread_setup; reverted. A wrapper
+  on the setup call (0x81e0) is stable and gives rc=0 for setup-path threads;
+  a check-in-only common trampoline at 0x81e4 is stable and gives rc=0 for
+  many workqueue threads (0x39/0x3b/0x3d/0x45/0x46/0x47/0x4b/0xa2);
+  The staged loader now starts everything after backboardd creates display 1
+  1206x2622 + the swapchain: cfprefsd (user+system), runningboardd,
+  metalhostd, lsd, notifyd, logd, configd, SpringBoard. Removing
+  LimitLoadToSessionType lets the former System-session jobs load through the
+  user loader (bootstrap system hangs; -S system is ignored on iOS). Only
+  FSEvents/logd_helper lookups still fail. SpringBoard reaches UIKit but
+  is a single spawn, no exit, ~70% CPU for a full 15-minute run; it reaches
+  UIKitCore and the ICRIconLayer hook then stalls, with no host crash record.
+  Zero simfb frame. __pthread_create instrumentation showed the late threads
+  come from libsystem_pthread itself and libdispatch; wrapping every start
+  routine made the loader's launchctl exit with SIGTRAP and was reverted.
+  Workqueue tids reused the same TLS/fd (206/207 -> 0x3fc);
+  giving each new tid its own socket gives distinct fds and rc=0, but the
+  failing tid changes (181/189/205/217) and is created on an uncovered path.
+  Launching the fixture directly as a launchd job exits 78 (EX_CONFIG); it
+  needs a real UI session.
+  Re-verified: 900 distinct frames/30.0 s (30 FPS), tap 119.6 ms (118.0-139.6 across runs),
+  hello-status=0, Metal requests=6 offline=0 CLEAR=91.
+* Browser W1 verified: unkernel's web SDK boots the Debian 13 EROFS in
+  headless Chromium offline (`BROWSER_BOOT_PASS`). A lazy HTTP 9p FS
+  (scripts/browser-fs-server.mjs) mounts the 358 MB workdir at /work and the
+  17 GB iOS runtime at /runtime; the guest sees both and served >83,000
+  requests. Darling starts as root via sudo and mldr runs, but the prefix
+  container is in copy mode and cannot see host /work//runtime, so
+  /bin/bash /work/run-hello-browser.sh is ENOENT. Direct mldr bypass:
+  darlingserver on a tmpfs prefix creates the socket, but mldr check-in
+  returns -111. Next: fix the manual dserver channel or the CLI container
+  root. Browser 30 s measurement not run.
+  Files: public/unkernel-boot.html, public/unkernel-darling.html,
+  scripts/browser-fs-server.mjs, test/browser-unkernel-boot.mjs,
+  test/browser-darling-hello.mjs.
+* The 91-pixel Metal regression evidence is intact:
+  .simuweb-x86/v86-probe/boot-v64-x86sim075-sparse-jit-single/direct-metal.json
+  has requests=6 and offlineRequests=0; serial.log has
+  SIMUWEB_DIRECT_METAL_CLEAR=91; last.png is 1280x720.
+
+Verified
+
+* W0 loader milestone (December 2): Apple's arm64 iOS simulator runtime now
+  reaches main under Darling in unkernel. hello-ios-sim prints
+  "hello ios simulator" and exits 0. The shim interposes __libkernel_init and
+  calls Darling's real libsystem_kernel implementation at image base + 0x32adc;
+  it also fixes the ARM64 TSD matcher (AND #~7 is 0x927DB000, not 0x927DF000),
+  rewrites the executing dyld_sim copy's TSD pairs at 0x502000000, and patches
+  unsupported ARMv8.3 LDAPR instructions to LDAR in a SIGILL handler. Evidence:
+  the unkernel run with /work/mallocshim.dylib and
+  .simuweb-x86/unkernel/run-hello-unkernel-mallocshim.sh.
+* The UIKit fixture (SimuWebTouch) now loads through Darling/dyld_sim after
+  rewriting its LC_LOAD_DYLINKER to /usr/lib/dyld. It runs libc++abi, libc++,
+  CoreFoundation and Swift initializers. libsystem_featureflags needs
+  SIMULATOR_ROOT/SIMULATOR_SHARED_RESOURCES_DIRECTORY; mallocshim builds
+  environ from the envp passed to __libkernel_init and points the cache
+  _NSGetEnviron GOT slot at it.
+* The real iOS Simulator Metal test app completed a GPU clear and read back
+  all 91 expected pixels in offline Chromium. x86Sim 0.7.5 ran inside a
+  2047 MiB Linux guest on one v64 CPU with the x86-64-v2 feature profile.
+  The graphics service sent six VKMTL commands. The tab made zero network
+  requests after going offline. The test process exited successfully.
+  Result .simuweb-x86/v86-probe/boot-v64-x86sim075-sparse-jit-single/direct-metal.json
+  Guest confirmation .simuweb-x86/v86-probe/boot-v64-x86sim075-sparse-jit-single/serial.log
+  Search that log for SIMUWEB_DIRECT_METAL_CLEAR=91. The cold test took
+  about 12 minutes, including startup and JIT compilation.
+* The standalone Linux graphics fixture also produced the same 91 pixels,
+  including with parallel v64. It uses generated VKMTL commands and is a
+  quick transport and renderer regression test.
+  Result .simuweb-x86/v86-probe/direct-metal/browser-clear-parallel-result.json
+* Repeated xpcproxy_sim SIGABRTs affected both native QEMU and Chromium.
+  The native user stack at the abort identified an unhandled C++ exception
+  in Dynarmic's CustomXbyakAllocator::alloc. Linux's commit accounting
+  rejected the private JIT arena allocations in the small guest. Setting
+  vm.overcommit_memory=1 inside the scratch guest allowed xpcproxy_sim to
+  finish launching services, including metalhostd and the real probe.
+  Setup .simuweb-x86/v86-probe/direct-metal/prepare-sparse-jit.sh
+  Trace .simuweb-x86/fps-v64-x86sim075-native.log
+* The historical QEMU/WebAssembly path drew Apple's UIKit offline and
+  responded to touch in earlier tests. The warm performance regression
+  measured zero new frames during a 30-second window.
+  Result .simuweb-x86/fps-pinned-long-warm.log
+
+Open
+
+* Latest open: the system services now exec and initialize (syslogd,
+  backboardd, SpringBoard, runningboardd, configd_sim; SimulatorHID ready;
+  backboardd display/swapchain 1206x2622). The remaining blocker is Darling's
+  dserver per-thread state: later dispatch threads keep losing the Darling TSD
+  slot, logging `semaphore_timedwait`/`pthread_kill` -111, and no first simfb
+  frame/ring has appeared. Then wire the verified
+  ring and HID tap into the browser/offline asset path. The 30 FPS/126.7 ms
+  numbers above are the standalone software UIKit loop, not a live
+  SpringBoard window.
+* The UIKit fixture now loads UIKitCore, Swift, CoreFoundation, BaseBoard,
+  Network, CoreML and Montreal and reaches UIKit scene/window setup. It stops
+  at the missing display service: BKSDisplayServicesStart traps and
+  CADisplayLink creation faults in QuartzCore. The shim stubs display start,
+  fixes page-aligned malloc for objc's autorelease pool, emulates LDAPR, UDOT
+  and ARM64 TBI accesses, and builds the simulator environment. A timer variant
+  and a software UIKit probe still hit UIKit's internal display link; the real
+  QuartzCore factory runs the shim's zone allocations but its caller still gets
+  a null object, and a synthetic object fails in the update path. The missing
+  arm64 display/CARenderServer/HID/BackBoard service layer is the blocker. The
+  verified hello-ios-sim path still exits 0. launchd_sim now starts under
+  Darling through the real x86Sim bootstrap path: mksimdevice.py generated a
+  device tree and launchd_bootstrap.plist, and an arm64 simhost serves its
+  bootstrap port. libmalloc's xzone allocator needed executable_boothash,
+  which the shim writes into the reserved tail of the original apple vector;
+  launchd_sim then passes libSystem init/LDAPR. It is still killed by SIGILL
+  before any job starts (simhost: "launchd_sim killed by signal 4"), and the
+  guest crash handler/re-install watchdog never sees the signal, so the
+  remaining blocker is the loader/signal path (mldr/dyld_sim or launchd's
+  signal reset), not another allocator shim. The host libsystem_kernel
+  _elfcalls is now populated from the simulator's elf_calls apple pointer
+  (MALLOCSHIM-HOST-ELF-SET), so launchd gets past
+  __darling_elf_postfork_child and reaches its ctor; it still dies by SIGILL
+  before jobs (host __simple_abort at 0x300dac288). Patching the host dylib's
+  NULL postfork branch and __simple_abort entry did not unblock it; a prefix
+  inspection showed the prefix copy is a regular file with the patched bytes,
+  so __simple_abort is not the trapping path (or another mapping is used).
+  The original host dylib was restored and hello-ios-sim re-verified at status
+  0. A missing local find_cache_image_base
+  definition had made dyld drop all interpose tuples; defining it restored
+  hello-ios-sim (hello-status=0). The direct fixture with the full
+  sim.env, libsimshim and arm64 SimFramebuffer/SimulatorHID frameworks loads
+  through UIKit/IconServices but blocks in a Darling dserver RPC
+  ("dserver_rpc_explicit_interrupt_enter: BAD SEND STATUS: -111"); PC samples
+  stay in host libraries and no frames appear. Both paths are blocked at the
+  Darling host service/RPC boundary. x86Sim's arm64 libsimshim.dylib
+  (byte-identical to the local payload) loads and runs its initializers but
+  only stubs SurfBoard display-on; it does not create CADisplayLink. The
+  missing piece is the simulator system userspace (launchd_sim, SpringBoard,
+  backboardd), which direct app execution under Darling does not start. The
+  10 FPS / 500 ms acceptance remains unverified.
+* The user-facing simulator, the 10 FPS result, and the touch latency target
+  remain open. npm run sim currently launches the original QEMU path.
+* The four-CPU v64 software UIKit run started the iOS services and reached
+  SpringBoard. BackBoard reported an 804x1748 display. The app launch waited
+  on the first framebuffer and timed out without a UIKit FPS sample.
+  Log .simuweb-x86/v86-probe/boot-v64-x86sim075-uikit/serial.log
+* The bridge-ready software run (one v64 CPU) launched nothing. The in-guest
+  `x86sim launch` made ten attempts between 626 s and 1261 s; the first six
+  reported "no answer in 50 s" and the last four "no reply in 30 s". The guest
+  never created a framebuffer, SpringBoard was still starting services, and the
+  20-minute boot timeout ended the run.
+  Output .simuweb-x86/v86-probe/boot-v64-x86sim075-uikit-bridge/
+* The longest 4-CPU software run (50-minute budget, bridge-ready launch loop)
+  reached a working frame ring but never launched the app. BackBoard published
+  three frames total (ring submits 1 then 3) at about 1397 s; the in-guest
+  viewer copied one, and its copy took 5.9 s. The simulator window stayed
+  black. The launch loop made 21 attempts between 703 s and 1974 s, all
+  unanswered. The tab then crashed at about 2000 s.
+  Output .simuweb-x86/v86-probe/boot-v64-x86sim075-uikit-long4/
+* The crash is not a timeout or memory exhaustion. The macOS crash report
+  (chrome-headless-shell-2026-12-01-202232.ips) is EXC_BREAKPOINT / SIGTRAP in
+  a DedicatedWorker thread, the parallel vCPU worker. The 4-CPU parallel engine
+  is unstable past roughly 33 minutes. One-CPU runs stay up but reach
+  SpringBoard too slowly to be useful.
+* BackBoard publishing only three frames in 33 minutes is the real ceiling.
+  The home screen is static, so this is not a steady-state animation rate, but
+  it shows the guest cannot drive a display anywhere near 10 FPS. A native
+  x86Sim host needs about 16 s to reach Home; this nested v86 -> x86-64 ->
+  ARM64 JIT stack is roughly 100x slower. The 10 FPS acceptance is not
+  reachable by tuning timeouts or the launch loop in this stack.
+* The app launch itself is the immediate blocker. With SpringBoard idle and a
+  published home frame, `openurl` sits in Rsl processing the FrontBoard
+  open-application call but never answers the 30 s CLI timeout. A cold UIKit
+  launch under the JIT can take many minutes (SpringBoard's own dyld_sim
+  prepare took 464 s), so the CLI abandons each request before the app can
+  appear. The in-guest x86sim-openurl.log is the missing evidence; it never
+  reaches the serial console.
+  Output .simuweb-x86/v86-probe/boot-v64-x86sim075-uikit-long4/
+* The one-CPU BackBoard WebGPU run completed only the VKMTL HELLO: one
+  8-byte request and a 68-byte reply, no texture, queue, commit, or readback.
+  SpringBoard was still spawning services (securityd, tccd) when the run ended,
+  so metalhostd had no real client traffic yet. direct-metal.json ends with
+  requests=1, offlineRequests=0.
+  Output .simuweb-x86/v86-probe/boot-v64-x86sim075-uikit-webgpu/
+* SpringBoard's "failed lookup: name = com.apple.metal.simulator" warnings are
+  expected, not a fault. With X86SIM_METAL=backboardd only backboardd and
+  iconservicesagent receive a Metal service; every other process uses the
+  software path (x86sim docs/METAL.md, "Gating"). The software image sets
+  metal=0, so it has no metalhostd at all.
+* Boot time alone is no longer the only blocker. A 50-minute 4-CPU budget did
+  reach SpringBoard and publish a frame, but the parallel engine crashed before
+  the cold app launch could finish, and the guest frame rate is far below the
+  target. Treat the v86 path as a transport and protocol proof, not as a route
+  to 10 FPS.
+* The WebGPU backend handles the clear/readback subset of VKMTL. UIKit
+  acceleration still needs the operations emitted by BackBoard and the
+  actual runtime. Likely missing areas include Metal shader translation,
+  shared IOSurface resources, and presentation. Capture the first actual
+  unsupported operation before choosing what to implement.
+  The accelerated UIKit run started with the one-CPU v2 configuration.
+  The Metal service connected and completed the VKMTL HELLO in Chromium.
+  BackBoard's first graphics command and the app launch were still pending.
+  Output .simuweb-x86/v86-probe/boot-v64-x86sim075-uikit-webgpu/
+  Image .simuweb-x86/fps-v64-x86sim075-uikit-webgpu.qcow2
+* A parallel v64 x86-64-v3 Metal run lost launchd_sim to SIGILL. Use
+  cooperative, one-CPU v2 for the reproducible Metal result. More work is
+  needed before recommending the v3 profile.
+  Log .simuweb-x86/v86-probe/boot-v64-x86sim075-sparse-jit-parallel/serial.log
+* The v64 Venus render path reached a Vulkan device with Mesa 26.3.1 but
+  exposed Vulkan 1.1. The tested x86Sim Metal backend needed Vulkan 1.3 and
+  extensions including external-memory support. The VKMTL-to-WebGPU path
+  is the current experiment.
+  Log .simuweb-x86/v86-probe/boot-v64-mesa26/serial.log
+
+Reproduce the verified Metal draw
+
+Run from /Users/alex/Development/SimuWeb. The host serves initial files only.
+Chromium reads the QCOW files locally and switches offline at kernel boot.
+The prepared disk uses the listed backing image. Preserve both files.
+
+  trial="$PWD/.simuweb-x86"
+  SIMUWEB_V86_DIRECT_METAL=1 SIMUWEB_V86_MULTICORE=1 \
+    SIMUWEB_V86_RAM_MB=2047 SIMUWEB_V86_CORES=1 \
+    SIMUWEB_V86_CPU_FEATURES=x86-64-v2 SIMUWEB_V86_BOOT_TIMEOUT_MS=1140000 \
+    SIMUWEB_V86_OUTPUT=boot-v64-x86sim075-metal-recheck \
+    SIMUWEB_V86_BACKING="$trial/fps-probe.work.qcow2" \
+    node "$trial/v86-probe/boot-simulator.mjs" "$trial/fps-v64-x86sim075-sparse-jit.qcow2"
+
+Quick transport test
+
+  SIMUWEB_V86_CLEAR_PARALLEL=1 node .simuweb-x86/v86-probe/direct-metal/browser-clear.mjs
+
+Run the accelerated UIKit benchmark
+
+  trial="$PWD/.simuweb-x86"
+  SIMUWEB_V86_DIRECT_METAL=uikit SIMUWEB_V86_MULTICORE=1 \
+    SIMUWEB_V86_RAM_MB=2047 SIMUWEB_V86_CORES=1 \
+    SIMUWEB_V86_CPU_FEATURES=x86-64-v2 SIMUWEB_V86_BOOT_TIMEOUT_MS=1200000 \
+    SIMUWEB_V86_MIN_FPS=10 SIMUWEB_V86_MAX_TAP_MS=500 \
+    SIMUWEB_V86_OUTPUT=boot-v64-x86sim075-uikit-webgpu-recheck \
+    SIMUWEB_V86_BACKING="$trial/fps-probe.work.qcow2" \
+    node "$trial/v86-probe/boot-simulator.mjs" "$trial/fps-v64-x86sim075-uikit-webgpu.qcow2"
+
+Work locations
+
+* .simuweb-x86/v86-probe/direct-metal/webgpu-clear.mjs contains the renderer
+  and Virtio command transport integration.
+* .simuweb-x86/v86-probe/boot-simulator.mjs contains the offline test harness,
+  the UIKit pixel counter, and the tap measurement.
+* .simuweb-x86/v86-probe/guest-start-v86.sh contains the app launch change
+  for the follow-up UIKit image.
+* .simuweb-x86/v86-probe/direct-metal/prepare-uikit-fps.sh supports software
+  and experimental webgpu configurations. The latter selects BackBoard's
+  Metal service. Run it only in an isolated prepared diagnostic guest.
+* .simuweb-x86/fps-v64-x86sim075-uikit.qcow2 is the software benchmark disk.
+  It also uses .simuweb-x86/fps-probe.work.qcow2 as backing.
+* Work has used APFS copy-on-write clones for disk experiments. A QCOW's
+  logical file size can be much larger than storage charged to the clone.
+  Use du -h and df -h, and retain the base images and snapshots.
+
+Resume
+
+The v86 + x86Sim path is a verified transport and protocol proof, not a route
+to the 10 FPS acceptance. The chosen direction is now a WebAssembly port of the
+ARM64 simulator runtime; the full decision, host facts and milestones are in
+docs/WASM_RUNTIME_PORT.md.
+
+Facts established after that decision:
+
+* The host is arm64 macOS with Xcode and the real iOS 27.2 (24B8117) simulator
+  runtime. A `SimuWeb UIKit Reference` device exists and the arm64
+  FpsAnimatedFixture.app launches natively; two captures 400 ms apart show
+  different marker patterns, so the fixture and its visible-frame probe are
+  correct. This is the native baseline for 10 FPS / 500 ms.
+* The existing aarch64 WASM engine is healthy: `npm run test:smoke` passes
+  13/13, with a shell on Linux 6.1.21 aarch64 in about 21 s.
+* The WASM build already compiles the `virt` machine and virtio-blk/pci/gpu/
+  input (`CONFIG_ARM_VIRT=y`, `CONFIG_VIRTIO_*` and `CONFIG_PCI=y` all set).
+* The v86 path stays as a transport regression only. Keep the 91-pixel VKMTL
+  fixture passing; do not delete the v86 images or results.
+
+W0 environment and progress:
+
+* Lima 2.3 runs Debian 13 arm64 in VM `w0` with Apple Virtualization.framework
+  (`vz`, 4 vCPU / 6 GiB). The approved cache cleanup freed about 17 GiB; the VM
+  has about 84 GiB free.
+* Darling upstream now builds and installs natively for aarch64. Its system
+  build completes, `darling shell echo Hello world` works, and the staged arm64
+  macOS `hello-arm64` Mach-O prints `hello arm64 from darling`.
+* Port fixes are durable in docs/patches: darlingserver ARM debug-state flavors,
+  Corecrypto's Darwin/Linux endian guard, and the system-only hostcerts component
+  gate. scripts/patch-macho-dylinker.py rewrites LC_LOAD_DYLINKER for W0 probes.
+* Apple's 17 GB iOS 27.2 RuntimeRoot is mounted read-only at `/runtime` in the
+  VM through Lima, so no large copy is needed.
+* Upstream Darling alone cannot run Apple's simulator loader: a signed trivial
+  iOS-simulator `puts()` binary patched to use `/usr/lib/dyld_sim` aborts with
+  `fcntl(F_ADDFILESIGS_FOR_DYLD_SIM) failed with errno=22`. Upstream lacks that
+  fcntl case; x86Sim's XNU fork implements it. This is the concrete W0 blocker.
+
+The x86Sim Darling fork now builds natively on aarch64 and `darling shell`
+works from `/opt/darling-x86sim`. Port fixes are in docs/patches/fork-*.patch:
+openat/readlinkat/stat differences, `copyinmsg`/`copyoutmsg` macro collisions,
+glibc context on arm64, 16-byte stack alignment, and a distinct dylinker slot.
+
+Native simulator progress: Darling's own dyld loads Apple's `dyld_sim`, maps
+`dyld_sim_shared_cache_arm64` (and `.01`), and loads the runtime's libSystem,
+objc and libc++. The remaining W0 blocker is the simulator's host
+`libsystem_platform`/`libsystem_kernel`/`libsystem_pthread`: Darling only has
+macOS-platform copies, which Apple's dyld_sim rejects for an iOS-simulator
+process. Retagging those copies as IOSSIMULATOR gets past the platform check,
+but the process then crashes in the runtime shared cache's `libobjc`
+(`0x1c00e8cf8`). x86Sim solves this with generated iOS-simulator stub dylibs
+(`arm64jit/stubdylib.cpp`) and native thunks; that bridge has not been ported to
+native arm64 yet. This is an ABI/platform bridge problem, not emulator speed.
+
+An overlayfs runtime root (`lowerdir=/runtime`, writable upper, mounted at
+`/runtime-sim` inside the container) works for injecting runtime files and is
+the vehicle for those stubs.
+
+unkernel is now the preferred wasm engine. Under Node 24 (JSPI) it boots Debian
+13 aarch64 in ~0.06 s kernel time, and Darling runs in it:
+`sudo env DARLING_NOOVERLAYFS=1 darling shell echo Hello-unkernel`. The host
+Darling install is mounted at `/work`, the 17 GB RuntimeRoot is a read-only 9p
+mount at `/runtime`, and the simulator reaches the same malloc poison crash:
+`pc=0x1c00e8cf8 lr=0x1c00c499c fault=0xdeaddeaddeaddead` in the runtime's
+`libsystem_malloc.dylib`. Disassembly shows `adrp x8,0x22e16c000;
+ldr x8,[x8,#0x148]; ldr x0,[x8]`; the global at `0x22e16c148` contains
+`0xdeaddeaddeaddead`. `DYLD_PRINT_INITIALIZERS=1` shows only the runtime
+`libSystem.B` initializer runs before the crash; `libsystem_malloc`'s
+`__malloc_init` never completes, so `malloc_zones` is still poison when
+libSystem calls `malloc_zone_unregister`. This is an initializer-order/cache
+fixup issue, not a heap free-list bug. x86Sim replaces the cache's malloc
+exports and maps the cache itself (`arm64jit/malloc.cpp`, `gheap.cpp`).
+
+`port/mallocshim/mallocshim.c` now builds a low-address allocator with
+`__interpose` tuples and `darling_sim_mallocshim_install()` to patch cache text.
+dyld loads it and recognizes the interpose tuples, but the inserted library
+arrives after libSystem's initializer and the cache's intra-image
+`malloc_zone_unregister` call bypasses interposition.
+
+A zone-slot experiment in `___libkernel_init` points the cache's poisoned
+`malloc_zones` slot (`0x22e16c148`) at a fake zone. That removes the
+`malloc_zone_unregister` crash and gets past the zone count (`0x22e16c158`).
+Filling a full `malloc_zone_t` (size/malloc/calloc/valloc/free/realloc/destroy)
+still ends at `pc=0x50202dbf8 fault=0x18`. Fault-map logging identifies it as
+`lsl::Lock::lock()` in `dyld_sim`, calling `os_unfair_lock_assert_not_owner`
+with a null lock, so dyld_sim's own lock globals are still uninitialized.
+Making register/unregister return avoids the lock but resurrects a `0xbad4007`
+jump. Fault-stack mapping identifies the original crash chain: `libSystem.B`
+initializer (`0x25a1cf0c8/0x25a1cf388`) -> `libsystem_blocks`
+(`0x25b399000`) -> `libsystem_kernel` (`0x5310dc380/0x5310c7620/0x531047a7c`)
+-> cache `libsystem_malloc` (`0x1c00e8cf8`). So `malloc_zone_unregister` is
+reached from libSystem's initializer before `__malloc_init` and dyld_sim's
+`lsl::Lock` globals are ready. Next: initialize/replay dyld_sim's locks and
+initializers before libSystem's initializer, or replace the cache malloc exports
+from a hook that runs after that state is ready.
+
+Negative results: zeroing the zone counter `0x22e174320` does not avoid the
+crash; replaying dyld_sim's `__mod_init_func` constructors from
+`___libkernel_init` aborts with `elfcalls not found?` (too early). Both were
+reverted. A dependency-free pre-shim (link normally, strip
+`LC_LOAD_DYLIB libSystem`, re-sign) is rejected by dyld_sim:
+`Library not loaded: /Volumes/SystemRoot/work/preshim.dylib`, so the
+no-libSystem constructor route cannot run before libSystem here. A return-site
+arm64 trampoline builds and fires but corrupts the continuation
+(`pc=0xbad4007`, SIGBUS); reverted. W1/W2 (wasm engine + Darling userland) are
+effectively demonstrated; W0 is blocked here.
+
+1. Port the native malloc replacement (or equivalent iOS-simulator host
+   libsystem stubs) so the simulator process reaches `main`.
+2. W0: prove `dyld_sim` + Apple runtime + fixture draw in the accelerated VM.
+3. W1: same image boots in the WASM engine with `virt`; record TCG speed.
+4. W3: port the remaining x86Sim host shims to aarch64 (no Dynarmic on arm64).
+5. Update this handoff after each verified milestone or change in the blocker.
+
+## Live SpringBoard (latest, December 3)
+
+The ext4 shared-cache image is binary-patched: five libdispatch call sites are
+NOPed and the assertion helpers at 0x1e675f1a0/1c8/1f0/218/240 are `ret`
+(verified in the guest: `dd ... | od` returns `d65f03c0`). The Linux namespace
+confirms `/runtime/System/Library/Caches/com.apple.dyld` is `/dev/wdb ext4`,
+but launchctl still trapped at `0x1e675f214`, proving it resolves the cache
+through Darling's mount namespace and did not see the Linux bind.
+`run-launchd-boot.sh` now repeats the ext4 mount/bind inside `darling shell`
+before launchd (`DARLING-CACHE` marker); the current run tests whether
+launchctl finally sees the patched cache.
+
+## Final live SpringBoard status (December 3)
+
+Still no live `simfb` frame. The display is created and SpringBoard is
+sometimes alive with the libdispatch assert-skip, but no home screen frame is
+ever written. Loader experiments all fail: launchctl bootstrap user/0 hangs;
+one-launchctl-per-plist does not run; direct LaunchDaemons create the display
+but never spawn SpringBoard; nsenter into launchd_sim's mldr namespace sees
+the patched cache (d65f03c0) but stalls launchd. The dyld image callback and
+late patch thread broke the fixture (LOOP NEVER STARTED) and were reverted.
+The restored fixture is re-verified: 900 frames/30 FPS, tap 84.0 ms, browser
+click 116.7 ms, BROWSER_LOOP_PASS. Remaining live blocker: Darling's
+launchctl/libdispatch loader plus SpringBoard's icon/Metal path.
+
+## Live SpringBoard: helper restore and FBS unwind (December 4)
+
+The five shared-cache assertion-helper entries are the cause of the three-line
+mldr stall. Restoring them (`scripts/patch-cache-image.py --restore-helpers`)
+while keeping the five libdispatch call-site NOPs lets SpringBoard run its
+constructors, finish Objective-C/WorkflowKit loading and reach
+`simshim: hooked IFConcreteImage ICRIconLayer`. Evidence:
+`artifacts/live-node-helper-restore-180.log` (MALLOCSHIM-CTOR, WorkflowKit
+class warning, ICRIconLayer hook; display + swapchain; no frame).
+
+The next stall is a FrontBoardServices trap at `0x1e2ab6440`. Disassembly of
+the runtime cache shows it is a *fall-through* after a "noreturn" `bl` at
+`0x1e2ab643c`, so LR == the trap address; the old `ret` patch loops forever
+(PC=LR=0x1e2ab6440, 50% CPU). `mallocshim` now handles SIGTRAP at that address
+by unwinding the enclosing frame (`MALLOCSHIM-FBS-UNWIND`) instead of
+patching `ret`.
+
+Negative results:
+* `iconservicesagent` with `RunAtLoad=true` makes both it and SpringBoard
+  stall at the three mldr lines; keep `RunAtLoad=false`.
+* A rebuilt full `libsimshim.dylib` stalled before its constructor; keep the
+  shipped binary.
+* A third dylib in `DYLD_INSERT_LIBRARIES` (`libiconsoft.dylib`) is listed in
+  simhost's environment but is not mapped into guest jobs, so hooks must live
+  in an already-loaded shim (`mallocshim`) or be folded into libsimshim.
+* `DYLD_PRINT_LIBRARIES`/`DYLD_PRINT_INITIALIZERS` work for launchd_sim's host
+  dyld but not for the guest mldr; guest dyld printing remains unavailable.
+
+### December 4, later: live-path stalls and combined shim
+
+`artifacts/live-node-fbs-unwind-180.log` reached MALLOCSHIM-CTOR and the FBS
+unwind hook, but SpringBoard's main thread was in `openat2` (syscall 437) in
+uninterruptible `D` state; `artifacts/live-node-openpath-180.log` instead
+showed it in `dserver_rpc_hooks_receive_message` (`recvmsg` on the dserver
+socket). The 9p/openat2 wait and the dserver RPC wait are the two remaining
+stall shapes. backboardd dies with SIGABRT at
+`dserver_rpc_explicit_pthread_kill` (lr `libsystem_kernel+0x97bb8`).
+
+The combined work-copy shim `/tmp/mallocshim-icon.dylib` contains:
+* the FrontBoardServices trap unwind (`MALLOCSHIM-FBS-UNWIND`),
+* SIGABRT swallowing for dserver-delivered kills
+  (`MALLOCSHIM-ABORT-IGNORE`), and
+* the env-gated software ICRIconLayer fallback (`MALLOCSHIM-ICON-SOFT`).
+Install it as the work copy's `mallocshim.dylib` and run with
+`SIMUWEB_ICON_SOFT=1`.
+
+### December 4: direct UIKit app on the unkernel/WASM path
+
+`SoftLoopFixture.app/SimuWebLoop` runs directly under the WASM unkernel via
+`run-app-simenv.sh` and `scripts/run-live-node.sh` (75 s):
+
+  SIMUWEB_FPS frames=900 distinct=900 sec=30.0 fps=30.0 tap_ms=82.4
+  ring SFBR 160x240 stride=640 seq=900 size=471040
+
+`scripts/verify-uikit-loop.py artifacts/direct-loop-75.log
+artifacts/direct-loop-75.ring` passes all checks; the decoded latest frame is
+`artifacts/direct-loop-75.png`. `run-live-node.mjs` now accepts a directly-run
+fixture's `SIMUWEB_FPS` line plus its SFBR ring sequence, because that path
+does not emit `simfb:` driver lines (`LIVE_NODE frames=0 display=0` is
+expected). `FpsTimerFixture` is a scene-based `UIApplicationMain` app and
+needs SpringBoard; it stalls when run directly. `WeatherPosterApp.app` is a
+lock-screen weather poster extension, not the Weather app. The Metal
+regression is unchanged (`X86SIM_METAL=0` for this software loop).
+
+Real scene-based system apps still need SpringBoard/launchd: `Maps.app/Maps`
+run directly logs `Maps application main() started`, then
+`Failed to create socket`, and the shell exits 134 (SIGABRT) with the ring
+unchanged and zero frames (artifacts/direct-maps-120.log).
+
+### December 4: fake SpringBoard shell
+
+`FakeSpringBoard.app/SimuWebShell` is a standalone 160x348 UIKit mock shell:
+home screen with live clock, weather widget, eight app icons and dock, cycling
+every 150 frames through a Weather app (Cupertino, 73°, hourly/5-day) and a
+Maps-style app. Clock/temp/sun/clouds animate; a tap command at ring offset 28
+advances screens. The screens are rasterized once and only the animated
+overlays are redrawn.
+
+  SIMUWEB_FPS frames=900 distinct=603 sec=30.0 fps=30.0 tap_ms=0.0
+  ring SFBR 160x348 seq=900 size=679936
+  LIVE_NODE_PASS
+
+Build with `scripts/build-simulator-springboard.sh`; screenshots are
+`artifacts/fake-springboard-screens.png` and
+`artifacts/fake2-{home,weather,maps}.png`. This is a visual mock, not a
+service replacement: it hosts our own UIKit views and cannot make real Maps
+run (that still aborts on the missing FrontBoard/launchd bootstrap).
+
+For an interactive session:
+
+  SIMUWEB_RUNTIME_ROOT="<RuntimeRoot>" scripts/play-fake-springboard.sh
+
+It boots the shell, starts `scripts/fake-springboard-viewer.mjs`, and opens
+`http://127.0.0.1:5190`. Click/space advances; 1/2/3 jump to Home/Weather/Maps;
+`a` toggles auto-cycle. The viewer writes commands at ring offset 28
+(1=next, 2=home, 3=weather, 4=maps, 5=auto toggle). Live test frames:
+`artifacts/play-home.png`, `artifacts/play-weather.png`,
+`artifacts/play-maps.png`.
+
+
+## December 5, 2026: real SpringBoard under unkernel
+
+The all-process TBI run brought up the service graph and backboardd created
+the simfb display and swapchain. SpringBoard installed the ICRIconLayer hook
+and created workqueue threads. The later diagnostic run recorded continued
+loader activity, a launchd_sim SIGABRT, and zero `simfb: frame` records.
+See `docs/LLM_HANDOVER.md` for the next steps and `docs/GOAL.md` for the
+diagnostic evidence.
+
+Accepted state (unchanged): the standalone UIKit fixture still passes
+900 frames / 30 FPS and the 91-pixel Metal clear. Do not regress it.
+
+What changed on December 5:
+
+* agent-sim/darlingserver source was fetched. dserver delivers every guest
+  signal through `Thread::sendSignal` -> `syscall(SYS_tgkill, ...)`; a
+  prebuilt-binary trampoline now skips delivery of signal 6 (SIGABRT) while
+  leaving SIGRTMIN suspend/interrupt signals alone. Backups:
+  `darlingserver.orig`.
+* The dserver TBI emulation was SpringBoard-only in the prebuilt binary
+  (fault top byte must be `0xc0`, and `/proc/<pid>/comm` must contain
+  `SpringBoard`). Both gates were NOP'd at `__TEXT+0xc6a54` and `+0xc6af8`.
+  dserver md5 is now `f831338bb087783c3b096a87f0e2e925`; backup
+  `darlingserver.orig-prealltbi`. With this, backboardd/runningboardd/lsd/
+  cfprefsd/metalhostd/SpringBoard stayed up through all six holds in
+  `artifacts/live-node-alltbi-200.log` and there was no boot-timeline
+  `launchd_sim killed by signal 6`.
+* The synthesized guest environment now includes `SIMUWEB_ICON_SOFT=1` in
+  `build_environ`. mallocshim also defaults to the soft path for SpringBoard.
+  mallocshim gained a `MALLOCSHIM-ABORT-BT` frame walk
+  in the pthread_kill interposer and a `SIMUWEB_STALLSAMPLE` 2 s pc/lr/sp/fp
+  sampler for SpringBoard. December 5 mallocshim md5:
+  `311ae0b63fb662b8e460372c3628c798` (both the live work copy and
+  `.simuweb-x86/unkernel`).
+* In `artifacts/live-node-alltbi-long.log` (838.3 s elapsed), SpringBoard
+  installed the icon hook and created four dispatch workqueue threads. Its
+  stderr snapshot ended at 5824 bytes. The watcher kept reporting that size
+  while process read counts increased. `launchd_sim` exited 134 and
+  SpringBoard disappeared after hold 7. The ring stayed at 471040 bytes.
+  There were zero frames.
+
+### Completed diagnostic run
+
+`artifacts/live-node-diag1.log` reached `LIVE_NODE_DONE` at 341.5 s.
+Backboardd created the display and swapchain. There were zero frame records
+and the stale ring stayed at sequence 1. `launchd_sim` exited 134 before
+hold 1. SpringBoard PID 688 was present through hold 8 and gone by hold 9.
+
+* Both ICRIconLayer hook installation markers appeared. Software fallback
+  invocation and an IconServices wait remain unverified.
+* There were no in-process PC samples. `build_environ` checks `g_exe_path`
+  before `augment_apple` fills it. The latest external main-thread PC,
+  during hold 7, resolves to `linux_syscall+0x8` in Darling's
+  `libsystem_kernel.dylib`, with LR in `sys_csops+0x34c`. Earlier loader
+  samples and increasing read counts show continued activity. The sustained
+  stall remains unlocated.
+* Both configd abort backtraces in `$W7/sb-snap/configd_sim.log` show a
+  call to `__stack_chk_fail` from libdispatch on the `os_state_add_handler`
+  path. The existing libdispatch patches also let Mach errors reach that
+  call. The triggering edge remains open.
+  The shim suppressed SIGABRT and skipped `brk #1` before the SIGSEGV exits.
+  The lsd snapshot was empty. Launchd logged lsd's failed lookup of
+  `com.apple.containermanagerd.system` before each of two SIGSEGV exits.
+  The lsd and host-level launchd abort call sites remain unresolved.
+
+### December 6 sampler fix
+
+The shim now reads the executable path before synthesizing the guest
+environment. `artifacts/live-node-diag2.log` captured nine SpringBoard
+samples, including three in Darling's RPC receive path. The hold-7 caller
+was `dserver_rpc_explicit_semaphore_timedwait+0x140`, after launchd exited
+134. There were zero SpringBoard frames. A standalone 500 ms semaphore
+wait still timed out in 502.2 ms. The same build passed the 900-frame
+UIKit fixture at 30 FPS. See `docs/LLM_HANDOVER.md` for the build locations
+and `docs/GOAL.md` for the trace details.
+
+A follow-up captured the launchd SIGABRT in a native worker. The return
+address and saved registers point to RPC socket creation failing in
+`mldr:darling_thread_entry` before the worker checked in. The failed socket
+operation remains unresolved. With a 4096 soft descriptor limit, launchd
+survived the 240 s and 400 s boot budgets. The native harness now applies
+that minimum to the launchd boot. The live runs still produced zero frames.
+
+One SpringBoard instance faulted in SQLite. A separate stress test exposed
+overlapping allocations in the shim's bump allocator. The atomic allocator
+experiment removed the overlaps and passed the UIKit fixture. Launchd
+exited with SIGSEGV before SpringBoard started during its live test, so the
+repo mirror uses the sampler-only build. A normal native-runner test with
+that build and the 4096 limit reached its boot timeout. SpringBoard
+survived through both holds. It produced zero frames.
+
+### December 6 SQLite zone fix
+
+The shim now defaults SQLite to the shim-backed malloc zone. The prior
+build reported zero for SQLite allocation sizes and reproduced the
+SpringBoard `sqlite3HashInsert` crash in a standalone probe. The fix
+passed the 128-table schema probe and 900-frame UIKit fixture. In the
+420-second live boot, launchd reached the timeout. A separate SpringBoard
+crash went through libdispatch's `firehose_client_reconnect`. The live
+boot produced zero frames. See `docs/LLM_HANDOVER.md` and `docs/GOAL.md`.
+
+Operational warnings:
+* Never overwrite `mallocshim.dylib` or the dserver binary while a VM run is
+  live (mmap'd from the 9p work mount; can SIGBUS/corrupt the process).
+* The harness runs the boot `timeout` first and the hold loop after it; guest
+  processes survive as orphans through the holds, which is why SpringBoard
+  can still be sampled then.
+* The guest environment is mallocshim's synthesized one; add new SIMUWEB_*
+  flags there, not just to `device-a64/sim.env`.
+
+## Real SpringBoard frame (December 14–15, 2026)
+
+The live path now presents a real SpringBoard app frame in minimal-scene mode:
+artifacts/real-springboard-ring.sfbr (SFBR 1206x2622, seq=106, 51,023,872 B)
+and artifacts/real-springboard-frame.png (regenerated byte-identically from the
+ring; a 720x720 green animated window on black). Backboardd logged
+`simfb: frame 1 1206x2622 (display 1)`. The Dec 14 run had 0 CXA-THROW, 0
+MALLOCSHIM-CRASH, 16-17 threads, ~1.3-1.4 GB RSS.
+
+This is the real SpringBoard process/scene/CA commit path in minimal-scene mode;
+the Home Screen, icons and deferred startup items are skipped. Full Home Screen
+remains blocked by the iconservicesagent SIGILL + icon exception loop. The
+The Dec 15 full-stack run-208 (MTLCompilerService staged + LaunchServices DB on
+tmpfs, 90 min, MTLVK_IDLE_EXIT=7200) is testing the full stack. Run-207 had
+mtlvk exit after its default 120 s idle timeout, before SpringBoard starts at
+600 s; scripts/run-live-node.mjs now overrides the timeout.
+
+## December 15 full-stack LS blocker
+
+Full-stack SpringBoard reaches `applicationDidFinishLaunching` but throws
+`NSInternalInconsistencyException: Got nil for _systemAppInfo.` because
+LaunchServices proxies have `bundleURL = nil` (empty work-tree lsd DB; the
+skip-seed path does not populate the client working store). Honest seeding
+with a genuine booted iPhone 17 simulator store in the system domain writes a
+fresh 4.1 MB csstore pair on tmpfs. Run-210c (`/tmp/opencode/simuweb-ls.3`,
+isolated runner renamed `live-node-a`) waits for seeding before SpringBoard
+starts (600 s loader) and captures the seeded store under `lsdb-captured/`.
+
+## December 15 native store / honest seeding
+
+Temporary native CoreSimulator iOS 27.2 device boots in ~25 s and yields a
+post-boot LaunchServices store saved at `/tmp/opencode/seedstore-native2`
+(temp device deleted). On Darling, run-210g (workdir `/tmp/opencode/simuweb-ls.7`)
+honestly scans 180 bundles (ok=1) and then localizes appex bundles; SpringBoard
+waits on normal `gSessionLock` 0x22e452f70. Guest timeout paused via
+`/work/.pause-timeout`. Never enable `SIMUWEB_CSSTORE_LOG` (throws
+`-[_LSDatabase isSeeded]: unrecognized selector` and loops lsd). Run-210h
+(`/tmp/opencode/simuweb-ls.8`) tests skip-seed + `ls-serverdb2` with the
+native store.
+
+## December 15 Darling-native seeded store
+
+Filtered honest seeding (hide `.appex` dirs) produced a Darling-native seeded
+LS store under `/tmp/opencode/lsdb-seeded-noappex` (5.8 MB + 5.77 MB). lsd
+accepts it with posts=1/scan=0; SpringBoard probes resolve real bundle URLs
+(SpringBoard, MobileSafari, Preferences) and `_systemAppInfo` passes. Fixed
+`shim_csg` crash (`container_error_get_type(7)`): rebuilt mallocshim with a
+`page_mapped(e)` guard in `port/mallocshim/` and `.simuweb-x86/unkernel/`.
+Run-210p (workdir `/tmp/opencode/simuweb-ls.16`) uses the fixed shim.
+
+
+## December 15 evening additions
+
+- Display link: `port/displaylink/displaylink.dylib` rebuilt with
+  `preferredFrameRateRange` / `highFrameRateRequirement`; seeded.
+- Signal deadlock: removed hardcoded `SIMUWEB_STALLSAMPLE=1` in mallocshim
+  `build_environ` and removed `getenv` from `alarm_handler` (signal-context
+  environment lock deadlocked SpringBoard).
+- Allocator recycling (sizes up to 4 MB) implemented in mallocshim but left
+  **disabled** on the live path (`SIMUWEB_MALLOC_RECYCLE=0`): with it on,
+  appprotectiond grew past 2 GB; with it off it stays ~223 MB. Keep
+  `SIMUWEB_NSXPC_NIL` unset (nil/stub AppProtection proxy replies trap in
+  Swift). Seed contains the MTLSimDriver `xpc_dictionary_set_mach_send` port=0
+  interpose/GOT patch and the `in_heap` LDAR + self-LDAPR patch.
+- Current isolated run: run-210y (`/tmp/opencode/simuweb-ls.25`,
+  `experiments/2026-12-07-cm-crash/run-210y-recycleoff.sh`), seeded LS store,
+  StartInterval 120, recycle off, displaylink + MTLSIM fixes.
+
+
+## Late evening additions (runs 210ad–210af)
+
+- Mounted icon crash root cause confirmed: MTLSimDriver's
+  `newSharedEventWithMachPort:` block tail-branches at 0x6c98 to the
+  `xpc_dictionary_set_mach_send` stub with port 0; Darling libxpc dereferences
+  NULL in `_xpc_release` at `pc=0x1c0109540` (`lr=0x80e001ac0`). GOT-only
+  patching was ineffective.
+- Shared new7–new9 patch both branch sites (0x6a10, 0x6c98) to a nearby RWX
+  trampoline loading `shim_xpc_set_mach_send`, with fixed-byte signature
+  detection. `MALLOCSHIM-MTLSIM-SEEN/CODEPATCH/GUARDSPAWN` now appear in
+  SpringBoard logs.
+- New10 adds a `dlopen` interposer + 250 us incremental poll + stub-first
+  image match. New11 adds NSBundle `pathForResource:ofType:` /
+  `URLForResource:withExtension:` hooks logging `MALLOCSHIM-NSB-PATH/URL` and
+  falling back across `/runtime` ↔ `/Volumes/SystemRoot/runtime` for
+  RenderBox `default.metallib` (fixes/diagnoses the RenderBox abort).
+- Current isolated run: run-210af (`/tmp/opencode/simuweb-ls.30`,
+  `experiments/2026-12-07-cm-crash/run-210af-nsb.sh`, host PID 49368, new11
+  md5 `122f677374a0910bc61423e6d1344c4b`), in flight at 23:02 UTC.
+
+
+## December 16 00:03 UTC additions
+
+- Shared new10 adds `shim_xpc_release` interpose + MTLSim GOT 0x45900 guard;
+  fixes `_xpc_release(NULL)` crashes in `newTextureWithDescriptor:iosurface:`
+  / function-variant blocks. Run-229 iconservicesagent survived Metal startup.
+- Run-230 (`.19`) enables `com.x86sim.iosurfaced` and removes
+  `IOSURFACE_REMOTE_EMULATED`: metalhostd validation exceptions drop to 0,
+  iosurfaced serves surfaces, iconservicesagent stays alive through RenderBox
+  FP16 emulation and SpringBoard launches Spotlight; still waiting on
+  simfb.ring/first frame at 00:03.
+- Our NSBundle hook fix: safe NSString/NSURL conversion; never fallback
+  `archive.metallib` to default.metallib (RenderBox MTLLoader assert).
+- New14 shim md5 `06d5f182707c08f2ad56603bb0277a86` merges xpc_release guard,
+  250us poll, dlopen interposer, safe NSBundle metallib logging. Work tree
+  `.30` now has the iosurfaced config; run-210ah (`run-210ah-merged.sh`, host
+  PID 52854, cache-ls210ah.img) is in flight.
+
+
+## December 16 00:53 UTC
+
+- Found next full Home Screen blocker: Metal.framework/Metal is cache-only on
+  disk so launchd_sim never registers com.apple.MTLCompilerService; icon Metal
+  compilation loops on connection invalid (run-231 full.20 still 63 failfast
+  even with LIVE_STAGE_METAL mount).
+- live-node-a.mjs now overlays the exact guest runtime path
+  /System/Library/Frameworks/Metal.framework/Metal from
+  /tmp/opencode/metal-host/Metal (extracted 4,027,112 B binary). Guest
+  check-files confirms it visible as Mach-O before SpringBoard. Run-210ai
+  (workdir .30, run-210ai-metal.sh, host PID 61921, cache-ls210ai.img, new14
+  md5 06d5f182707c08f2ad56603bb0277a86) booting with this overlay + iosurfaced.
+- New14 SpringBoard run earlier verified MTLSIM-SEEN/CODEPATCH and DL-CALL;
+  raised appprotectiond auto-kill threshold to 300k pages after a mid-call kill.
+
+
+## December 16 01:34 UTC
+
+- launchd_sim does recognize com.apple.MTLCompilerService once the nodeFs Metal
+  overlay exists (`Service stub initialized` / `initialized endpoint after
+  lookup` in full.21 launchd-live.log), but clients still get error 3 No such
+  process and MTLCompilerService is never spawned.
+- Cause: our SIMUWEB_XPC_FAILFAST's `xpc_service_missing` bootstrap probe
+  interferes with multiple-instance XPC service lookup and returns
+  connection-invalid without sending the real trigger message. New15 shim
+  (`7face43195d22da872510e4f0c0cdb04`, 139,896 B) exempts
+  com.apple.MTLCompilerService from failfast so the real send lets launchd
+  spawn the compiler.
+- live-node-a.mjs now keeps the Metal nodeFs overlay permanently visible.
+  Work tree `.30` updated to new15; icon log cleared; run-210ak
+  (`run-210ak-mtlfix.sh`, host PID 66054, cache-ls210ak.img) started 01:34 UTC.
+
+
+## December 16 02:12 UTC — first full-stack frame milestone
+
+- new15 fixed MTLCompilerService: xpcproxy instances spawned, icon agent
+  loaded RenderBox/IconRendering metallibs (binary.metallib fallback to
+  default.metallib), 0 crashes/exceptions.
+- Full.22 backboardd emitted `simfb: frame 1 1206x2622 (display 1)`;
+  `/tmp/opencode/simuweb-full.22/simfb.ring` SFBR seq=3; verify-live-frame PASS.
+- Frame pixels are black because llvmpipe takes 2.4-9.2 s and SimFramebuffer
+  watchdog copies at 1 s. Run-210al (`.30`, runner-ds PID 67685) uses private
+  SimFramebuffer with 20 s watchdog + SpringBoard tiny-overlay 500ms commit
+  pump to get nonblack advancing frames.

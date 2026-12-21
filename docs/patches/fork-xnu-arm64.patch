@@ -1,0 +1,285 @@
+diff --git a/darling/src/libsystem_kernel/emulation/include/xnu_syscall/bsd/helper/xattr/getattrlist_generic.c b/darling/src/libsystem_kernel/emulation/include/xnu_syscall/bsd/helper/xattr/getattrlist_generic.c
+index c23393c..a7167d8 100644
+--- a/darling/src/libsystem_kernel/emulation/include/xnu_syscall/bsd/helper/xattr/getattrlist_generic.c
++++ b/darling/src/libsystem_kernel/emulation/include/xnu_syscall/bsd/helper/xattr/getattrlist_generic.c
+@@ -291,7 +291,7 @@ struct xnu_attrlist* alist, void *attributeBuffer, __SIZE_TYPE__ bufferSize, uns
+ {
+ 	int rv;
+ 	struct linux_stat lst;
+-	struct stat64 st;
++	darling_stat64_t st;
+ 	int objfd = -1; // O_PATH descriptor of the object, for its path and directory contents
+ 	char fullpath[GETATTR_PATH_MAX];
+ 	const char* name;
+@@ -502,7 +502,11 @@ struct xnu_attrlist* alist, void *attributeBuffer, __SIZE_TYPE__ bufferSize, uns
+ 			// an FSNode for an executable. Use the directory of the fd's Linux path.
+ 			char procpath[32], lpath[GETATTR_PATH_MAX];
+ 			__simple_sprintf(procpath, "/proc/self/fd/%d", objfd);
++#if defined(__aarch64__)
++			long n = LINUX_SYSCALL(__NR_readlinkat, -100 /* AT_FDCWD */, procpath, lpath, sizeof(lpath) - 1);
++#else
+ 			long n = LINUX_SYSCALL(__NR_readlink, procpath, lpath, sizeof(lpath) - 1);
++#endif
+ 			if (n > 0)
+ 			{
+ 				lpath[n] = 0;
+diff --git a/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/misc/csops.c b/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/misc/csops.c
+index e6dde63..a8707ec 100644
+--- a/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/misc/csops.c
++++ b/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/misc/csops.c
+@@ -98,7 +98,11 @@ static long load_signature(int pid, uint8_t** sig, uint32_t* size, struct sim_en
+ 	if (rv != 0)
+ 		return rv < 0 ? -ESRCH : -rv;
+ 
++	#if defined(__aarch64__)
++	fd = LINUX_SYSCALL(__NR_openat, -100 /* AT_FDCWD */, path, LINUX_O_RDONLY | LINUX_O_CLOEXEC, 0);
++#else
+ 	fd = LINUX_SYSCALL(__NR_open, path, LINUX_O_RDONLY | LINUX_O_CLOEXEC, 0);
++#endif
+ 	if (fd < 0)
+ 		return -ENOENT;
+ 
+diff --git a/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/misc/fsctl.c b/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/misc/fsctl.c
+index 25f907f..0c58b39 100644
+--- a/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/misc/fsctl.c
++++ b/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/misc/fsctl.c
+@@ -94,7 +94,11 @@ static int syncroot_realpath(const char* lpath, char* buf, int size)
+ 			buf[i] = lpath[i];
+ 		return n;
+ 	}
++#if defined(__aarch64__)
++	long n = LINUX_SYSCALL(__NR_readlinkat, -100 /* AT_FDCWD */, lpath, buf, size - 1);
++#else
+ 	long n = LINUX_SYSCALL(__NR_readlink, lpath, buf, size - 1);
++#endif
+ 	if (n <= 0)
+ 		return -1;
+ 	buf[n] = 0;
+@@ -396,7 +400,7 @@ long sys_fsctl(const char* path, unsigned long cmd, void* data, unsigned int opt
+ long sys_ffsctl(int fd, unsigned long cmd, void* data, unsigned int options)
+ {
+ 	uint64_t st[32];   // a Darwin struct stat64 (144 bytes); only whether fd is valid matters
+-	long rv = sys_fstat64(fd, (struct stat64*) st);
++	long rv = sys_fstat64(fd, (darling_stat64_t*) st);
+ 	if (rv < 0)
+ 		return rv;
+ 	char buf[32];
+diff --git a/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/misc/fsgetpath.c b/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/misc/fsgetpath.c
+index 7bc5d3e..0d4fc9a 100644
+--- a/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/misc/fsgetpath.c
++++ b/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/misc/fsgetpath.c
+@@ -36,7 +36,13 @@ static int fsgp_lock;
+ static void fsgp_acquire(void)
+ {
+ 	while (__atomic_exchange_n(&fsgp_lock, 1, __ATOMIC_ACQUIRE))
++#if defined(__aarch64__)
++		__asm__ volatile("yield");
++#elif defined(__x86_64__) || defined(__i386__)
+ 		__builtin_ia32_pause();
++#else
++		__asm__ volatile("" ::: "memory");
++#endif
+ }
+ 
+ static void fsgp_release(void)
+@@ -314,7 +320,7 @@ void fsgetpath_rename_swap_done(int ldfd1, const char* lpath1, const struct fsgp
+ 
+ // x86Sim: whether the item at guest path (lstat'ed into st) answers to objid as its document id (bsdflags.h
+ // x86sim_docid_get: one a rename handed over is not its inode number)
+-static int fsgp_docid_is(const char* path, const struct stat64* st, unsigned long long objid)
++static int fsgp_docid_is(const char* path, const darling_stat64_t* st, unsigned long long objid)
+ {
+ 	if (objid > 0xffffffffull || !(st->st_flags & 0x40 /* UF_TRACKED */))
+ 		return 0;
+@@ -422,7 +428,7 @@ long sys_fsgetpath(const char* buf, unsigned long size, void* fsid, unsigned lon
+ 	// rename over it) resolved to whatever now has its path, and an object renamed by another process to its old path
+ 	if (hit[0])
+ 	{
+-		struct stat64 st;
++		darling_stat64_t st;
+ 		if (sys_lstat64(hit, &st) == 0 && (st.st_ino == objid || (objid <= 0xffffffffull && (uint32_t) st.st_ino == objid) || fsgp_docid_is(hit, &st, objid)) && (unsigned int) st.st_dev == dev)
+ 		{
+ 			__SIZE_TYPE__ len = __simple_strlen(hit);
+@@ -449,7 +455,7 @@ long sys_fsgetpath(const char* buf, unsigned long size, void* fsid, unsigned lon
+ 				for (unsigned int i = 0; i < len; i++)
+ 					tmp[i] = e->path[i];
+ 				tmp[len] = 0;
+-				struct stat64 st;
++				darling_stat64_t st;
+ 				// still the same object (a writer may have changed the slot meanwhile, inodes get reused); a document id
+ 				// (getattrlist ATTR_CMN_DOCUMENT_ID) is the inode's low 32 bits
+ 				if (e->ino == objid && sys_lstat64(tmp, &st) == 0 && (st.st_ino == objid || (objid <= 0xffffffffull && (uint32_t) st.st_ino == objid) || fsgp_docid_is(tmp, &st, objid)) && (unsigned int) st.st_dev == dev)
+@@ -490,7 +496,7 @@ static long fsgetpath_volume_root(const char* buf, unsigned long size, unsigned
+ 		for (unsigned int k = 0; k < len; k++)
+ 			path[k] = e->path[k];
+ 		path[len] = 0;
+-		struct stat64 st;
++		darling_stat64_t st;
+ 		found = sys_lstat64(path, &st) == 0 && (unsigned int) st.st_dev == dev;
+ 	}
+ 	if (!found)
+@@ -502,7 +508,7 @@ static long fsgetpath_volume_root(const char* buf, unsigned long size, unsigned
+ 			len--;
+ 		if (len <= 1)
+ 		{
+-			struct stat64 st;
++			darling_stat64_t st;
+ 			if (sys_lstat64("/", &st) == 0 && (unsigned int) st.st_dev == dev)
+ 				path[0] = '/', path[1] = 0;
+ 			break;
+@@ -511,7 +517,7 @@ static long fsgetpath_volume_root(const char* buf, unsigned long size, unsigned
+ 		for (__SIZE_TYPE__ k = 0; k < len - 1; k++)
+ 			parent[k] = path[k];
+ 		parent[len - 1] = 0;
+-		struct stat64 st;
++		darling_stat64_t st;
+ 		if (sys_lstat64(parent, &st) != 0 || (unsigned int) st.st_dev != dev)
+ 			break;
+ 		for (__SIZE_TYPE__ k = 0; k < len; k++)
+diff --git a/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/misc/proc_info.c b/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/misc/proc_info.c
+index c24e6e3..3b8db6e 100644
+--- a/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/misc/proc_info.c
++++ b/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/misc/proc_info.c
+@@ -420,7 +420,11 @@ uint32_t _proc_platform(int32_t pid)
+ 
+ 	if (dserver_rpc_get_executable_path(pid, path, sizeof(path), &fullLength) != 0)
+ 		return 0;
++	#if defined(__aarch64__)
++	fd = LINUX_SYSCALL(__NR_openat, -100 /* AT_FDCWD */, path, LINUX_O_RDONLY | LINUX_O_CLOEXEC, 0);
++#else
+ 	fd = LINUX_SYSCALL(__NR_open, path, LINUX_O_RDONLY | LINUX_O_CLOEXEC, 0);
++#endif
+ 	if (fd < 0)
+ 		return 0;
+ 
+@@ -479,7 +483,11 @@ static int _proc_exe_uuid(int32_t pid, unsigned char uuid[16])
+ 
+ 	if (dserver_rpc_get_executable_path(pid, path, sizeof(path), &fullLength) != 0)
+ 		return -1;
++	#if defined(__aarch64__)
++	fd = LINUX_SYSCALL(__NR_openat, -100 /* AT_FDCWD */, path, LINUX_O_RDONLY | LINUX_O_CLOEXEC, 0);
++#else
+ 	fd = LINUX_SYSCALL(__NR_open, path, LINUX_O_RDONLY | LINUX_O_CLOEXEC, 0);
++#endif
+ 	if (fd < 0)
+ 		return -1;
+ 
+diff --git a/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/stat/fstatfs.c b/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/stat/fstatfs.c
+index 19ac0fe..8a76f1e 100644
+--- a/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/stat/fstatfs.c
++++ b/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/stat/fstatfs.c
+@@ -65,7 +65,7 @@ long sys_fstatfs64(int fd, struct bsd_statfs64* buf)
+ #ifdef __NR_readlink
+ 	ret = LINUX_SYSCALL(__NR_readlink, procpath, path, sizeof(path) - 1);
+ #else
+-	ret = LINUX_SYSCALL(__NR_readlinkat, LINUX_AT_FDCWD, procpath, path, sizeof(path) - 1);
++	ret = LINUX_SYSCALL(__NR_readlinkat, -100 /* AT_FDCWD */, procpath, path, sizeof(path) - 1);
+ #endif
+ 	if (ret < 0)
+ 		path[0] = 0;
+diff --git a/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/stat/getfsstat.c b/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/stat/getfsstat.c
+index 9c6387d..b741b99 100644
+--- a/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/stat/getfsstat.c
++++ b/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/stat/getfsstat.c
+@@ -12,6 +12,13 @@
+ #include <darling/emulation/xnu_syscall/bsd/impl/unistd/close.h>
+ #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
+ 
++
++#if defined(__aarch64__)
++#define LINUX_STAT(path, st) LINUX_SYSCALL(__NR_newfstatat, -100 /* AT_FDCWD */, path, st, 0)
++#else
++#define LINUX_STAT(path, st) LINUX_SYSCALL(__NR_stat, path, st)
++#endif
++
+ extern char *strtok_r(char *str, const char *delim, char **saveptr);
+ extern unsigned long strlcpy(char* dst, const char* src, unsigned long size);
+ 
+@@ -62,7 +69,7 @@ static int getfsstat_dev_is_mount(unsigned long long dev)
+ 		if (mnton == NULL)
+ 			continue;
+ 		statfs_unescape_mount_path(mnton);
+-		if (LINUX_SYSCALL(__NR_stat, mnton, &st) == 0 && st.st_dev == dev)
++		if (LINUX_STAT(mnton, &st) == 0 && st.st_dev == dev)
+ 		{
+ 			found = 1;
+ 			break;
+@@ -144,7 +151,7 @@ long sys_getfsstat64(struct bsd_statfs64* buf, int bufsize, int flags)
+ 				// x86Sim: f_fsid = { st_dev, 0 } as in statfs/fstatfs: CFURL finds a file's volume
+ 				// (NSURLVolumeURLKey) by matching its fsid against this table.
+ 				struct linux_stat lst;
+-				if (LINUX_SYSCALL(__NR_stat, (char*)buf[count].f_mntonname, &lst) == 0)
++				if (LINUX_STAT((char*)buf[count].f_mntonname, &lst) == 0)
+ 					buf[count].f_fsid = (unsigned int) lst.st_dev;
+ 			}
+ 			{
+diff --git a/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/stat/statfs.c b/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/stat/statfs.c
+index c9e6efa..aa7dae5 100644
+--- a/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/stat/statfs.c
++++ b/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/stat/statfs.c
+@@ -14,6 +14,13 @@
+ #include <darling/emulation/common/bsdthread/per_thread_wd.h>
+ #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
+ 
++
++#if defined(__aarch64__)
++#define LINUX_STAT(path, st) LINUX_SYSCALL(__NR_newfstatat, -100 /* AT_FDCWD */, path, st, 0)
++#else
++#define LINUX_STAT(path, st) LINUX_SYSCALL(__NR_stat, path, st)
++#endif
++
+ #undef strlcpy
+ 
+ extern char *strtok_r(char *str, const char *delim, char **saveptr);
+@@ -144,7 +151,7 @@ int statfs_subvol_root(const char* linux_path, unsigned long long dev, char* out
+ 			plen--; // drop the '/' unless the parent is "/"
+ 		saved = cur[plen];
+ 		cur[plen] = 0;
+-		if (LINUX_SYSCALL(__NR_stat, cur, &pst) != 0 || pst.st_dev != dev)
++		if (LINUX_STAT(cur, &pst) != 0 || pst.st_dev != dev)
+ 		{
+ 			cur[plen] = saved;
+ 			break;
+@@ -186,7 +193,7 @@ int statfs_extra_root(int i, char* out, unsigned long outsize, unsigned long lon
+ 		vc.flags = VCHROOT_FOLLOW;
+ 		vc.dfd = get_perthread_wd();
+ 		strcpy(vc.path, "/");
+-		if (vchroot_expand(&vc) < 0 || LINUX_SYSCALL(__NR_stat, vc.path, &st) != 0
++		if (vchroot_expand(&vc) < 0 || LINUX_STAT(vc.path, &st) != 0
+ 			|| statfs_subvol_root(vc.path, st.st_dev, out, outsize) != 0)
+ 		{
+ 			out[0] = 0;
+@@ -262,7 +269,7 @@ void statfs_fill_mount_info(const char* linux_path, unsigned long long dev, stru
+ 	{
+ 		struct linux_stat mst;
+ 		char root[1024];
+-		if (LINUX_SYSCALL(__NR_stat, best, &mst) == 0 && mst.st_dev != dev
++		if (LINUX_STAT(best, &mst) == 0 && mst.st_dev != dev
+ 			&& statfs_subvol_root(linux_path, dev, root, sizeof(root)) == 0)
+ 		{
+ 			statfs_remember_subvol(root, dev);
+@@ -303,7 +310,7 @@ long sys_statfs64(const char* path, struct bsd_statfs64* buf)
+ 
+ 	// x86Sim: f_fsid = { st_dev, 0 } as on Darwin, matching ATTR_CMN_FSID/ATTR_CMN_DEVID from
+ 	// getattrlist (callers compare them, and pass the fsid to fsgetpath/openbyid_np).
+-	if (LINUX_SYSCALL(__NR_stat, vc.path, &lst) == 0)
++	if (LINUX_STAT(vc.path, &lst) == 0)
+ 		buf->f_fsid = (unsigned int) lst.st_dev;
+ 	else
+ 		lst.st_dev = 0;
+diff --git a/darling/src/libsystem_kernel/emulation/src/xnu_syscall/mach/impl/mach_traps.c b/darling/src/libsystem_kernel/emulation/src/xnu_syscall/mach/impl/mach_traps.c
+index e7e9fdb..351c46b 100644
+--- a/darling/src/libsystem_kernel/emulation/src/xnu_syscall/mach/impl/mach_traps.c
++++ b/darling/src/libsystem_kernel/emulation/src/xnu_syscall/mach/impl/mach_traps.c
+@@ -519,7 +519,11 @@ static kern_return_t x86sim_protect_max(unsigned long start, unsigned long end,
+ 	struct simple_readline_buf rbuf;
+ 	char line[512];
+ 	unsigned long covered = start;
++	#if defined(__aarch64__)
++	int fd = LINUX_SYSCALL(__NR_openat, -100 /* AT_FDCWD */, "/proc/self/maps", 0 /* O_RDONLY */, 0);
++#else
+ 	int fd = LINUX_SYSCALL(__NR_open, "/proc/self/maps", 0 /* O_RDONLY */);
++#endif
+ 	if (fd < 0)
+ 		return KERN_SUCCESS; // can't look: leave it as is (never grant)
+ 	__simple_readline_init(&rbuf);

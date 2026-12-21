@@ -1,0 +1,202 @@
+#!/usr/bin/env node
+// Static + ranged-file + 9p-over-HTTP server for the browser-native live
+// simulator (public/live.html). Each tab restores the warm iOS snapshot in its
+// own WorkerKernel and talks to this server only for:
+//   - static assets under public/
+//   - /fs/* 9p file operations on the work tree (writable) and iOS runtime (ro)
+//   - /live/snapshot  ranged reads of the warm snapshot (streamed into guest RAM)
+//   - /live/cache.img ranged reads of the snapshot's cache disk image
+//
+// The server runs no VM, no controller and no screenshot pipeline.
+import http from 'node:http'
+import fs from 'node:fs'
+import fsp from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { createRoots, handleFsRequest } from './browser-fs-core.mjs'
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const PUBLIC = path.join(ROOT, 'public')
+const RUNTIME_DEFAULT = '/tmp/opencode/iosruntime/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot'
+const WORK = process.env.LIVE_WORK || process.env.SIMUWEB_WORK_ROOT || '/tmp/opencode/simuweb-smp4'
+const RUNTIME = process.env.SIMUWEB_RUNTIME_ROOT || RUNTIME_DEFAULT
+const hasSnapshotOverride = process.env.LIVE_SNAPSHOT || process.env.LIVE_CACHE_IMG
+const versions = ['22', '21', '20']
+const snapshotFor = (version) => `/tmp/opencode/warm-lean-snapshot-smp4v${version}.snap`
+const cacheFor = (version) => `/tmp/opencode/cache-smp4v${version}.img`
+const version = hasSnapshotOverride ? '20' : versions.find((v) => fs.existsSync(snapshotFor(v)) && fs.existsSync(cacheFor(v))) ?? '20'
+const SNAPSHOT = process.env.LIVE_SNAPSHOT || snapshotFor(version)
+const CACHE = process.env.LIVE_CACHE_IMG || cacheFor(version)
+const cacheUrl = version === '20' ? '/live/cache.img' : `/live/cache.img?v=${version}`
+const METAL = process.env.LIVE_METAL_HOST_DIR || '/tmp/opencode/metal-host'
+const PORT = Number(process.env.PORT || 5192)
+
+const roots = createRoots({ workRoot: WORK, runtimeRoot: RUNTIME, metalRoot: METAL })
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.wasm': 'application/wasm',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+}
+function typeOf(file) {
+  return MIME[path.extname(file).toLowerCase()] || 'application/octet-stream'
+}
+
+function parseRange(req, size) {
+  const h = req.headers.range
+  if (!h) return null
+  const m = /^bytes=(\d*)-(\d*)$/.exec(h)
+  if (!m) return { bad: true }
+  let start, end
+  if (m[1] === '' && m[2] !== '') {
+    const suffix = Number(m[2])
+    start = Math.max(0, size - suffix)
+    end = size - 1
+  } else {
+    start = m[1] ? Number(m[1]) : 0
+    end = m[2] ? Number(m[2]) : size - 1
+  }
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start > end || start >= size) return { bad: true }
+  if (end >= size) end = size - 1
+  return { start, end }
+}
+
+const liveStats = {
+  cache: { requests: 0, bytes: 0 },
+  snapshot: { requests: 0, bytes: 0 },
+  startedAt: Date.now(),
+}
+
+async function serveFile(req, res, file, { noStore = false, stats } = {}) {
+  const st = await fsp.stat(file)
+  if (st.isDirectory()) { res.writeHead(404); res.end(); return }
+  const headers = {
+    'content-type': typeOf(file),
+    'accept-ranges': 'bytes',
+    'last-modified': st.mtime.toUTCString(),
+    'cache-control': noStore ? 'no-store' : 'no-cache',
+  }
+  const r = parseRange(req, st.size)
+  if (r?.bad) {
+    res.writeHead(416, { ...headers, 'content-range': `bytes */${st.size}` })
+    res.end()
+    return
+  }
+  if (r) {
+    res.writeHead(206, { ...headers, 'content-length': r.end - r.start + 1, 'content-range': `bytes ${r.start}-${r.end}/${st.size}` })
+    if (stats) { stats.requests++; stats.bytes += r.end - r.start + 1 }
+    if (req.method === 'HEAD') return res.end()
+    fs.createReadStream(file, { start: r.start, end: r.end }).pipe(res)
+    return
+  }
+  res.writeHead(200, { ...headers, 'content-length': st.size })
+  if (stats) { stats.requests++; stats.bytes += st.size }
+  if (req.method === 'HEAD') return res.end()
+  fs.createReadStream(file).pipe(res)
+}
+
+async function readSnapshotHeader(file) {
+  const fh = await fsp.open(file, 'r')
+  try {
+    const head = Buffer.alloc(1024 * 1024)
+    const { bytesRead } = await fh.read(head, 0, head.length, 0)
+    const buf = head.subarray(0, bytesRead)
+    if (buf.subarray(0, 8).toString() !== 'KWSNAP1\n') throw new Error('not a KWSNAP1 snapshot')
+    const hlen = buf.readUInt32LE(8)
+    if (12 + hlen > buf.length) throw new Error('snapshot header larger than 1 MiB')
+    const header = JSON.parse(buf.subarray(12, 12 + hlen).toString('utf8'))
+    const st = await fh.stat()
+    return {
+      size: st.size,
+      mtimeMs: st.mtimeMs,
+      offset: 12 + hlen + (header.inputBytes || 0),
+      header,
+    }
+  } finally {
+    await fh.close()
+  }
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
+    res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp')
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
+    if (await handleFsRequest(req, res, roots)) return
+
+    const u = new URL(req.url || '/', 'http://x')
+    if (u.pathname === '/') {
+      res.writeHead(302, { location: '/live.html' })
+      res.end()
+      return
+    }
+    if (u.pathname === '/live/snapshot') {
+      res.setHeader('X-SimuWeb-Cache-URL', cacheUrl)
+      return await serveFile(req, res, SNAPSHOT, { noStore: true, stats: liveStats.snapshot })
+    }
+    if (u.pathname === '/live/cache.img') {
+      // A tab already running v20 can still read its original disk after the upgrade.
+      const requestedVersion = u.searchParams.get('v') ?? '20'
+      if (!hasSnapshotOverride && !versions.includes(requestedVersion)) {
+        res.writeHead(404)
+        return res.end('Unknown snapshot version')
+      }
+      return await serveFile(req, res, hasSnapshotOverride ? CACHE : cacheFor(requestedVersion), { noStore: true, stats: liveStats.cache })
+    }
+    if (u.pathname === '/live/stats') {
+      const body = Buffer.from(JSON.stringify({ snapshotDisk: liveStats.snapshot, cacheDisk: liveStats.cache, snapshotPath: SNAPSHOT, cachePath: CACHE, now: Date.now() }))
+      res.writeHead(200, { 'content-type': 'application/json', 'content-length': body.length, 'cache-control': 'no-store' })
+      res.end(body)
+      return
+    }
+    if (u.pathname === '/live/manifest') {
+      const snap = await readSnapshotHeader(SNAPSHOT)
+      const body = Buffer.from(JSON.stringify({
+        work: WORK,
+        runtime: RUNTIME,
+        metal: METAL,
+        snapshot: {
+          url: '/live/snapshot',
+          size: snap.size,
+          offset: snap.offset,
+          chunks: snap.header.chunks,
+          memoryBytes: snap.header.memoryBytes,
+          cpus: snap.header.cpus,
+          disks: snap.header.disks,
+        },
+        cache: { url: cacheUrl, size: (await fsp.stat(CACHE)).size },
+        distro: { url: '/unkernel/debian.erofs', size: (await fsp.stat(path.join(PUBLIC, 'unkernel/debian.erofs'))).size },
+      }))
+      res.writeHead(200, { 'content-type': 'application/json', 'content-length': body.length, 'cache-control': 'no-store' })
+      res.end(body)
+      return
+    }
+
+    let p = decodeURIComponent(u.pathname)
+    let file = path.join(PUBLIC, p)
+    if (file !== PUBLIC && !file.startsWith(PUBLIC + path.sep)) { res.writeHead(403); res.end(); return }
+    try {
+      if ((await fsp.stat(file)).isDirectory()) file = path.join(file, 'index.html')
+    } catch {
+      res.writeHead(404); res.end('not found'); return
+    }
+    return await serveFile(req, res, file, { noStore: p.startsWith('/live') })
+  } catch (e) {
+    if (!res.headersSent) res.writeHead(500, { 'content-type': 'text/plain' })
+    res.end(String(e?.stack || e))
+  }
+})
+
+server.listen(PORT, '127.0.0.1', () => {
+  console.log(`live-browser-server http://127.0.0.1:${PORT}/live.html`)
+  console.log(`  work=${WORK}`)
+  console.log(`  runtime=${RUNTIME}`)
+  console.log(`  snapshot=${SNAPSHOT}`)
+  console.log(`  cache=${CACHE}`)
+})

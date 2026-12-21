@@ -1,0 +1,96 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>unkernel darling hello</title></head>
+<body>
+<pre id="log" style="white-space:pre-wrap;font:12px monospace"></pre>
+<script>
+  window.__d = { text: '', done: false, error: null };
+  const log = (s) => {
+    window.__d.text += s;
+    document.getElementById('log').textContent = window.__d.text;
+  };
+  window.addEventListener('error', (e) => { window.__d.error = String(e.message); log('\n[window error] ' + e.message + '\n'); });
+  window.addEventListener('unhandledrejection', (e) => { window.__d.error = String(e.reason); log('\n[unhandled] ' + e.reason + '\n'); });
+</script>
+<script type="module">
+  import { createKernel } from './unkernel/web.mjs';
+  const err = (code) => Object.assign(new Error(code), { code });
+  const enc = encodeURIComponent;
+
+  function httpFs(rootName) {
+    const stat = async (p) => {
+      const r = await fetch(`/fs/stat?root=${rootName}&path=${enc(p)}`);
+      if (!r.ok) throw err('EIO');
+      const a = await r.json();
+      if (a.error) throw err(a.error);
+      return a;
+    };
+    const fs = {
+      async getattr(p) {
+        const a = await stat(p);
+        return { type: a.type, size: a.size, mode: a.mode, uid: 0, gid: 0, nlink: 1,
+                 ino: a.ino, atimeMs: a.mtimeMs, mtimeMs: a.mtimeMs, ctimeMs: a.mtimeMs, version: 0 };
+      },
+      async readlink(p) {
+        const r = await fetch(`/fs/readlink?root=${rootName}&path=${enc(p)}`);
+        if (!r.ok) throw err('EIO');
+        const a = await r.json();
+        if (a.error) throw err(a.error);
+        return a.target;
+      },
+      async readdir(p) {
+        const r = await fetch(`/fs/list?root=${rootName}&path=${enc(p)}`);
+        if (!r.ok) throw err('EIO');
+        const a = await r.json();
+        if (a.error) throw err(a.error);
+        return a.entries;
+      },
+      async open(p, flags) {
+        if (flags && (flags.write || flags.create || flags.truncate)) throw err('EROFS');
+        await stat(p);
+        return {
+          getattr: () => fs.getattr(p),
+          read: async (offset, length) => {
+            const r = await fetch(`/fs/read?root=${rootName}&path=${enc(p)}&offset=${offset}&length=${length}`);
+            if (!r.ok) throw err('EIO');
+            return new Uint8Array(await r.arrayBuffer());
+          },
+        };
+      },
+    };
+    return fs;
+  }
+
+  (async () => {
+    try {
+      log('[page] loading kernel...\n');
+      const vm = await createKernel({
+        distro: '/unkernel/debian.erofs',
+        mounts: {
+          '/work': httpFs('work'),
+          '/runtime': httpFs('runtime'),
+        },
+      });
+      log('[page] kernel created; mounting done\n');
+      vm.onOutput((bytes) => log(new TextDecoder().decode(bytes)));
+      const script = [
+        'set -x',
+        'sudo -n rm -rf /root/.darling',
+        'sudo -n mkdir -p /opt',
+        'sudo -n ln -sfn /work/darling-x86sim /opt/darling-x86sim',
+        'sudo -n /opt/darling-x86sim/bin/darling shell /bin/bash -c "[[ -e /Volumes/SystemRoot/work/hello-ios-sim ]] && echo FOUND || echo MISSING; echo GLOB=/Volumes/SystemRoot/work/*"',
+        'sudo -n timeout 120 /opt/darling-x86sim/bin/darling shell /bin/bash /Volumes/SystemRoot/work/run-hello-unkernel-mallocshim.sh 2>&1; echo HELLO_RC=$?',
+        'echo BROWSER_DARLING_DONE',
+      ].join('\n');
+      const out = await vm.exec('/bin/sh', ['-c', script]);
+      log(`\n[exec exit=${out.exitCode} signal=${out.signal}]\n${out.stdout}\n${out.stderr}\n`);
+      window.__d.done = true;
+    } catch (e) {
+      window.__d.error = String(e && e.stack || e);
+      log('\n[boot error] ' + (e && e.stack || e) + '\n');
+      window.__d.done = true;
+    }
+  })();
+</script>
+</body>
+</html>

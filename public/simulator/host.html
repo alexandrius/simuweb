@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>SimuWeb · x86 Linux host</title>
+    <style>
+      :root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; color: #edf1fa; background: #12151d; }
+      body { max-width: 950px; margin: auto; padding: 24px; }
+      a { color: #b7c4ff; }
+      h1 { margin-bottom: 8px; }
+      form { display: flex; align-items: end; gap: 14px; flex-wrap: wrap; margin: 20px 0; }
+      label { display: grid; gap: 5px; }
+      label.check { display: flex; align-items: center; padding-block: 4px; }
+      label[hidden] { display: none; }
+      input, button, select { font: inherit; }
+      canvas { max-width: 100%; height: auto; background: #080b11; border: 1px solid #394158; touch-action: none; }
+      pre { margin-bottom: 0; max-height: 310px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+    </style>
+    <script type="module" src="./host.js"></script>
+  </head>
+  <body>
+    <a href="./index.html">iOS Simulator lab</a>
+    <h1>x86-64 Linux host</h1>
+    <p>Boot a standalone Linux disk in this browser. Disk writes last for this session.</p>
+    <form id="boot-form">
+      <label>Disk image <input id="disk" type="file" accept=".qcow2,.img,.raw" required></label>
+      <label>Guest RAM <select id="ram"><option value="1024">1 GiB</option><option value="2048" selected>2 GiB</option><option value="4096">4 GiB</option><option value="6144">6 GiB</option><option value="8192">8 GiB</option></select></label>
+      <label>CPUs <select id="cpus"><option>1</option><option selected>2</option><option>4</option></select></label>
+      <label class="check"><input id="snapshot" type="checkbox"> Resume SimuWeb snapshot</label>
+      <label id="snapshot-settings" hidden>Snapshot name <input id="snapshot-name" value="simuweb-ready" maxlength="255"></label>
+      <label class="check"><input id="ethernet" type="checkbox"> Disconnected Ethernet device</label>
+      <label class="check"><input id="paced" type="checkbox"> Pace guest clock</label>
+      <button id="boot" type="submit">Boot Linux</button>
+      <button id="stop" type="button" disabled>Stop</button>
+    </form>
+    <p id="status" role="status">Ready</p>
+    <canvas id="screen" width="640" height="480" aria-label="Guest monitor"></canvas>
+    <h2>Serial console</h2>
+    <pre id="log" role="log"></pre>
+  </body>
+</html>

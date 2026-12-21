@@ -1,0 +1,26 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.simuweb-x86/
+public/simulator-x86-qemu/
+
+# Prebuilt QEMU/WASM runtime and guest image, fetched by scripts/fetch-qemu-assets.sh
+public/qemu/
+public/ios-qemu/
+
+# Test artifacts
+test/*.png
+
+.DS_Store
+
+# Local build toolchains and generated simulator/QEMU build outputs
+port/
+public/ios-qemu*/
+public/simulator-x86-qemu/
+public/cache.img
+artifacts/*.sfbr
+
+# Test/research artifacts and captures are kept local (screenshots, logs, ring dumps, built sample apps)
+artifacts/*
+!artifacts/demo-apps/
+artifacts/demo-apps/.build/

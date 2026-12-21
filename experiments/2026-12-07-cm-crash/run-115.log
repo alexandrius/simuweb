@@ -1,0 +1,827 @@
+[    0.013601] kwemu: features fp asimd aes pmull sha1 sha2 crc32 atomics cpuid sha3 sha512 (kwemu implements 0xff, enabled 0xff)
+[    0.014871] Memory: 4117392K/4194240K available (0K kernel code, 671K rwdata, 836K rodata, 24K init, 9529K bss, 76160K reserved, 0K cma-reserved)
+[    0.017064] devtmpfs: initialized
+[    0.017850] posixtimers hash table entries: 512 (order: 0, 4096 bytes, linear)
+[    0.017903] futex hash table entries: 256 (6144 bytes on 1 NUMA nodes, total 6 KiB, linear).
+[    0.018289] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.019631] usbcore: registered new interface driver usbfs
+[    0.019679] usbcore: registered new interface driver hub
+[    0.019702] usbcore: registered new device driver usb
+[    0.019749] videodev: Linux video capture interface: v2.00
+[    0.019786] Advanced Linux Sound Architecture Driver Initialized.
+[    0.021424] Bluetooth: Core ver 2.22
+[    0.021448] NET: Registered PF_BLUETOOTH protocol family
+[    0.021465] Bluetooth: HCI device and connection manager initialized
+[    0.021496] Bluetooth: HCI socket layer initialized
+[    0.021516] Bluetooth: L2CAP socket layer initialized
+[    0.021538] Bluetooth: SCO socket layer initialized
+[    0.021645] clocksource: Switched to clocksource wasm_clock
+[    0.022864] NET: Registered PF_INET protocol family
+[    0.023017] IP idents hash table entries: 65536 (order: 7, 524288 bytes, linear)
+[    0.024765] tcp_listen_portaddr_hash hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.024839] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.024873] TCP established hash table entries: 32768 (order: 6, 262144 bytes, linear)
+[    0.024962] TCP bind hash table entries: 32768 (order: 7, 524288 bytes, linear)
+[    0.025065] TCP: Hash tables configured (established 32768 bind 32768)
+[    0.025195] UDP hash table entries: 2048 (order: 5, 131072 bytes, linear)
+[    0.025349] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.026157] Unpacking initramfs...
+[    0.027819] workingset: timestamp_bits=62 (anon: 57) max_order=20 bucket_order=0 (anon: 0)
+[    0.029699] Freeing initrd memory: 1568K
+[    0.030179] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+[    0.030323] fuse: init (API version 7.46)
+[    0.030384] 9p: Installing v9fs 9p2000 file system support
+[    0.030757] io scheduler mq-deadline registered
+[    0.030781] io scheduler kyber registered
+[    0.030882] kwfb: no host display
+[    0.035041] kwblk: wda: 74 MiB, ro
+[    0.035373] kwblk: wdb: 4096 MiB, ro, flush
+[    0.035457] loop: module loaded
+[    0.035516] kwshm: no host shm
+[    0.035633] kwnet: no host network
+[    0.035761] tun: Universal TUN/TAP device driver, 1.6
+[    0.036043] usbcore: registered new interface driver ch341
+[    0.036066] usbserial: USB Serial support registered for ch341-uart
+[    0.036095] usbcore: registered new interface driver cp210x
+[    0.036134] usbserial: USB Serial support registered for cp210x
+[    0.036170] usbcore: registered new interface driver ftdi_sio
+[    0.036194] usbserial: USB Serial support registered for FTDI USB Serial Device
+[    0.036229] usbcore: registered new interface driver pl2303
+[    0.036256] usbserial: USB Serial support registered for pl2303
+[    0.036329] kwinput: no host input
+[    0.036689] kwcam: no host camera
+[    0.036869] kwsnd: no host audio
+[    0.037374] NET: Registered PF_PACKET protocol family
+[    0.037521] 9pnet: Installing 9P2000 support
+[    0.037580] NET: Registered PF_VSOCK protocol family
+[    0.037657] kwvsock: host vsock, guest CID 3
+[    0.038245] registered taskstats version 1
+[    0.042837] ALSA device list:
+[    0.042880]   No soundcards found.
+[    0.043411] Freeing unused kernel image (initmem) memory: 24K
+[    0.043433] This architecture does not have kernel memory protection.
+[    0.043549] Run /init as init process
+[    0.081602] erofs (device wda): mounted with root inode @ nid 128.
+Welcome to Debian GNU/Linux 13 (trixie) on unkernel (aarch64)
+[?2004h]0;user@unkernel: ~[36m~ [35m⇒[0m [    1.665599] EXT4-fs (wdb): mounted filesystem 9732915d-bea7-4f39-8ea7-a5a6f9a6680f ro with ordered data mode. Quota mode: disabled.
+[    7.516539] overlay: filesystem on /proc/self/fd/3 not supported as upperdir
+[    7.516754] overlay: filesystem on /proc/self/fd/3 not supported as upperdir
+
+[exec exit=0 signal=null elapsed=42.3s]
+LIVE_LAUNCHD_NOFILE=4096
+ls: cannot access '/dev/vd*': No such file or directory
+brw------- 1 root root 254,  0 Dec 10 17:25 /dev/wda
+brw------- 1 root root 254, 16 Dec 10 17:25 /dev/wdb
+total 3567724
+-rw-r--r-- 1 root root 2039136256 Dec  7 07:59 dyld_sim_shared_cache_arm64
+-rwxr-xr-x 1  501 user 1724612608 Dec  3 14:16 dyld_sim_shared_cache_arm64.01
+-rwxr-xr-x 1  501 user     612544 Dec  3 14:16 dyld_sim_shared_cache_arm64.atlas
+-rwxr-xr-x 1  501 user     449419 Dec  3 14:16 dyld_sim_shared_cache_arm64.map
+drwx------ 2 root root      16384 Dec  3 14:16 lost+found
+===CACHEMOUNT===
+TARGET                                        SOURCE   FSTYPE OPTIONS
+/runtime/System/Library/Caches/com.apple.dyld /dev/wdb ext4   ro,relatime
+65040 13 2039136256 /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+65040 13 2039136256 /mnt/simcache/dyld_sim_shared_cache_arm64
+===STAGE-GPUCOMPILER===
+GPU-STAGE-OK
+TARGET                                                                                   SOURCE FSTYPE OPTIONS
+/runtime/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries tmpfs  tmpfs  rw,relatime,size=393216k,mode=755
+===STAGE-GPUCOMPILER-DONE===
+TMP-NS-PID=102
+TMP-MOUNT=0
+TMP-MOUNT-FRONTBOARD=0
+TMP-MOUNT-HID=0
+TARGET                    SOURCE FSTYPE OPTIONS
+/work/device-a64/data/tmp tmpfs  tmpfs  rw,relatime,size=131072k,mode=777
+CM-SEED=0
+CM-MOUNT-DB=0
+CM-RESTORE=0
+CM-MOUNT-CONTAINERS=skipped
+LS-SEED=0
+LS-MOUNT=0
+LS-RESTORE=0
+LS-READY=0
+LAUNCHD_RC=139
+===CONSOLE===
+Setting up a new Darling prefix at /root/.darling
+Cannot mount overlay: Invalid argument
+Cannot mount an overlay onto /root/.darling
+
+Darling could not set up the prefix /root/.darling with the current filesystem mode.
+The kernel's overlayfs cannot be used if the prefix is on a network or similar filesystem, such as NFS.
+Trying the 'copy' mode instead (recorded in /root/.darling/.darling-fsmode).
+
+mldr: rewrite seg=__TEXT nsects=5 cmdsize=472 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa4a9b740 var=0xffffe7ada920)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8740b740 var=0xfffff696d960)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffb5bec740 var=0xffffc0483920)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffaa3ed740 var=0xfffffdd67900)
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa98ce740 var=0xffffc2a82910)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8c0d2740 var=0xfffff8fb78d0)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff888f1740 var=0xffffd2823900)
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffb866a740 var=0xffffef83e910)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa260a740 var=0xffffe4c98840)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8259e740 var=0xffffd4c01810)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8dab5740 var=0xfffffc401bc0)
+mldr: rewrite seg=__TEXT nsects=23 cmdsize=1912 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff86ca0740 var=0xffffd4dedc30)
+MALLOCSHIM-LIBKERNEL
+MALLOCSHIM-LIBKERNEL-PID 0x0000000000000022
+MALLOCSHIM-TSDSLOT 0x0000000000000168
+MALLOCSHIM-HDR 0x0000000600000018
+MALLOCSHIM-TEXTSEG 0x0000000500000006
+MALLOCSHIM-REWROTE 0x00000001c0096b0c
+MALLOCSHIM-LIBDYLD-REWRITE 0x0000000000000001
+MALLOCSHIM-CAND 0x0000000502000000
+MALLOCSHIM-MAPPED 0x0000000000000001
+MALLOCSHIM-MAGIC 0x00000000feedfacf
+MALLOCSHIM-HDR 0x0000000700000013
+MALLOCSHIM-TEXTSEG 0x0000000400000007
+MALLOCSHIM-REWROTE 0x000000050202dbc4
+MALLOCSHIM-REWROTE 0x000000050202dbf0
+MALLOCSHIM-REWRITE-BASE 0x0000000502000000
+MALLOCSHIM-REWRITE-COUNT 0x0000000000000003
+MALLOCSHIM-ZMEMALIGN
+MALLOCSHIM-GLOBAL
+MALLOCSHIM-DISPATCH-BASE 0x00000001e6724000
+MALLOCSHIM-FIREHOSE-FALLBACK 0x0000000000000005
+MALLOCSHIM-MAIN-BASE 0x0000000100000000
+MALLOCSHIM-MAIN-BASE 0x00000001c1593000
+MALLOCSHIM-FBS-UNWIND-HOOK
+MALLOCSHIM-GS-PURPLE-NOABORT
+MALLOCSHIM-LIBCXX-LDAPR
+MALLOCSHIM-LDAPR-IMAGE 0x0000000000000167
+MALLOCSHIM-BKS
+MALLOCSHIM-BUILD-START
+MALLOCSHIM-BUILD-BUMP
+MALLOCSHIM-MAPPAGE 0x0000000234001000
+MALLOCSHIM-NSE 0x000000050f019000
+MALLOCSHIM-ENV
+MALLOCSHIM-KREAL 0x0000000544032adc
+MALLOCSHIM-HOST-ELF 0x0000000544000000
+MALLOCSHIM-HOST-ELF-SET
+MALLOCSHIM-RPC-REFRESH 0x0000aaaab16c78a4
+MALLOCSHIM-SIGEXC-UC-PATCH
+MALLOCSHIM-HOST-SOCK-CHECKIN-PATCH 0x0000000544000000
+MALLOCSHIM-INT-RETRY-PATCH
+MALLOCSHIM-ERR111-ZERO 0x0000000544097900
+MALLOCSHIM-ERR111-ZERO 0x00000005440a3cfc
+MALLOCSHIM-WQ-COMMON-CHECKIN-PATCH
+MALLOCSHIM-APPLE-ENTRY executable_path=/Volumes/SystemRoot/runtime/sbin/launchd_sim
+MALLOCSHIM-APPLE-ENTRY kernfd=4095
+MALLOCSHIM-APPLE-ENTRY elf_calls=aaaab1706478
+MALLOCSHIM-APPLE-ENTRY darling_tsd_slot_offset=168
+MALLOCSHIM-APPLE-ENTRY elf_calls_size=110
+MALLOCSHIM-APPLE-INPLACE
+MALLOCSHIM-AFTER
+MALLOCSHIM-LDAPR-PC 0x00000001d424f220
+MALLOCSHIM-LDAPR-EMU
+MALLOCSHIM-LDAPR-PC 0x00000001d424dab8
+MALLOCSHIM-LDAPR-EMU
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+MALLOCSHIM-LDAPR-EMU
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+MALLOCSHIM-CTOR
+MALLOCSHIM-CTOR-PID 0x0000000000000022
+MALLOCSHIM-ZMEMALIGN
+MALLOCSHIM-GLOBAL
+MALLOCSHIM-DISPATCH-BASE 0x00000001e6724000
+MALLOCSHIM-FBS-UNWIND-HOOK
+MALLOCSHIM-GS-PURPLE-NOABORT
+MALLOCSHIM-LAUNCHD-SETATTR-SKIP
+MALLOCSHIM-LIBCXX-LDAPR
+MALLOCSHIM-LDAPR-IMAGE 0x0000000000000000
+MALLOCSHIM-BKS
+MALLOCSHIM-CONTAINER-METADATA 0x0000000000000005
+MALLOCSHIM-CSGF-ORIG 0x00000002127acf54
+MALLOCSHIM-PORTSETATTR-ORIG 0x000000054402a5d8
+MALLOCSHIM-ABORT-PATCHED 0x00000001c821e9b4
+MALLOCSHIM-ABORTPAYLOAD-PATCHED 0x000000054402c254
+MALLOCSHIM-EXIT-ORIG 0x00000001c81ff7f8
+MALLOCSHIM-_EXIT-ORIG 0x000000054402cedc
+MALLOCSHIM-SIGACTION-ORIG 0x00000001c81bcf34
+MALLOCSHIM-PTHREADKILL-ORIG 0x0000000548007184
+simhost: sent service port 0xc03: 0
+simhost: bootstrap-done env=1 flag=1
+simhost: bootstrap-done thread start
+simhost: bootstrap-done thread create rc=0
+simhost: bootstrap-done ports host=0x1303 reply=0xd03 service=0xc03
+simhost: bootstrap-done sending MIG 700
+simhost: bootstrap done (MIG 700): 0x0, reply id 0 ret 0
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa490f740 var=0xffffcd773920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff91636740 var=0xfffff3409920)
+Unimplemented syscall (293)
+simhost: launchd_sim killed by signal 11
+-- console snapshot
+Setting up a new Darling prefix at /root/.darling
+Cannot mount overlay: Invalid argument
+Cannot mount an overlay onto /root/.darling
+
+Darling could not set up the prefix /root/.darling with the current filesystem mode.
+The kernel's overlayfs cannot be used if the prefix is on a network or similar filesystem, such as NFS.
+Trying the 'copy' mode instead (recorded in /root/.darling/.darling-fsmode).
+
+mldr: rewrite seg=__TEXT nsects=5 cmdsize=472 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa4a9b740 var=0xffffe7ada920)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8740b740 var=0xfffff696d960)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffb5bec740 var=0xffffc0483920)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffaa3ed740 var=0xfffffdd67900)
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa98ce740 var=0xffffc2a82910)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8c0d2740 var=0xfffff8fb78d0)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff888f1740 var=0xffffd2823900)
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffb866a740 var=0xffffef83e910)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa260a740 var=0xffffe4c98840)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8259e740 var=0xffffd4c01810)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8dab5740 var=0xfffffc401bc0)
+mldr: rewrite seg=__TEXT nsects=23 cmdsize=1912 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff86ca0740 var=0xffffd4dedc30)
+MALLOCSHIM-LIBKERNEL
+MALLOCSHIM-LIBKERNEL-PID 0x0000000000000022
+MALLOCSHIM-TSDSLOT 0x0000000000000168
+MALLOCSHIM-HDR 0x0000000600000018
+MALLOCSHIM-TEXTSEG 0x0000000500000006
+MALLOCSHIM-REWROTE 0x00000001c0096b0c
+MALLOCSHIM-LIBDYLD-REWRITE 0x0000000000000001
+MALLOCSHIM-CAND 0x0000000502000000
+MALLOCSHIM-MAPPED 0x0000000000000001
+MALLOCSHIM-MAGIC 0x00000000feedfacf
+MALLOCSHIM-HDR 0x0000000700000013
+MALLOCSHIM-TEXTSEG 0x0000000400000007
+MALLOCSHIM-REWROTE 0x000000050202dbc4
+MALLOCSHIM-REWROTE 0x000000050202dbf0
+MALLOCSHIM-REWRITE-BASE 0x0000000502000000
+MALLOCSHIM-REWRITE-COUNT 0x0000000000000003
+MALLOCSHIM-ZMEMALIGN
+MALLOCSHIM-GLOBAL
+MALLOCSHIM-DISPATCH-BASE 0x00000001e6724000
+MALLOCSHIM-FIREHOSE-FALLBACK 0x0000000000000005
+MALLOCSHIM-MAIN-BASE 0x0000000100000000
+MALLOCSHIM-MAIN-BASE 0x00000001c1593000
+MALLOCSHIM-FBS-UNWIND-HOOK
+MALLOCSHIM-GS-PURPLE-NOABORT
+MALLOCSHIM-LIBCXX-LDAPR
+MALLOCSHIM-LDAPR-IMAGE 0x0000000000000167
+MALLOCSHIM-BKS
+MALLOCSHIM-BUILD-START
+MALLOCSHIM-BUILD-BUMP
+MALLOCSHIM-MAPPAGE 0x0000000234001000
+MALLOCSHIM-NSE 0x000000050f019000
+MALLOCSHIM-ENV
+MALLOCSHIM-KREAL 0x0000000544032adc
+MALLOCSHIM-HOST-ELF 0x0000000544000000
+MALLOCSHIM-HOST-ELF-SET
+MALLOCSHIM-RPC-REFRESH 0x0000aaaab16c78a4
+MALLOCSHIM-SIGEXC-UC-PATCH
+MALLOCSHIM-HOST-SOCK-CHECKIN-PATCH 0x0000000544000000
+MALLOCSHIM-INT-RETRY-PATCH
+MALLOCSHIM-ERR111-ZERO 0x0000000544097900
+MALLOCSHIM-ERR111-ZERO 0x00000005440a3cfc
+MALLOCSHIM-WQ-COMMON-CHECKIN-PATCH
+MALLOCSHIM-APPLE-ENTRY executable_path=/Volumes/SystemRoot/runtime/sbin/launchd_sim
+MALLOCSHIM-APPLE-ENTRY kernfd=4095
+MALLOCSHIM-APPLE-ENTRY elf_calls=aaaab1706478
+MALLOCSHIM-APPLE-ENTRY darling_tsd_slot_offset=168
+MALLOCSHIM-APPLE-ENTRY elf_calls_size=110
+MALLOCSHIM-APPLE-INPLACE
+MALLOCSHIM-AFTER
+MALLOCSHIM-LDAPR-PC 0x00000001d424f220
+MALLOCSHIM-LDAPR-EMU
+MALLOCSHIM-LDAPR-PC 0x00000001d424dab8
+MALLOCSHIM-LDAPR-EMU
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+MALLOCSHIM-LDAPR-EMU
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+MALLOCSHIM-CTOR
+MALLOCSHIM-CTOR-PID 0x0000000000000022
+MALLOCSHIM-ZMEMALIGN
+MALLOCSHIM-GLOBAL
+MALLOCSHIM-DISPATCH-BASE 0x00000001e6724000
+MALLOCSHIM-FBS-UNWIND-HOOK
+MALLOCSHIM-GS-PURPLE-NOABORT
+MALLOCSHIM-LAUNCHD-SETATTR-SKIP
+MALLOCSHIM-LIBCXX-LDAPR
+MALLOCSHIM-LDAPR-IMAGE 0x0000000000000000
+MALLOCSHIM-BKS
+MALLOCSHIM-CONTAINER-METADATA 0x0000000000000005
+MALLOCSHIM-CSGF-ORIG 0x00000002127acf54
+MALLOCSHIM-PORTSETATTR-ORIG 0x000000054402a5d8
+MALLOCSHIM-ABORT-PATCHED 0x00000001c821e9b4
+MALLOCSHIM-ABORTPAYLOAD-PATCHED 0x000000054402c254
+MALLOCSHIM-EXIT-ORIG 0x00000001c81ff7f8
+MALLOCSHIM-_EXIT-ORIG 0x000000054402cedc
+MALLOCSHIM-SIGACTION-ORIG 0x00000001c81bcf34
+MALLOCSHIM-PTHREADKILL-ORIG 0x0000000548007184
+simhost: sent service port 0xc03: 0
+simhost: bootstrap-done env=1 flag=1
+simhost: bootstrap-done thread start
+simhost: bootstrap-done thread create rc=0
+simhost: bootstrap-done ports host=0x1303 reply=0xd03 service=0xc03
+simhost: bootstrap-done sending MIG 700
+simhost: bootstrap done (MIG 700): 0x0, reply id 0 ret 0
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa490f740 var=0xffffcd773920)
+Unimplemented syscall (293)
+===PROCS===
+  366 S<s  10.2 darlingserver   darlingserver /root/.darling 0 0 4 1
+  569 Ss    0.3 mldr            /bin/launchctl bootstrap -S System
+  576 Ssl   0.8 mldr            /usr/sbin/syslogd
+  583 Ssl   0.3 mldr            /usr/sbin/notifyd
+  735 S<l   4.3 ld-linux-aarch6 /work/gpu/a64/ld-linux-aarch64.so.1 --library-path /work/gpu/a64/lavapipe /work/gpu/a64/mtlvk /dev/shm/mtlvk.sock
+===RING===
+ls: cannot access '/work/simfb.ring': No such file or directory
+/dev/shm/:
+total 8
+-rw-r--r-- 1 user user 6622 Dec 10 17:26 live-console.log
+===DEVLOG===
+-- /work/device-a64/data/var/log/com.apple.syslogd.log
+MALLOCSHIM-LIBCXX-LDAPR
+MALLOCSHIM-LDAPR-IMAGE 0x0000000000000000
+MALLOCSHIM-BKS
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-LDAPR-EMU
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-LDAPR-EMU
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-PORTSETATTR-ORIG 0x000000053e02a5d8
+MALLOCSHIM-ABORT-PATCHED 0x00000001c821e9b4
+MALLOCSHIM-ABORTPAYLOAD-PATCHED 0x000000053e02c254
+MALLOCSHIM-SIGACTION-ORIG 0x00000001c81bcf34
+MALLOCSHIM-PTHREADKILL-ORIG 0x0000000542007184
+MALLOCSHIM-ICON-GIVEUP
+MALLOCSHIM-WQ-NEW tid=0x0000000000000075
+MALLOCSHIM-WQ-NEW old=0x00000000000003fd
+MALLOCSHIM-WQ-NEW fd=0x00000000000003fc
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW tid=0x0000000000000076
+MALLOCSHIM-WQ-NEW old=0x00000000000003fb
+MALLOCSHIM-WQ-NEW fd=0x00000000000003fa
+MALLOCSHIM-WQ-NEW rc=MALLOCSHIM-WQ-NEW tid=0x0000000000000078
+0x0000000000000000
+MALLOCSHIM-WQ-NEW old=0x00000000000003f8
+MALLOCSHIM-WQ-NEW fd=0x00000000000003f7
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+===SPRINGBOARDTAIL===
+tail: cannot open '/Volumes/SystemRoot/work/logs/com.apple.SpringBoard.log' for reading: No such file or directory
+tail: cannot open '/dev/shm/com.apple.SpringBoard.log' for reading: No such file or directory
+===SBWATCH===
+cat: /work/sb-snap/pid: No such file or directory
+cat: /work/sb-snap/progress: No such file or directory
+total 9
+-rw-r--r-- 1 user user  771 Dec 10 17:26 compiler.log
+-rw-r--r-- 1 user user 6343 Dec 10 17:26 console.log
+-rw-r--r-- 1 user user 1135 Dec 10 17:26 procs
+cat: /work/sb-snap/syscall: No such file or directory
+cat: /work/sb-snap/stack: No such file or directory
+-- sb-root.log
+tail: cannot open '/work/sb-snap/sb-root.log' for reading: No such file or directory
+-- sb-fd1.log
+tail: cannot open '/work/sb-snap/sb-fd1.log' for reading: No such file or directory
+-- backboardd
+tail: cannot open '/work/sb-snap/backboardd.log' for reading: No such file or directory
+-- startspringboard
+tail: cannot open '/work/sb-snap/startspringboard.log' for reading: No such file or directory
+-- last-stat
+cat: /work/sb-snap/last-stat: No such file or directory
+-- last-status
+cat: /work/sb-snap/last-status: No such file or directory
+===LAUNCHDLOG===
+-- /root/.darling/private/var/tmp/com.apple.CoreSimulator.SimDevice.A38DF65F-77B1-5173-A2A1-6C62E5C448B7/launchd.log
+2026-12-10 17:26:05.249022 <Warning>: Flushing logs before initialization. Early logs may not be written to file.
+2026-12-10 17:26:05.183513 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (config)
+2026-12-10 17:26:05.214241 <Notice>: hello, launchd UUID: B7FD7CE8-3C9B-3B7C-99B1-72313F5CAD99
+2026-12-10 17:26:05.232958 (system) <Notice>: entering ondemand mode
+2026-12-10 17:26:05.234574 (system) <Notice>: entering bootstrap mode
+2026-12-10 17:26:05.239638 (system) <Notice>: created
+2026-12-10 17:26:05.249216 <Notice>: launchd logging initialized. name: com.apple.CoreSimulator.SimDevice.A38DF65F-77B1-5173-A2A1-6C62E5C448B7 pid: 34
+2026-12-10 17:26:05.254212 <Notice>: boot-mode committed: (null)
+2026-12-10 17:26:05.256682 (user/0) <Notice>: entering ondemand mode
+2026-12-10 17:26:05.258098 (user/0) <Notice>: created
+2026-12-10 17:26:05.258202 (user/0) <Notice>: entering bootstrap mode
+2026-12-10 17:26:05.290041 (com.apple.backboardd) <Error>: Unknown key for plist importer (key: HighPriorityIO type: bool)
+2026-12-10 17:26:05.290714 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-10 17:26:05.290809 (user/0/com.apple.backboardd) <Warning>: (lint): _PanicOnCrash key: InternalOnly not enabled in the current environment
+2026-12-10 17:26:05.291042 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-10 17:26:05.291154 (com.apple.backboardd) <Notice>: This service is defined to be constantly running and is inherently inefficient.
+2026-12-10 17:26:05.291769 (user/0) <Notice>: pending spawn, domain in on-demand-only mode: com.apple.backboardd
+2026-12-10 17:26:05.305882 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-10 17:26:05.325977 <Notice>: Last log repeated 4 times
+2026-12-10 17:26:05.325893 (user/0) <Notice>: pending spawn, domain in on-demand-only mode: com.simuweb.loaduser
+2026-12-10 17:26:05.332582 (fixup-mobile-tmp) <Error>: launchd has not fixed mobile/tmp (service)
+2026-12-10 17:26:05.334633 <Notice>: Last log repeated 1 times
+2026-12-10 17:26:05.333776 (system) <Notice>: pending spawn, domain in on-demand-only mode: com.apple.containermanagerd.system
+2026-12-10 17:26:05.353389 (user/0) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/work/device-a64/LaunchDaemons/com.simuweb.loaduser.plist.bak-before-delay, error = 108: Invalid path
+2026-12-10 17:26:05.353780 (user/0) <Notice>: exiting bootstrap mode
+2026-12-10 17:26:05.353826 (user/0) <Notice>: exiting ondemand mode
+2026-12-10 17:26:05.353892 (user/0/com.simuweb.loaduser) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-10 17:26:05.354009 (user/0/com.simuweb.loaduser) <Notice>: service state: spawn scheduled
+2026-12-10 17:26:05.354053 (user/0/com.simuweb.loaduser) <Notice>: service state: spawning
+2026-12-10 17:26:05.368906 (user/0/com.simuweb.loaduser) <Notice>: launching: speculative
+2026-12-10 17:26:05.385653 (user/0/com.simuweb.loaduser [46]) <Notice>: xpcproxy_sim spawned with pid 46
+2026-12-10 17:26:05.388131 (user/0/com.simuweb.loaduser [46]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-10 17:26:05.388443 (user/0/com.simuweb.loaduser [46]) <Notice>: service state: xpcproxy
+2026-12-10 17:26:05.388545 (user/0/com.apple.backboardd) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-10 17:26:05.388598 (user/0/com.apple.backboardd) <Notice>: service state: spawn scheduled
+2026-12-10 17:26:05.388636 (user/0/com.apple.backboardd) <Notice>: service state: spawning
+2026-12-10 17:26:05.396498 (user/0/com.apple.backboardd) <Notice>: launching: speculative
+2026-12-10 17:26:05.411981 (user/0/com.apple.backboardd [47]) <Notice>: xpcproxy_sim spawned with pid 47
+2026-12-10 17:26:05.412521 (user/0/com.apple.backboardd [47]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-10 17:26:05.412586 (user/0/com.apple.backboardd [47]) <Notice>: service state: xpcproxy
+2026-12-10 17:26:05.414508 (system) <Error>: Failed to bootstrap path: path = /Volumes/SystemRoot/work/device-a64/LaunchDaemons/com.simuweb.loaduser.plist.bak-before-delay, error = 108: Invalid path
+2026-12-10 17:26:05.414601 (system) <Notice>: exiting bootstrap mode
+2026-12-10 17:26:05.414636 (system) <Notice>: exiting ondemand mode
+2026-12-10 17:26:05.414691 (system/com.apple.containermanagerd.system) <Notice>: internal event: WILL_SPAWN, code = 0
+2026-12-10 17:26:05.414735 (system/com.apple.containermanagerd.system) <Notice>: service state: spawn scheduled
+2026-12-10 17:26:05.414772 (system/com.apple.containermanagerd.system) <Notice>: service state: spawning
+2026-12-10 17:26:05.415655 (system/com.apple.containermanagerd.system) <Notice>: launching: speculative
+2026-12-10 17:26:05.437227 (system/com.apple.containermanagerd.system [48]) <Notice>: xpcproxy_sim spawned with pid 48
+2026-12-10 17:26:05.437957 (system/com.apple.containermanagerd.system [48]) <Notice>: internal event: SPAWNED, code = 0
+2026-12-10 17:26:05.438022 (system/com.apple.containermanagerd.system [48]) <Notice>: service state: xpcproxy
+2026-12-10 17:26:05.438265 (user/0/com.simuweb.loaduser [46]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-10 17:26:05.438337 (user/0/com.apple.backboardd [47]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+2026-12-10 17:26:05.438395 (system/com.apple.containermanagerd.system [48]) <Notice>: internal event: SOURCE_ATTACH, code = 0
+===DSERVER===
+-- /root/.darling/private/var/log/dserver.log
+[1796923580.490073](thread, Error)[P:660(34)][T:808(39)] [T:808(39)]: signal 11 pc=0x544038544 lr=0x54403861c sp=0x513082ff0 fault=0x0
+[1796923580.493502](thread, Error)[P:660(34)][T:808(39)]   pc-map: 544000000-5440cc000 r-xp 00000000 00:15 1772                             /root/.darling/usr/lib/system/libsystem_kernel.dylib
+[1796923580.500467](thread, Error)[P:660(34)][T:808(39)]   fault-map: <unmapped>
+[1796923580.500656](thread, Error)[P:660(34)][T:808(39)]   stack: 513083040 544070de8 ffff8607f000 0 512001608 1 512000b20 516000020 10 513083be8 5440e0000 1 5440d40e0 30b1bcba 5480076b8 5440d40e8 5130830b0 548007698 5440d40e0 544038b48 0 54403832c 0 10
+[1796923580.503644](thread, Error)[P:660(34)][T:808(39)]     frame[4]: 0x512001608 512000000-512004000 rw-p 00000000 00:00 0 
+[1796923580.505351](thread, Error)[P:660(34)][T:808(39)]     frame[6]: 0x512000b20 512000000-512004000 rw-p 00000000 00:00 0 
+[1796923580.506958](thread, Error)[P:660(34)][T:808(39)]     frame[7]: 0x516000020 516000000-516010000 rw-p 00000000 00:00 0 
+[1796923580.509347](thread, Error)[P:660(34)][T:808(39)]     frame[9]: 0x513083be8 513001000-513086000 rw-p 00000000 00:00 0 
+[1796923580.511399](thread, Error)[P:660(34)][T:808(39)]     frame[10]: 0x5440e0000 5440dc000-5440e8000 rw-p 00000000 00:00 0 
+[1796923580.513331](thread, Error)[P:660(34)][T:808(39)]     frame[12]: 0x5440d40e0 5440d4000-5440dc000 rw-p 000d4000 00:15 1772                             /root/.darling/usr/lib/system/libsystem_kernel.dylib
+[1796923580.516329](thread, Error)[P:660(34)][T:808(39)]     frame[13]: 0x30b1bcba <unmapped>
+[1796923580.518057](thread, Error)[P:660(34)][T:808(39)]     frame[14]: 0x5480076b8 548000000-548010000 r-xp 00000000 00:15 1778                             /root/.darling/usr/lib/system/libsystem_pthread.dylib
+[1796923580.520336](thread, Error)[P:660(34)][T:808(39)]     frame[15]: 0x5440d40e8 5440d4000-5440dc000 rw-p 000d4000 00:15 1772                             /root/.darling/usr/lib/system/libsystem_kernel.dylib
+[1796923580.521701](thread, Error)[P:660(34)][T:808(39)]     frame[16]: 0x5130830b0 513001000-513086000 rw-p 00000000 00:00 0 
+[1796923580.523256](thread, Error)[P:660(34)][T:808(39)]     frame[17]: 0x548007698 548000000-548010000 r-xp 00000000 00:15 1778                             /root/.darling/usr/lib/system/libsystem_pthread.dylib
+[1796923580.525492](thread, Error)[P:660(34)][T:808(39)]     frame[18]: 0x5440d40e0 5440d4000-5440dc000 rw-p 000d4000 00:15 1772                             /root/.darling/usr/lib/system/libsystem_kernel.dylib
+[1796923580.527027](thread, Error)[P:660(34)][T:808(39)]     frame[19]: 0x544038b48 544000000-5440cc000 r-xp 00000000 00:15 1772                             /root/.darling/usr/lib/system/libsystem_kernel.dylib
+[1796923580.528522](thread, Error)[P:660(34)][T:808(39)]     frame[21]: 0x54403832c 544000000-5440cc000 r-xp 00000000 00:15 1772                             /root/.darling/usr/lib/system/libsystem_kernel.dylib
+[1796923580.534148](thread, Error)[P:660(34)][T:808(39)] [T:808(39)]: signal 11 pc=0x544038544 lr=0x54403861c sp=0x513082ff0 fault=0x0
+[1796923580.535652](thread, Error)[P:660(34)][T:808(39)]   pc-map: 544000000-5440cc000 r-xp 00000000 00:15 1772                             /root/.darling/usr/lib/system/libsystem_kernel.dylib
+[1796923580.538055](thread, Error)[P:660(34)][T:808(39)]   fault-map: <unmapped>
+[1796923580.538194](thread, Error)[P:660(34)][T:808(39)]   stack: 513083040 544070de8 ffff8607f000 0 512001608 1 512000b20 516000020 10 513083be8 5440e0000 1 5440d40e0 30b1bcba 5480076b8 5440d40e8 5130830b0 548007698 5440d40e0 544038b48 0 54403832c 0 10
+[1796923580.540501](thread, Error)[P:660(34)][T:808(39)]     frame[4]: 0x512001608 512000000-512004000 rw-p 00000000 00:00 0 
+[1796923580.542668](thread, Error)[P:660(34)][T:808(39)]     frame[6]: 0x512000b20 512000000-512004000 rw-p 00000000 00:00 0 
+[1796923580.544929](thread, Error)[P:660(34)][T:808(39)]     frame[7]: 0x516000020 516000000-516010000 rw-p 00000000 00:00 0 
+[1796923580.546932](thread, Error)[P:660(34)][T:808(39)]     frame[9]: 0x513083be8 513001000-513086000 rw-p 00000000 00:00 0 
+[1796923580.550726](thread, Error)[P:660(34)][T:808(39)]     frame[10]: 0x5440e0000 5440dc000-5440e8000 rw-p 00000000 00:00 0 
+[1796923580.552780](thread, Error)[P:660(34)][T:808(39)]     frame[12]: 0x5440d40e0 5440d4000-5440dc000 rw-p 000d4000 00:15 1772                             /root/.darling/usr/lib/system/libsystem_kernel.dylib
+[1796923580.555511](thread, Error)[P:660(34)][T:808(39)]     frame[13]: 0x30b1bcba <unmapped>
+[1796923580.557301](thread, Error)[P:660(34)][T:808(39)]     frame[14]: 0x5480076b8 548000000-548010000 r-xp 00000000 00:15 1778                             /root/.darling/usr/lib/system/libsystem_pthread.dylib
+[1796923580.558870](thread, Error)[P:660(34)][T:808(39)]     frame[15]: 0x5440d40e8 5440d4000-5440dc000 rw-p 000d4000 00:15 1772                             /root/.darling/usr/lib/system/libsystem_kernel.dylib
+[1796923580.560041](thread, Error)[P:660(34)][T:808(39)]     frame[16]: 0x5130830b0 513001000-513086000 rw-p 00000000 00:00 0 
+[1796923580.561660](thread, Error)[P:660(34)][T:808(39)]     frame[17]: 0x548007698 548000000-548010000 r-xp 00000000 00:15 1778                             /root/.darling/usr/lib/system/libsystem_pthread.dylib
+[1796923580.563051](thread, Error)[P:660(34)][T:808(39)]     frame[18]: 0x5440d40e0 5440d4000-5440dc000 rw-p 000d4000 00:15 1772                             /root/.darling/usr/lib/system/libsystem_kernel.dylib
+[1796923580.564376](thread, Error)[P:660(34)][T:808(39)]     frame[19]: 0x544038b48 544000000-5440cc000 r-xp 00000000 00:15 1772                             /root/.darling/usr/lib/system/libsystem_kernel.dylib
+[1796923580.565755](thread, Error)[P:660(34)][T:808(39)]     frame[21]: 0x54403832c 544000000-5440cc000 r-xp 00000000 00:15 1772                             /root/.darling/usr/lib/system/libsystem_kernel.dylib
+===DSERVEREXE===
+pid=366 exe=/work/darling-x86sim/bin/darlingserver
+f831338bb087783c3b096a87f0e2e925  /work/darling-x86sim/bin/darlingserver
+===STACKS===
+-- unix sockets
+Netid State Recv-Q Send-Q                       Local Address:Port Peer Address:PortProcess                                                                                           
+u_seq ESTAB 0      0                                        * 3113            * 3112 users:(("mldr",pid=555,fd=39))                                                                   
+u_str ESTAB 0      0                                        * 2751            * 2750 users:(("mldr",pid=555,fd=6))                                                                    
+u_seq ESTAB 0      0                                        * 3134            * 3133 users:(("mldr",pid=583,fd=31))                                                                   
+u_seq ESTAB 0      0                                        * 3186            * 3187 users:(("darlingserver",pid=366,fd=22))                                                          
+u_seq ESTAB 0      0                                        * 3196            * 3195 users:(("mldr",pid=600,fd=17))                                                                   
+u_seq ESTAB 0      0                                        * 3109            * 3108 users:(("mldr",pid=576,fd=18))                                                                   
+u_str ESTAB 0      0                                        * 2845            * 2847 users:(("mldr",pid=569,fd=8))                                                                    
+u_seq ESTAB 0      0                                        * 3136            * 3135 users:(("mldr",pid=575,fd=15))                                                                   
+u_str ESTAB 0      0                                        * 3074            * 3076 users:(("mldr",pid=576,fd=4))                                                                    
+u_seq ESTAB 0      0                                        * 3068            * 3069 users:(("darlingserver",pid=366,fd=34))                                                          
+u_seq ESTAB 0      0                                        * 3203            * 3202 users:(("mldr",pid=575,fd=17))                                                                   
+u_seq ESTAB 0      0                                        * 3115            * 3114 users:(("mldr",pid=576,fd=19))                                                                   
+u_seq ESTAB 0      0                                        * 3058            * 3057 users:(("mldr",pid=583,fd=19))                                                                   
+u_seq ESTAB 0      0                                        * 3067            * 3066 users:(("mldr",pid=583,fd=27))                                                                   
+u_seq ESTAB 0      0                                        * 3064            * 3065 users:(("darlingserver",pid=366,fd=32))                                                          
+u_seq ESTAB 0      0                                        * 3065            * 3064 users:(("mldr",pid=583,fd=26))                                                                   
+u_seq ESTAB 0      0                                        * 3009            * 3010 users:(("darlingserver",pid=366,fd=31))                                                          
+u_seq ESTAB 0      0                                        * 3131            * 3132 users:(("darlingserver",pid=366,fd=41))                                                          
+u_seq ESTAB 0      0                                        * 3133            * 3134 users:(("darlingserver",pid=366,fd=42))                                                          
+u_seq ESTAB 0      0                                        * 2863            * 2864 users:(("darlingserver",pid=366,fd=19))                                                          
+u_str ESTAB 0      0                                        * 2865            * 2866 users:(("mldr",pid=555,fd=28),("mldr",pid=555,fd=26))                                            
+u_seq ESTAB 0      0                                        * 2992            * 2991 users:(("mldr",pid=555,fd=35))                                                                   
+u_str ESTAB 0      0                                        * 2852            * 2851 users:(("mldr",pid=575,fd=25))                                                                   
+u_seq ESTAB 0      0                                        * 2915            * 2916 users:(("darlingserver",pid=366,fd=27))                                                          
+u_str ESTAB 0      0                                        * 2786            * 2787 users:(("darlingserver",pid=366,fd=15))                                                          
+u_seq ESTAB 0      0                                        * 3108            * 3109 users:(("darlingserver",pid=366,fd=37))                                                          
+u_seq ESTAB 0      0                                        * 2879            * 2880 users:(("darlingserver",pid=366,fd=21))                                                          
+u_dgr ESTAB 0      0                                        * 3184            * 2841 users:(("mldr",pid=600,fd=6))                                                                    
+u_seq ESTAB 0      0                                        * 3093            * 3094 users:(("darlingserver",pid=366,fd=25))                                                          
+u_seq ESTAB 0      0                                        * 2774            * 2775 users:(("darlingserver",pid=366,fd=13))                                                          
+u_str ESTAB 0      0                                        * 3095            * 3096 users:(("mldr",pid=555,fd=37),("mldr",pid=555,fd=31))                                            
+u_str ESTAB 0      0                                        * 2784            * 2785 users:(("darlingserver",pid=366,fd=14))                                                          
+u_seq ESTAB 0      0                                        * 3187            * 3186 users:(("mldr",pid=600,fd=8))                                                                    
+u_seq ESTAB 0      0                                        * 3114            * 3115 users:(("darlingserver",pid=366,fd=39))                                                          
+u_str ESTAB 0      0                                        * 2750            * 2751 users:(("darlingserver",pid=366,fd=11))                                                          
+u_seq ESTAB 0      0                                        * 3135            * 3136 users:(("darlingserver",pid=366,fd=43))                                                          
+u_seq ESTAB 0      0                                        * 3112            * 3113 users:(("darlingserver",pid=366,fd=38))                                                          
+u_str ESTAB 0      0      /root/.darling/var/tmp/launchd/sock 3076            * 3074 users:(("mldr",pid=555,fd=36),("mldr",pid=555,fd=34))                                            
+u_seq ESTAB 0      0                                        * 3069            * 3068 users:(("mldr",pid=583,fd=28))                                                                   
+u_seq ESTAB 0      0                                        * 3202            * 3203 users:(("darlingserver",pid=366,fd=23))                                                          
+u_seq ESTAB 0      0                                        * 3195            * 3196 users:(("darlingserver",pid=366,fd=24))                                                          
+u_seq ESTAB 0      0                                        * 2746            * 2745 users:(("mldr",pid=555,fd=4))                                                                    
+u_seq ESTAB 0      0                                        * 3057            * 3058 users:(("darlingserver",pid=366,fd=30))                                                          
+u_seq ESTAB 0      0                                        * 3066            * 3067 users:(("darlingserver",pid=366,fd=33))                                                          
+u_seq ESTAB 0      0                                        * 2745            * 2746 users:(("darlingserver",pid=366,fd=10))                                                          
+u_dgr ESTAB 0      0                                        * 3007            * 2841 users:(("mldr",pid=575,fd=6))                                                                    
+u_seq ESTAB 0      0                                        * 3010            * 3009 users:(("mldr",pid=575,fd=8))                                                                    
+u_seq ESTAB 0      0                                        * 3132            * 3131 users:(("mldr",pid=575,fd=10))                                                                   
+u_str ESTAB 0      0                                        * 2979            * 2980 users:(("mldr",pid=555,fd=33),("mldr",pid=555,fd=23))                                            
+-- ps
+  555   366 Ssl   0.6 mldr            /sbin/launchd
+  569   555 Ss    0.2 mldr            /bin/launchctl bootstrap -S System
+  575   555 Ssl   0.3 mldr            /usr/libexec/opendirectoryd
+  576   555 Ssl   0.7 mldr            /usr/sbin/syslogd
+  579   555 Ss    0.1 mldr            /usr/libexec/shellspawn
+  583   555 Ssl   0.3 mldr            /usr/sbin/notifyd
+  600   555 Ssl   0.1 mldr            aslmanager
+===FDS===
+===DMESG===
+[    0.030384] 9p: Installing v9fs 9p2000 file system support
+[    0.030757] io scheduler mq-deadline registered
+[    0.030781] io scheduler kyber registered
+[    0.030882] kwfb: no host display
+[    0.035041] kwblk: wda: 74 MiB, ro
+[    0.035373] kwblk: wdb: 4096 MiB, ro, flush
+[    0.035457] loop: module loaded
+[    0.035516] kwshm: no host shm
+[    0.035633] kwnet: no host network
+[    0.035761] tun: Universal TUN/TAP device driver, 1.6
+[    0.036043] usbcore: registered new interface driver ch341
+[    0.036066] usbserial: USB Serial support registered for ch341-uart
+[    0.036095] usbcore: registered new interface driver cp210x
+[    0.036134] usbserial: USB Serial support registered for cp210x
+[    0.036170] usbcore: registered new interface driver ftdi_sio
+[    0.036194] usbserial: USB Serial support registered for FTDI USB Serial Device
+[    0.036229] usbcore: registered new interface driver pl2303
+[    0.036256] usbserial: USB Serial support registered for pl2303
+[    0.036329] kwinput: no host input
+[    0.036689] kwcam: no host camera
+[    0.036869] kwsnd: no host audio
+[    0.037374] NET: Registered PF_PACKET protocol family
+[    0.037521] 9pnet: Installing 9P2000 support
+[    0.037580] NET: Registered PF_VSOCK protocol family
+[    0.037657] kwvsock: host vsock, guest CID 3
+[    0.038245] registered taskstats version 1
+[    0.042837] ALSA device list:
+[    0.042880]   No soundcards found.
+[    0.043411] Freeing unused kernel image (initmem) memory: 24K
+[    0.043433] This architecture does not have kernel memory protection.
+[    0.043549] Run /init as init process
+[    0.043563]   with arguments:
+[    0.043564]     /init
+[    0.043565]   with environment:
+[    0.043566]     HOME=/
+[    0.043566]     TERM=linux
+[    0.081602] erofs (device wda): mounted with root inode @ nid 128.
+[    1.665599] EXT4-fs (wdb): mounted filesystem 9732915d-bea7-4f39-8ea7-a5a6f9a6680f ro with ordered data mode. Quota mode: disabled.
+[    7.516539] overlay: filesystem on /proc/self/fd/3 not supported as upperdir
+[    7.516754] overlay: filesystem on /proc/self/fd/3 not supported as upperdir
+LIVE_NODE_DONE
+
++ ulimit -Sn
++ limit=1024
++ [ 1024 = unlimited ]
++ [ 1024 -lt 4096 ]
++ ulimit -Sn 4096
++ ulimit -Sn
++ printf LIVE_LAUNCHD_NOFILE=%s\n 4096
++ sudo -n rm -rf /root/.darling
++ sudo -n rm -f /work/display-ready /work/.springboard-loaded
++ sudo -n mkdir -p /opt
++ sudo -n ln -sfn /work/darling-x86sim /opt/darling-x86sim
++ sleep 1
++ ls -l /dev/wda /dev/wdb /dev/vd*
++ sudo -n mkdir -p /mnt/simcache
++ sudo -n mount -t ext4 -o ro /dev/wdb /mnt/simcache
++ sudo -n mount --bind /mnt/simcache /runtime/System/Library/Caches/com.apple.dyld
++ sudo -n ls -l+  /runtime/System/Library/Caches/com.apple.dyldhead
+
++ echo ===CACHEMOUNT===
++ sudo -n findmnt -T /runtime/System/Library/Caches/com.apple.dyld
++ sudo -n stat -c %d %i %s %n /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64 /mnt/simcache/dyld_sim_shared_cache_arm64
++ sudo -n mkdir -p /Volumes/SystemRoot/work/logs
++ sudo -n mount -t tmpfs -o size=32m tmpfs /Volumes/SystemRoot/work/logs
++ :
++ :
++ :
++ echo ===STAGE-GPUCOMPILER===
++ GP=/runtime/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries
++ sudo -n mkdir -p /mnt/gpucompiler
++ sudo -n mount -t tmpfs -o size=384m,mode=0755 tmpfs /mnt/gpucompiler
++ sudo -n cp -a /runtime/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/. /mnt/gpucompiler/
++ sudo -n mount --bind /mnt/gpucompiler /runtime/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries
++ echo GPU-STAGE-OK
++ + tail -2
+sudo -n findmnt -T /runtime/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries
++ echo ===STAGE-GPUCOMPILER-DONE===
++ :
++ seq 1 1100
++ LP=168
++ sleep 8
++ seq 1 400
++ seq 1 400
++ :
++ seq 1 400
++ :
++ sudo -n env DSERVER_KEEP_STDIO=1 DSERVER_TRACE_FAULTS=1 timeout -s KILL 7200 /opt/darling-x86sim/bin/darling shell /bin/bash /Volumes/SystemRoot/work/run-launchd-boot.sh
++ + pgrep+ head -1 -f launchd_sim
+
++ pgrep -f launchd_sim
++ head -1
++ pgrep -f launchd_sim
++ head -1
+sudo -n sh /work/sb-snap.sh
++ p=102
++ [ -n 102 ]
++ break
++ [ -n 102 ]
++ D=/work/device-a64/data
++ sudo -n rm -f /work/ls-tmpfs-ready
++ p=102
++ [ -n 102 ]
++ break
++ echo TMP-NS-PID=102
++ [ -n 102 ]
++ D=/work/device-a64/data
++ D2=/Volumes/SystemRoot/work/device-a64/data
++ sudo -n nsenter -t 102 -m -- mkdir -p /work/device-a64/data/tmp /work/device-a64/data/Library/FrontBoard /work/device-a64/data/hid
++ exec
++ p=102
++ [ -n 102 ]
++ break
++ [ -n 102 ]
++ D=/work/device-a64/data
++ sudo -n nsenter -t 102 -m -- mkdir -p /work/device-a64/data/Library/MobileContainerManager /work/cm-db-seed
++ sudo -n nsenter -t 102 -m -- mkdir -p /work/device-a64/data/var/db/lsd /work/lsd-db-seed
++ sudo -n nsenter -t 102 -m -- cp -a /work/device-a64/data/Library/MobileContainerManager/. /work/cm-db-seed/
++ sudo -n nsenter -t 102 -m -- mkdir -p /Volumes/SystemRoot/work/device-a64/data/tmp /Volumes/SystemRoot/work/device-a64/data/Library/FrontBoard /Volumes/SystemRoot/work/device-a64/data/hid
++ sudo -n nsenter -t 102 -m -- cp -a /work/device-a64/data/var/db/lsd/. /work/lsd-db-seed/
++ sudo -n nsenter -t 102 -m -- mount -t tmpfs -o size=128m,mode=0777 tmpfs /work/device-a64/data/tmp
++ echo TMP-MOUNT=0
++ sudo -n nsenter -t 102 -m -- mount -t tmpfs -o size=64m,mode=0700 tmpfs /work/device-a64/data/Library/FrontBoard
++ echo TMP-MOUNT-FRONTBOARD=0
++ sudo -n nsenter -t 102 -m -- mount -t tmpfs -o size=1m,mode=0777 tmpfs /work/device-a64/data/hid
++ echo TMP-MOUNT-HID=0
++ sudo -n nsenter -t 102 -m -- rm -f /work/device-a64/data/hid/simhid.sock
++ sudo -n nsenter -t 102 -m -- findmnt -T /work/device-a64/data/tmp
++ [ 1 = 0 ]
++ sleep 15
++ echo CM-SEED=0
++ sudo -n nsenter -t 102 -m -- mount -t tmpfs -o size=64m,mode=0700 tmpfs /work/device-a64/data/Library/MobileContainerManager
++ echo CM-MOUNT-DB=0
++ sudo -n nsenter -t 102 -m -- cp -a /work/cm-db-seed/. /work/device-a64/data/Library/MobileContainerManager/
++ echo CM-RESTORE=0
++ sudo -n nsenter -t 102 -m -- rm -f /work/device-a64/data/Library/MobileContainerManager/references.sqlite3-shm
++ echo CM-MOUNT-CONTAINERS=skipped
++ echo LS-SEED=0
++ sudo -n nsenter -t 102 -m -- mount -t tmpfs -o size=256m,mode=0755 tmpfs /work/device-a64/data/var/db/lsd
++ echo LS-MOUNT=0
++ sudo -n nsenter -t 102 -m -- cp -a /work/lsd-db-seed/. /work/device-a64/data/var/db/lsd/
++ echo LS-RESTORE=0
++ sudo -n nsenter -t 102 -m -- touch /work/ls-tmpfs-ready
++ echo LS-READY=0
++ pgrep -x mldr
++ wait 168
++ sudo -n sh /work/sb-snap.sh
++ [ 2 = 0 ]
++ sleep 15
++ sudo -n sh /work/sb-snap.sh
++ [ 3 = 0 ]
++ sleep 15
++ echo LAUNCHD_RC=139
++ echo ===CONSOLE===
++ sudo -n cat /dev/shm/live-console.log
++ echo -- console snapshot
++ sudo -n tail -400 /work/sb-snap/console.log
++ echo ===PROCS===
++ + sudo+ grep -ngrep -v+  ps -E grepcut -eo launchd_sim|SpringBoard|backboardd|iconservices|darlingserver|launchctl|runningboardd|configd|lsd|metalhostd|cfprefsd|notifyd|logd|mtlvk
+ pid,stat,pcpu,comm,args
+
+ -c1-200
++ echo ===RING===
++ sudo -n ls -l /work/simfb.ring /dev/shm/
++ echo ===DEVLOG===
++ [ -f /work/device-a64/data/var/log/com.apple.syslogd.log ]
++ echo -- /work/device-a64/data/var/log/com.apple.syslogd.log
++ sudo -n tail -30 /work/device-a64/data/var/log/com.apple.syslogd.log
++ [ -f /Volumes/SystemRoot/work/logs/*.log ]
++ continue
++ [ -f /dev/shm/com.apple.*.log ]
++ continue
++ [ -f /dev/shm/com.simuweb.*.log ]
++ continue
++ echo ===SPRINGBOARDTAIL===
++ sudo -n tail -500 /Volumes/SystemRoot/work/logs/com.apple.SpringBoard.log
++ sudo -n tail -500 /dev/shm/com.apple.SpringBoard.log
++ echo ===SBWATCH===
++ sudo -n cat /work/sb-snap/pid
++ + tail -30
+sudo -n cat /work/sb-snap/progress
++ sudo -n ls -l /work/sb-snap
++ sudo -n cat /work/sb-snap/syscall /work/sb-snap/stack
++ echo -- sb-root.log
++ sudo -n tail -200 /work/sb-snap/sb-root.log
++ echo -- sb-fd1.log
++ sudo -n tail -200 /work/sb-snap/sb-fd1.log
++ echo -- backboardd
++ sudo -n tail -100 /work/sb-snap/backboardd.log
++ echo -- startspringboard
++ sudo -n tail -50 /work/sb-snap/startspringboard.log
++ echo -- last-stat
++ sudo -n cat /work/sb-snap/last-stat
++ echo -- last-status
++ sudo -n cat /work/sb-snap/last-status
++ echo ===LAUNCHDLOG===
++ sudo -n find /root/.darling -name launchd.log
++ echo -- /root/.darling/private/var/tmp/com.apple.CoreSimulator.SimDevice.A38DF65F-77B1-5173-A2A1-6C62E5C448B7/launchd.log
++ sudo -n tail -2000 /root/.darling/private/var/tmp/com.apple.CoreSimulator.SimDevice.A38DF65F-77B1-5173-A2A1-6C62E5C448B7/launchd.log
++ sudo -n cp /root/.darling/private/var/tmp/com.apple.CoreSimulator.SimDevice.A38DF65F-77B1-5173-A2A1-6C62E5C448B7/launchd.log /work/launchd-full.log
++ echo ===DSERVER===
++ sudo -n find /root/.darling /private/var -name dserver.log
++ echo -- /root/.darling/private/var/log/dserver.log
++ sudo -n tail -200 /root/.darling/private/var/log/dserver.log
++ echo ===DSERVEREXE===
++ sudo -n pgrep darlingserver
++ sudo -n readlink /proc/366/exe
++ echo pid=366 exe=/work/darling-x86sim/bin/darlingserver
++ sudo -n md5sum /work/darling-x86sim/bin/darlingserver
++ echo ===STACKS===
++ sudo -n sh /work/dump-live-tasks.sh
++ echo ===FDS===
++ sudo -n pgrep -f SpringBoard$|backboardd$
++ echo ===DMESG===
++ + tailsudo -40 -n
+ dmesg
++ echo LIVE_NODE_DONE
+

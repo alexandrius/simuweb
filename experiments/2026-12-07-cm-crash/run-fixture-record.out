@@ -1,0 +1,799 @@
+[    0.012683] kwemu: features fp asimd aes pmull sha1 sha2 crc32 atomics cpuid sha3 sha512 (kwemu implements 0xff, enabled 0xff)
+[    0.013861] Memory: 4117392K/4194240K available (0K kernel code, 671K rwdata, 836K rodata, 24K init, 9529K bss, 76160K reserved, 0K cma-reserved)
+[    0.015856] devtmpfs: initialized
+[    0.016529] posixtimers hash table entries: 512 (order: 0, 4096 bytes, linear)
+[    0.016591] futex hash table entries: 256 (6144 bytes on 1 NUMA nodes, total 6 KiB, linear).
+[    0.016922] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.018149] usbcore: registered new interface driver usbfs
+[    0.018204] usbcore: registered new interface driver hub
+[    0.018235] usbcore: registered new device driver usb
+[    0.018289] videodev: Linux video capture interface: v2.00
+[    0.018333] Advanced Linux Sound Architecture Driver Initialized.
+[    0.019829] Bluetooth: Core ver 2.22
+[    0.019857] NET: Registered PF_BLUETOOTH protocol family
+[    0.019884] Bluetooth: HCI device and connection manager initialized
+[    0.019924] Bluetooth: HCI socket layer initialized
+[    0.019951] Bluetooth: L2CAP socket layer initialized
+[    0.019981] Bluetooth: SCO socket layer initialized
+[    0.020087] clocksource: Switched to clocksource wasm_clock
+[    0.021206] NET: Registered PF_INET protocol family
+[    0.021352] IP idents hash table entries: 65536 (order: 7, 524288 bytes, linear)
+[    0.022945] tcp_listen_portaddr_hash hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.023015] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.023058] TCP established hash table entries: 32768 (order: 6, 262144 bytes, linear)
+[    0.023155] TCP bind hash table entries: 32768 (order: 7, 524288 bytes, linear)
+[    0.023272] TCP: Hash tables configured (established 32768 bind 32768)
+[    0.023407] UDP hash table entries: 2048 (order: 5, 131072 bytes, linear)
+[    0.023564] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.024308] Unpacking initramfs...
+[    0.025921] workingset: timestamp_bits=62 (anon: 57) max_order=20 bucket_order=0 (anon: 0)
+[    0.026364] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+[    0.026505] fuse: init (API version 7.46)
+[    0.026571] 9p: Installing v9fs 9p2000 file system support
+[    0.026911] io scheduler mq-deadline registered
+[    0.026944] io scheduler kyber registered
+[    0.027036] kwfb: no host display
+[    0.028692] Freeing initrd memory: 1568K
+[    0.032473] kwblk: wda: 74 MiB, ro
+[    0.032777] kwblk: wdb: 4096 MiB, ro, flush
+[    0.032840] loop: module loaded
+[    0.032894] kwshm: no host shm
+[    0.033001] kwnet: no host network
+[    0.033141] tun: Universal TUN/TAP device driver, 1.6
+[    0.033470] usbcore: registered new interface driver ch341
+[    0.033622] usbserial: USB Serial support registered for ch341-uart
+[    0.033751] usbcore: registered new interface driver cp210x
+[    0.033801] usbserial: USB Serial support registered for cp210x
+[    0.033852] usbcore: registered new interface driver ftdi_sio
+[    0.033892] usbserial: USB Serial support registered for FTDI USB Serial Device
+[    0.033942] usbcore: registered new interface driver pl2303
+[    0.033971] usbserial: USB Serial support registered for pl2303
+[    0.034042] kwinput: no host input
+[    0.034384] kwcam: no host camera
+[    0.034569] kwsnd: no host audio
+[    0.035088] NET: Registered PF_PACKET protocol family
+[    0.035241] 9pnet: Installing 9P2000 support
+[    0.035308] NET: Registered PF_VSOCK protocol family
+[    0.035394] kwvsock: host vsock, guest CID 3
+[    0.036061] registered taskstats version 1
+[    0.039966] ALSA device list:
+[    0.040007]   No soundcards found.
+[    0.040484] Freeing unused kernel image (initmem) memory: 24K
+[    0.040517] This architecture does not have kernel memory protection.
+[    0.040626] Run /init as init process
+[    0.084933] erofs (device wda): mounted with root inode @ nid 128.
+Welcome to Debian GNU/Linux 13 (trixie) on unkernel (aarch64)
+[?2004h]0;user@unkernel: ~[36m~ [35m⇒[0m [    1.599867] EXT4-fs (wdb): mounted filesystem 9732915d-bea7-4f39-8ea7-a5a6f9a6680f ro with ordered data mode. Quota mode: disabled.
+[    3.784293] overlay: filesystem on /proc/self/fd/3 not supported as upperdir
+[    3.784523] overlay: filesystem on /proc/self/fd/3 not supported as upperdir
+
+[exec exit=0 signal=null elapsed=52.3s]
+ls: cannot access '/dev/vd*': No such file or directory
+brw------- 1 root root 254,  0 Dec  9 12:12 /dev/wda
+brw------- 1 root root 254, 16 Dec  9 12:12 /dev/wdb
+total 3567724
+-rw-r--r-- 1 root root 2039136256 Dec  7 07:59 dyld_sim_shared_cache_arm64
+-rwxr-xr-x 1  501 user 1724612608 Dec  3 14:16 dyld_sim_shared_cache_arm64.01
+-rwxr-xr-x 1  501 user     612544 Dec  3 14:16 dyld_sim_shared_cache_arm64.atlas
+-rwxr-xr-x 1  501 user     449419 Dec  3 14:16 dyld_sim_shared_cache_arm64.map
+drwx------ 2 root root      16384 Dec  3 14:16 lost+found
+===CACHEMOUNT===
+TARGET                                        SOURCE   FSTYPE OPTIONS
+/runtime/System/Library/Caches/com.apple.dyld /dev/wdb ext4   ro,relatime
+65040 13 2039136256 /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+65040 13 2039136256 /mnt/simcache/dyld_sim_shared_cache_arm64
+TMP-NS-PID=102
+TMP-MOUNT=0
+TMP-MOUNT-FRONTBOARD=0
+TMP-MOUNT-HID=0
+TARGET                    SOURCE FSTYPE OPTIONS
+/work/device-a64/data/tmp tmpfs  tmpfs  rw,relatime,size=131072k,mode=777
+CM-SEED=0
+CM-MOUNT-DB=0
+CM-RESTORE=0
+CM-MOUNT-CONTAINERS=skipped
+LAUNCHD_RC=0
+===CONSOLE===
+Setting up a new Darling prefix at /root/.darling
+Cannot mount overlay: Invalid argument
+Cannot mount an overlay onto /root/.darling
+
+Darling could not set up the prefix /root/.darling with the current filesystem mode.
+The kernel's overlayfs cannot be used if the prefix is on a network or similar filesystem, such as NFS.
+Trying the 'copy' mode instead (recorded in /root/.darling/.darling-fsmode).
+
+mldr: rewrite seg=__TEXT nsects=5 cmdsize=472 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8ecec740 var=0xffffea925930)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8d9fd740 var=0xfffffa1d6960)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffb5285740 var=0xffffcc524920)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff9e8ca740 var=0xffffc2535900)
+mldr: TSD slot offset = 0x168 (tp=0xffffbab2c740 var=0xfffffa5cc8e0)
+mldr: TSD slot offset = 0x168 (tp=0xffffac2c3740 var=0xffffe1e0c920)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa752a740 var=0xffffdf90f900)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa8914740 var=0xffffdd3dd920)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa7264740 var=0xfffff6e6e850)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffb50e3740 var=0xffffdbd83810)
+===APP /Volumes/SystemRoot/work/SoftLoopFixture.app/SimuWebLoop===
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff9d7a2740 var=0xfffff0aabd20)
+MALLOCSHIM-LIBKERNEL
+MALLOCSHIM-LIBKERNEL-PID 0x000000000000001b
+MALLOCSHIM-TSDSLOT 0x0000000000000168
+MALLOCSHIM-HDR 0x0000000600000018
+MALLOCSHIM-TEXTSEG 0x0000000500000006
+MALLOCSHIM-REWROTE 0x00000001c0096b0c
+MALLOCSHIM-LIBDYLD-REWRITE 0x0000000000000001
+MALLOCSHIM-CAND 0x0000000502000000
+MALLOCSHIM-MAPPED 0x0000000000000001
+MALLOCSHIM-MAGIC 0x00000000feedfacf
+MALLOCSHIM-HDR 0x0000000700000013
+MALLOCSHIM-TEXTSEG 0x0000000400000007
+MALLOCSHIM-REWROTE 0x000000050202dbc4
+MALLOCSHIM-REWROTE 0x000000050202dbf0
+MALLOCSHIM-REWRITE-BASE 0x0000000502000000
+MALLOCSHIM-REWRITE-COUNT 0x0000000000000003
+MALLOCSHIM-ZMEMALIGN
+MALLOCSHIM-GLOBAL
+MALLOCSHIM-DISPATCH-BASE 0x00000001e6724000
+MALLOCSHIM-FIREHOSE-FALLBACK 0x0000000000000005
+MALLOCSHIM-MAIN-BASE 0x00000001c1593000
+MALLOCSHIM-FBS-UNWIND-HOOK
+MALLOCSHIM-GS-PURPLE-NOABORT
+MALLOCSHIM-LIBCXX-LDAPR
+MALLOCSHIM-LDAPR-IMAGE 0x0000000000000164
+MALLOCSHIM-BKS
+MALLOCSHIM-BUILD-START
+MALLOCSHIM-BUILD-BUMP
+MALLOCSHIM-MAPPAGE 0x0000000234001000
+MALLOCSHIM-NSE 0x000000050f017010
+MALLOCSHIM-ENV
+MALLOCSHIM-KREAL 0x00000005b2032adc
+MALLOCSHIM-HOST-SOCK-CHECKIN-PATCH 0x00000005b2000000
+MALLOCSHIM-INT-RETRY-PATCH
+MALLOCSHIM-ERR111-ZERO 0x00000005b2097900
+MALLOCSHIM-ERR111-ZERO 0x00000005b20a3cfc
+MALLOCSHIM-WQ-COMMON-CHECKIN-PATCH
+MALLOCSHIM-APPLE-ENTRY executable_path=/Volumes/SystemRoot/work/SoftLoopFixture.app/SimuWebLoop
+MALLOCSHIM-APPLE-ENTRY kernfd=1023
+MALLOCSHIM-APPLE-ENTRY elf_calls=aaaae3de6478
+MALLOCSHIM-APPLE-ENTRY darling_tsd_slot_offset=168
+MALLOCSHIM-APPLE-ENTRY elf_calls_size=110
+MALLOCSHIM-APPLE-INPLACE
+MALLOCSHIM-AFTER
+MALLOCSHIM-LDAPR-PC 0x00000001d424f220
+MALLOCSHIM-LDAPR-EMU
+MALLOCSHIM-LDAPR-PC 0x00000001d424dab8
+MALLOCSHIM-LDAPR-EMU
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+MALLOCSHIM-LDAPR-EMU
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+simshim: hooked IFConcreteImage ICRIconLayer
+MALLOCSHIM-CTOR
+MALLOCSHIM-CTOR-PID 0x000000000000001b
+MALLOCSHIM-ZMEMALIGN
+MALLOCSHIM-GLOBAL
+MALLOCSHIM-DISPATCH-BASE 0x00000001e6724000
+MALLOCSHIM-FBS-UNWIND-HOOK
+MALLOCSHIM-GS-PURPLE-NOABORT
+MALLOCSHIM-LIBCXX-LDAPR
+MALLOCSHIM-LDAPR-IMAGE 0x0000000000000000
+MALLOCSHIM-BKS
+MALLOCSHIM-ICON-HOOK
+MALLOCSHIM-CONTAINER-METADATA 0x0000000000000005
+MALLOCSHIM-CSGF-ORIG 0x00000002127acf54
+MALLOCSHIM-PORTSETATTR-ORIG 0x00000005b202a5d8
+MALLOCSHIM-ABORT-PATCHED 0x00000001c821e9b4
+MALLOCSHIM-ABORTPAYLOAD-PATCHED 0x00000005b202c254
+MALLOCSHIM-EXIT-ORIG 0x00000001c81ff7f8
+MALLOCSHIM-_EXIT-ORIG 0x00000005b202cedc
+MALLOCSHIM-SIGACTION-ORIG 0x00000001c81bcf34
+MALLOCSHIM-PTHREADKILL-ORIG 0x00000005b6007184
+2026-12-09 12:13:06.508 SimuWebLoop[27:0] SIMUWEB_LOOP_START
+MALLOCSHIM-WQ-NEW tid=0x0000000000000022
+MALLOCSHIM-WQ-NEW old=0x00000000000003fc
+MALLOCSHIM-WQ-NEW fd=0x00000000000003fb
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW tid=0x0000000000000023
+MALLOCSHIM-WQ-NEW old=0x00000000000003fa
+MALLOCSHIM-WQ-NEW fd=0x00000000000003f9
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW tid=0x0000000000000024
+MALLOCSHIM-WQ-NEW old=0x00000000000003f8
+MALLOCSHIM-WQ-NEW fd=0x00000000000003f7
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW tid=0x0000000000000025
+MALLOCSHIM-WQ-NEW old=0x00000000000003f6
+MALLOCSHIM-WQ-NEW fd=0x00000000000003f5
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffac372740 var=0xffffce50e920)
+Unimplemented syscall (293)
+MALLOCSHIM-DOT-EMU
+MALLOCSHIM-DOT-EMU
+MALLOCSHIM-DOT-EMU
+2026-12-09 12:13:12.820 SimuWebLoop[27:0] SIMUWEB_LOOP_STARTED fd=15 errno=2
+MALLOCSHIM-FNEG-EMU
+MALLOCSHIM-FNEG-EMU
+MALLOCSHIM-FNEG-EMU
+2026-12-09 12:13:13.556 SimuWebLoop[27:0] SIMUWEB_FRAME 0
+2026-12-09 12:13:13.943 SimuWebLoop[27:0] SIMUWEB_FRAME 30
+2026-12-09 12:13:14.829 SimuWebLoop[27:0] SIMUWEB_FRAME 60
+2026-12-09 12:13:15.829 SimuWebLoop[27:0] SIMUWEB_FRAME 90
+2026-12-09 12:13:16.833 SimuWebLoop[27:0] SIMUWEB_FRAME 120
+2026-12-09 12:13:17.834 SimuWebLoop[27:0] SIMUWEB_FRAME 150
+2026-12-09 12:13:18.828 SimuWebLoop[27:0] SIMUWEB_FRAME 180
+2026-12-09 12:13:19.828 SimuWebLoop[27:0] SIMUWEB_FRAME 210
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa7736740 var=0xfffffa2a1920)
+Unimplemented syscall (293)
+2026-12-09 12:13:20.827 SimuWebLoop[27:0] SIMUWEB_FRAME 240
+2026-12-09 12:13:21.826 SimuWebLoop[27:0] SIMUWEB_FRAME 270
+2026-12-09 12:13:22.828 SimuWebLoop[27:0] SIMUWEB_FRAME 300
+2026-12-09 12:13:23.829 SimuWebLoop[27:0] SIMUWEB_FRAME 330
+2026-12-09 12:13:24.830 SimuWebLoop[27:0] SIMUWEB_FRAME 360
+2026-12-09 12:13:25.827 SimuWebLoop[27:0] SIMUWEB_FRAME 390
+2026-12-09 12:13:26.829 SimuWebLoop[27:0] SIMUWEB_FRAME 420
+2026-12-09 12:13:27.829 SimuWebLoop[27:0] SIMUWEB_FRAME 450
+2026-12-09 12:13:28.827 SimuWebLoop[27:0] SIMUWEB_FRAME 480
+2026-12-09 12:13:29.828 SimuWebLoop[27:0] SIMUWEB_FRAME 510
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffb0afa740 var=0xffffd184a920)
+Unimplemented syscall (293)
+2026-12-09 12:13:30.828 SimuWebLoop[27:0] SIMUWEB_FRAME 540
+2026-12-09 12:13:31.829 SimuWebLoop[27:0] SIMUWEB_FRAME 570
+2026-12-09 12:13:32.829 SimuWebLoop[27:0] SIMUWEB_FRAME 600
+2026-12-09 12:13:33.829 SimuWebLoop[27:0] SIMUWEB_FRAME 630
+2026-12-09 12:13:34.828 SimuWebLoop[27:0] SIMUWEB_FRAME 660
+2026-12-09 12:13:35.829 SimuWebLoop[27:0] SIMUWEB_FRAME 690
+2026-12-09 12:13:36.829 SimuWebLoop[27:0] SIMUWEB_FRAME 720
+2026-12-09 12:13:37.829 SimuWebLoop[27:0] SIMUWEB_FRAME 750
+2026-12-09 12:13:38.829 SimuWebLoop[27:0] SIMUWEB_FRAME 780
+2026-12-09 12:13:39.828 SimuWebLoop[27:0] SIMUWEB_FRAME 810
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff82774740 var=0xfffff56f4920)
+Unimplemented syscall (293)
+2026-12-09 12:13:40.880 SimuWebLoop[27:0] SIMUWEB_FRAME 840
+2026-12-09 12:13:41.828 SimuWebLoop[27:0] SIMUWEB_FRAME 870
+2026-12-09 12:13:42.824 SimuWebLoop[27:0] SIMUWEB_FPS frames=900 distinct=900 sec=30.0 fps=30.0 tap_ms=128.0
+-- console snapshot
+tail: cannot open '/work/sb-snap/console.log' for reading: No such file or directory
+===PROCS===
+  203 S<s  12.2 darlingserver   darlingserver /root/.darling 0 0 4 1
+  210 Ss    0.1 mldr            /bin/launchctl bootstrap -S System
+  213 Ssl   0.4 mldr            /usr/sbin/syslogd
+  217 Ssl   0.1 mldr            /usr/sbin/notifyd
+===RING===
+-rw-r--r-- 1 user user 471040 Dec  9 12:13 /work/simfb.ring
+
+/dev/shm/:
+total 0
+===DEVLOG===
+-- /work/device-a64/data/var/log/com.apple.syslogd.log
+MALLOCSHIM-LIBCXX-LDAPR
+MALLOCSHIM-LDAPR-IMAGE 0x0000000000000000
+MALLOCSHIM-BKS
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-LDAPR-EMU
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-LDAPR-EMU
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-PORTSETATTR-ORIG 0x000000053e02a5d8
+MALLOCSHIM-ABORT-PATCHED 0x00000001c821e9b4
+MALLOCSHIM-ABORTPAYLOAD-PATCHED 0x000000053e02c254
+MALLOCSHIM-SIGACTION-ORIG 0x00000001c81bcf34
+MALLOCSHIM-PTHREADKILL-ORIG 0x0000000542007184
+MALLOCSHIM-ICON-GIVEUP
+MALLOCSHIM-WQ-NEW tid=0x0000000000000075
+MALLOCSHIM-WQ-NEW old=0x00000000000003fd
+MALLOCSHIM-WQ-NEW fd=0x00000000000003fc
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW tid=0x0000000000000076
+MALLOCSHIM-WQ-NEW old=0x00000000000003fb
+MALLOCSHIM-WQ-NEW fd=0x00000000000003fa
+MALLOCSHIM-WQ-NEW rc=MALLOCSHIM-WQ-NEW tid=0x0000000000000078
+0x0000000000000000
+MALLOCSHIM-WQ-NEW old=0x00000000000003f8
+MALLOCSHIM-WQ-NEW fd=0x00000000000003f7
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+===SPRINGBOARDTAIL===
+tail: cannot open '/Volumes/SystemRoot/work/logs/com.apple.SpringBoard.log' for reading: No such file or directory
+tail: cannot open '/dev/shm/com.apple.SpringBoard.log' for reading: No such file or directory
+===SBWATCH===
+cat: /work/sb-snap/pid: No such file or directory
+6 size=0 pid= ring=0
+12 size=0 pid= ring=0
+total 2
+-rw-r--r-- 1 user user  34 Dec  9 11:01 end-run-log
+-rw-r--r-- 1 user user 475 Dec  9 11:01 procs
+-rw-r--r-- 1 user user  43 Dec  9 11:01 progress
+-rw-r--r-- 1 user user 330 Dec  9 11:01 seed-flag
+cat: /work/sb-snap/syscall: No such file or directory
+cat: /work/sb-snap/stack: No such file or directory
+-- sb-root.log
+tail: cannot open '/work/sb-snap/sb-root.log' for reading: No such file or directory
+-- sb-fd1.log
+tail: cannot open '/work/sb-snap/sb-fd1.log' for reading: No such file or directory
+-- backboardd
+tail: cannot open '/work/sb-snap/backboardd.log' for reading: No such file or directory
+-- startspringboard
+tail: cannot open '/work/sb-snap/startspringboard.log' for reading: No such file or directory
+-- last-stat
+cat: /work/sb-snap/last-stat: No such file or directory
+-- last-status
+cat: /work/sb-snap/last-status: No such file or directory
+===LAUNCHDLOG===
+===DSERVER===
+-- /root/.darling/private/var/log/dserver.log
+[1796818392.537206](thread, Error)[P:233(27)][T:233(27)]     frame[4]: 0x30004046b0 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818392.537395](thread, Error)[P:233(27)][T:233(27)]     frame[6]: 0x2225f5f78 221d28000-22bf30000 r--p 61d28000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818392.537638](thread, Error)[P:233(27)][T:233(27)]     frame[7]: 0x22e240370 22df34000-233d38000 rw-p 6bf34000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818392.537870](thread, Error)[P:233(27)][T:233(27)]     frame[10]: 0x1c1946100 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818392.538099](thread, Error)[P:233(27)][T:233(27)]     frame[12]: 0x2223914d8 221d28000-22bf30000 r--p 61d28000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818392.539414](thread, Error)[P:233(27)][T:233(27)]     frame[13]: 0x3000403040 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818392.540748](thread, Error)[P:233(27)][T:233(27)]     frame[14]: 0xfffffb770 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818392.541015](thread, Error)[P:233(27)][T:233(27)]     frame[15]: 0x1c1709178 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818392.542354](thread, Error)[P:233(27)][T:233(27)]     frame[17]: 0x3000404690 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818392.543291](thread, Error)[P:233(27)][T:233(27)]     frame[18]: 0xfffffb780 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818392.543460](thread, Error)[P:233(27)][T:233(27)]     frame[19]: 0x222389328 221d28000-22bf30000 r--p 61d28000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818392.543658](thread, Error)[P:233(27)][T:233(27)]     frame[20]: 0x22e2407e8 22df34000-233d38000 rw-p 6bf34000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818392.543832](thread, Error)[P:233(27)][T:233(27)]     frame[21]: 0x2223992b0 221d28000-22bf30000 r--p 61d28000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818392.544001](thread, Error)[P:233(27)][T:233(27)]     frame[22]: 0x2225f5f78 221d28000-22bf30000 r--p 61d28000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818392.544174](thread, Error)[P:233(27)][T:233(27)]     frame[23]: 0x222389328 221d28000-22bf30000 r--p 61d28000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818392.544609](thread, Error)[P:233(27)][T:233(27)] [T:233(27)]: signal 11 pc=0x1c1821770 lr=0x1c18217a4 sp=0xfffffb680 fault=0xc0000002225f5f88
+[1796818392.544811](thread, Error)[P:233(27)][T:233(27)]   pc-map: 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818392.546157](thread, Error)[P:233(27)][T:233(27)]   fault-map: <unmapped>
+[1796818392.546227](thread, Error)[P:233(27)][T:233(27)]   stack: 0 1 fffffb6f0 1c1810944 3000404ab0 1d 2225f5f78 22e240370 c0000002225f5f78 c000000000000010 1c1946100 10 2223914d8 3000403040 fffffb770 1c1709178 f00000000000001d 3000404a90 fffffb780 222389328 22e2407e8 2223992b0 2225f5f78 222389328
+[1796818392.547119](thread, Error)[P:233(27)][T:233(27)]     frame[2]: 0xfffffb6f0 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818392.547295](thread, Error)[P:233(27)][T:233(27)]     frame[3]: 0x1c1810944 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818392.548592](thread, Error)[P:233(27)][T:233(27)]     frame[4]: 0x3000404ab0 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818392.548846](thread, Error)[P:233(27)][T:233(27)]     frame[6]: 0x2225f5f78 221d28000-22bf30000 r--p 61d28000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818392.549145](thread, Error)[P:233(27)][T:233(27)]     frame[7]: 0x22e240370 22df34000-233d38000 rw-p 6bf34000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818392.549389](thread, Error)[P:233(27)][T:233(27)]     frame[10]: 0x1c1946100 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818392.549640](thread, Error)[P:233(27)][T:233(27)]     frame[12]: 0x2223914d8 221d28000-22bf30000 r--p 61d28000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818392.551083](thread, Error)[P:233(27)][T:233(27)]     frame[13]: 0x3000403040 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818392.552399](thread, Error)[P:233(27)][T:233(27)]     frame[14]: 0xfffffb770 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818392.552641](thread, Error)[P:233(27)][T:233(27)]     frame[15]: 0x1c1709178 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818392.553643](thread, Error)[P:233(27)][T:233(27)]     frame[17]: 0x3000404a90 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818392.554559](thread, Error)[P:233(27)][T:233(27)]     frame[18]: 0xfffffb780 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818392.554735](thread, Error)[P:233(27)][T:233(27)]     frame[19]: 0x222389328 221d28000-22bf30000 r--p 61d28000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818392.554942](thread, Error)[P:233(27)][T:233(27)]     frame[20]: 0x22e2407e8 22df34000-233d38000 rw-p 6bf34000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818392.555113](thread, Error)[P:233(27)][T:233(27)]     frame[21]: 0x2223992b0 221d28000-22bf30000 r--p 61d28000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818392.555300](thread, Error)[P:233(27)][T:233(27)]     frame[22]: 0x2225f5f78 221d28000-22bf30000 r--p 61d28000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818392.555476](thread, Error)[P:233(27)][T:233(27)]     frame[23]: 0x222389328 221d28000-22bf30000 r--p 61d28000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.118967](thread, Error)[P:233(27)][T:233(27)] [T:233(27)]: signal 11 pc=0x1c08e0430 lr=0x1c0e222b0 sp=0xfffffa1e0 fault=0x40000030004a5a00
+[1796818393.119432](thread, Error)[P:233(27)][T:233(27)]   pc-map: 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.120992](thread, Error)[P:233(27)][T:233(27)]   fault-map: <unmapped>
+[1796818393.121077](thread, Error)[P:233(27)][T:233(27)]   stack: 0 0 0 0 0 0 0 0 8 9 8 8 ffffffffffffffc0 600200000000 40000030004a59f0 36c1b4ec0c0d541 0 ff8 24a8db2d4 6002 2248715f8 300049f722 0 40000030004a59f0
+[1796818393.122594](thread, Error)[P:233(27)][T:233(27)]     frame[13]: 0x600200000000 <unmapped>
+[1796818393.122864](thread, Error)[P:233(27)][T:233(27)]     frame[18]: 0x24a8db2d4 23d4e0000-25f194000 r-xp 00000000 fe:10 14                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64.01
+[1796818393.124622](thread, Error)[P:233(27)][T:233(27)]     frame[19]: 0x6002 <unmapped>
+[1796818393.124854](thread, Error)[P:233(27)][T:233(27)]     frame[20]: 0x2248715f8 221d28000-22bf30000 r--p 61d28000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.126214](thread, Error)[P:233(27)][T:233(27)]     frame[21]: 0x300049f722 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818393.128437](thread, Error)[P:233(27)][T:233(27)] [T:233(27)]: signal 11 pc=0x1c08e0430 lr=0x1c0e22594 sp=0xfffffa1e0 fault=0x40000030004a6520
+[1796818393.128686](thread, Error)[P:233(27)][T:233(27)]   pc-map: 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.130232](thread, Error)[P:233(27)][T:233(27)]   fault-map: <unmapped>
+[1796818393.130311](thread, Error)[P:233(27)][T:233(27)]   stack: 0 400000000 40000030004a5a50 94000000000 6002 22e1a49a8 0 2001 8 200000000000 40000030004a6510 30004a6400 ffffffffff000000 600200000000 40000030004a59f0 36c1b4ec0c0d541 0 ff8 24a8db2d4 6002 2248715f8 300049f722 0 40000030004a59f0
+[1796818393.131766](thread, Error)[P:233(27)][T:233(27)]     frame[3]: 0x94000000000 <unmapped>
+[1796818393.133797](thread, Error)[P:233(27)][T:233(27)]     frame[4]: 0x6002 <unmapped>
+[1796818393.134114](thread, Error)[P:233(27)][T:233(27)]     frame[5]: 0x22e1a49a8 22df34000-233d38000 rw-p 6bf34000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.134243](thread, Error)[P:233(27)][T:233(27)]     frame[7]: 0x2001 00001000-00003000 rw-p 00000000 00:00 0 
+[1796818393.136238](thread, Error)[P:233(27)][T:233(27)]     frame[9]: 0x200000000000 <unmapped>
+[1796818393.137709](thread, Error)[P:233(27)][T:233(27)]     frame[11]: 0x30004a6400 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818393.139324](thread, Error)[P:233(27)][T:233(27)]     frame[13]: 0x600200000000 <unmapped>
+[1796818393.139589](thread, Error)[P:233(27)][T:233(27)]     frame[18]: 0x24a8db2d4 23d4e0000-25f194000 r-xp 00000000 fe:10 14                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64.01
+[1796818393.141610](thread, Error)[P:233(27)][T:233(27)]     frame[19]: 0x6002 <unmapped>
+[1796818393.141812](thread, Error)[P:233(27)][T:233(27)]     frame[20]: 0x2248715f8 221d28000-22bf30000 r--p 61d28000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.142917](thread, Error)[P:233(27)][T:233(27)]     frame[21]: 0x300049f722 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818393.143551](thread, Error)[P:233(27)][T:233(27)] [T:233(27)]: signal 11 pc=0x1c08e0430 lr=0x1c0e386dc sp=0xfffffa130 fault=0x40000030004a8590
+[1796818393.143811](thread, Error)[P:233(27)][T:233(27)]   pc-map: 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.145570](thread, Error)[P:233(27)][T:233(27)]   fault-map: <unmapped>
+[1796818393.145677](thread, Error)[P:233(27)][T:233(27)]   stack: 0 8c000000000 40000030004a8580 36c1b4ec0c0d541 30004a64b0 40000030004a8580 fffffa190 1c0e1f4c4 200000000000 1 30004a64b0 fffffa238 fffffa1d0 1c0e398f4 2001 40000030004a6510 200000000000 0 fffffa238 4002 fffffa2b0 1c0e2260c 0 400000000
+[1796818393.146926](thread, Error)[P:233(27)][T:233(27)]     frame[4]: 0x30004a64b0 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818393.148131](thread, Error)[P:233(27)][T:233(27)]     frame[6]: 0xfffffa190 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.148358](thread, Error)[P:233(27)][T:233(27)]     frame[7]: 0x1c0e1f4c4 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.149983](thread, Error)[P:233(27)][T:233(27)]     frame[8]: 0x200000000000 <unmapped>
+[1796818393.151171](thread, Error)[P:233(27)][T:233(27)]     frame[10]: 0x30004a64b0 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818393.152238](thread, Error)[P:233(27)][T:233(27)]     frame[11]: 0xfffffa238 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.153289](thread, Error)[P:233(27)][T:233(27)]     frame[12]: 0xfffffa1d0 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.153497](thread, Error)[P:233(27)][T:233(27)]     frame[13]: 0x1c0e398f4 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.153609](thread, Error)[P:233(27)][T:233(27)]     frame[14]: 0x2001 00001000-00003000 rw-p 00000000 00:00 0 
+[1796818393.155220](thread, Error)[P:233(27)][T:233(27)]     frame[16]: 0x200000000000 <unmapped>
+[1796818393.156304](thread, Error)[P:233(27)][T:233(27)]     frame[18]: 0xfffffa238 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.157941](thread, Error)[P:233(27)][T:233(27)]     frame[19]: 0x4002 <unmapped>
+[1796818393.158962](thread, Error)[P:233(27)][T:233(27)]     frame[20]: 0xfffffa2b0 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.159138](thread, Error)[P:233(27)][T:233(27)]     frame[21]: 0x1c0e2260c 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.160590](thread, Error)[P:233(27)][T:233(27)]     frame[23]: 0x400000000 <unmapped>
+[1796818393.161715](thread, Error)[P:233(27)][T:233(27)] [T:233(27)]: signal 11 pc=0x1c08e0430 lr=0x1c0e22594 sp=0xfffffa1e0 fault=0x40000030004a8f20
+[1796818393.161952](thread, Error)[P:233(27)][T:233(27)]   pc-map: 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.163414](thread, Error)[P:233(27)][T:233(27)]   fault-map: <unmapped>
+[1796818393.163507](thread, Error)[P:233(27)][T:233(27)]   stack: 0 400000000 40000030004a5a50 94000000000 6002 22e1a49a8 0 4002 8 200000000000 40000030004a8f10 30004a6400 ffffffffff000001 600200000000 40000030004a59f0 36c1b4ec0c0d541 0 ff8 24a8db2d4 6002 2248715f8 300049f722 0 40000030004a59f0
+[1796818393.165233](thread, Error)[P:233(27)][T:233(27)]     frame[3]: 0x94000000000 <unmapped>
+[1796818393.167090](thread, Error)[P:233(27)][T:233(27)]     frame[4]: 0x6002 <unmapped>
+[1796818393.167404](thread, Error)[P:233(27)][T:233(27)]     frame[5]: 0x22e1a49a8 22df34000-233d38000 rw-p 6bf34000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.168956](thread, Error)[P:233(27)][T:233(27)]     frame[7]: 0x4002 <unmapped>
+[1796818393.170306](thread, Error)[P:233(27)][T:233(27)]     frame[9]: 0x200000000000 <unmapped>
+[1796818393.171292](thread, Error)[P:233(27)][T:233(27)]     frame[11]: 0x30004a6400 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818393.172629](thread, Error)[P:233(27)][T:233(27)]     frame[13]: 0x600200000000 <unmapped>
+[1796818393.172891](thread, Error)[P:233(27)][T:233(27)]     frame[18]: 0x24a8db2d4 23d4e0000-25f194000 r-xp 00000000 fe:10 14                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64.01
+[1796818393.174464](thread, Error)[P:233(27)][T:233(27)]     frame[19]: 0x6002 <unmapped>
+[1796818393.174681](thread, Error)[P:233(27)][T:233(27)]     frame[20]: 0x2248715f8 221d28000-22bf30000 r--p 61d28000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.175925](thread, Error)[P:233(27)][T:233(27)]     frame[21]: 0x300049f722 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818393.176598](thread, Error)[P:233(27)][T:233(27)] [T:233(27)]: signal 11 pc=0x1c08e0430 lr=0x1c0e386dc sp=0xfffffa130 fault=0x40000030004aaf90
+[1796818393.176871](thread, Error)[P:233(27)][T:233(27)]   pc-map: 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.178537](thread, Error)[P:233(27)][T:233(27)]   fault-map: <unmapped>
+[1796818393.178608](thread, Error)[P:233(27)][T:233(27)]   stack: 0 12000000000 40000030004aaf80 36c1b4ec0c0d541 30004a8eb0 40000030004aaf80 fffffa190 1c0e1f4c4 200000000000 e 30004a8eb0 fffffa238 fffffa1d0 1c0e398f4 4002 40000030004a8f10 200000000000 0 fffffa238 2001 fffffa2b0 1c0e2260c 0 400000000
+[1796818393.180389](thread, Error)[P:233(27)][T:233(27)]     frame[4]: 0x30004a8eb0 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818393.181559](thread, Error)[P:233(27)][T:233(27)]     frame[6]: 0xfffffa190 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.181746](thread, Error)[P:233(27)][T:233(27)]     frame[7]: 0x1c0e1f4c4 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.183538](thread, Error)[P:233(27)][T:233(27)]     frame[8]: 0x200000000000 <unmapped>
+[1796818393.185110](thread, Error)[P:233(27)][T:233(27)]     frame[10]: 0x30004a8eb0 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818393.186552](thread, Error)[P:233(27)][T:233(27)]     frame[11]: 0xfffffa238 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.188003](thread, Error)[P:233(27)][T:233(27)]     frame[12]: 0xfffffa1d0 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.188236](thread, Error)[P:233(27)][T:233(27)]     frame[13]: 0x1c0e398f4 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.189641](thread, Error)[P:233(27)][T:233(27)]     frame[14]: 0x4002 <unmapped>
+[1796818393.191045](thread, Error)[P:233(27)][T:233(27)]     frame[16]: 0x200000000000 <unmapped>
+[1796818393.191972](thread, Error)[P:233(27)][T:233(27)]     frame[18]: 0xfffffa238 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.192062](thread, Error)[P:233(27)][T:233(27)]     frame[19]: 0x2001 00001000-00003000 rw-p 00000000 00:00 0 
+[1796818393.193000](thread, Error)[P:233(27)][T:233(27)]     frame[20]: 0xfffffa2b0 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.193171](thread, Error)[P:233(27)][T:233(27)]     frame[21]: 0x1c0e2260c 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.194902](thread, Error)[P:233(27)][T:233(27)]     frame[23]: 0x400000000 <unmapped>
+[1796818393.195698](thread, Error)[P:233(27)][T:233(27)] [T:233(27)]: signal 11 pc=0x1c08e0430 lr=0x1c0e3fdbc sp=0xfffffa160 fault=0x40000030004a5a60
+[1796818393.196005](thread, Error)[P:233(27)][T:233(27)]   pc-map: 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.197725](thread, Error)[P:233(27)][T:233(27)]   fault-map: <unmapped>
+[1796818393.197821](thread, Error)[P:233(27)][T:233(27)]   stack: 221f00888 300049f740 fffffa190 1c006d4f0 221f00888 94000000000 40000030004a5a50 36c1b4ec0c0d541 0 14ca0016 1 0 a b 100004020 30004ab170 30004ab110 fffffa230 fffffa220 1c0e403e0 fffffa220 30004ab170 0 fffffa3a8
+[1796818393.198900](thread, Error)[P:233(27)][T:233(27)]     frame[2]: 0xfffffa190 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.199077](thread, Error)[P:233(27)][T:233(27)]     frame[3]: 0x1c006d4f0 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.199264](thread, Error)[P:233(27)][T:233(27)]     frame[4]: 0x221f00888 221d28000-22bf30000 r--p 61d28000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.200693](thread, Error)[P:233(27)][T:233(27)]     frame[5]: 0x94000000000 <unmapped>
+[1796818393.202135](thread, Error)[P:233(27)][T:233(27)]     frame[9]: 0x14ca0016 <unmapped>
+[1796818393.202261](thread, Error)[P:233(27)][T:233(27)]     frame[14]: 0x100004020 100004000-100008000 r--p 00004000 00:1e 18691735098965                   /work/SoftLoopFixture.app/SimuWebLoop
+[1796818393.203308](thread, Error)[P:233(27)][T:233(27)]     frame[15]: 0x30004ab170 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818393.204605](thread, Error)[P:233(27)][T:233(27)]     frame[16]: 0x30004ab110 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818393.205884](thread, Error)[P:233(27)][T:233(27)]     frame[17]: 0xfffffa230 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.207165](thread, Error)[P:233(27)][T:233(27)]     frame[18]: 0xfffffa220 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.207404](thread, Error)[P:233(27)][T:233(27)]     frame[19]: 0x1c0e403e0 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.208610](thread, Error)[P:233(27)][T:233(27)]     frame[20]: 0xfffffa220 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.209866](thread, Error)[P:233(27)][T:233(27)]     frame[21]: 0x30004ab170 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818393.210842](thread, Error)[P:233(27)][T:233(27)]     frame[23]: 0xfffffa3a8 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.211318](thread, Error)[P:233(27)][T:233(27)] [T:233(27)]: signal 11 pc=0x1c08e0430 lr=0x1c0e3b5dc sp=0xfffffa0e0 fault=0x40000030004a8590
+[1796818393.211551](thread, Error)[P:233(27)][T:233(27)]   pc-map: 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.213235](thread, Error)[P:233(27)][T:233(27)]   fault-map: <unmapped>
+[1796818393.213314](thread, Error)[P:233(27)][T:233(27)]   stack: 4ab100 8c000000000 40000030004a8580 36c1b4ec0c0d541 0 14ca0016 1 0 a 40000030004a5a50 94000000000 30004ab110 30004ab110 fffffa230 fffffa1f0 1c0e40154 221f00888 300049f740 fffffa190 1c006d4f0 221f00888 94000000000 40000030004a5a50 36c1b4ec0c0d541
+[1796818393.215041](thread, Error)[P:233(27)][T:233(27)]     frame[5]: 0x14ca0016 <unmapped>
+[1796818393.216850](thread, Error)[P:233(27)][T:233(27)]     frame[10]: 0x94000000000 <unmapped>
+[1796818393.218139](thread, Error)[P:233(27)][T:233(27)]     frame[11]: 0x30004ab110 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818393.219356](thread, Error)[P:233(27)][T:233(27)]     frame[12]: 0x30004ab110 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818393.220369](thread, Error)[P:233(27)][T:233(27)]     frame[13]: 0xfffffa230 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.221308](thread, Error)[P:233(27)][T:233(27)]     frame[14]: 0xfffffa1f0 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.221488](thread, Error)[P:233(27)][T:233(27)]     frame[15]: 0x1c0e40154 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.221678](thread, Error)[P:233(27)][T:233(27)]     frame[16]: 0x221f00888 221d28000-22bf30000 r--p 61d28000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.222670](thread, Error)[P:233(27)][T:233(27)]     frame[17]: 0x300049f740 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818393.223667](thread, Error)[P:233(27)][T:233(27)]     frame[18]: 0xfffffa190 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.223915](thread, Error)[P:233(27)][T:233(27)]     frame[19]: 0x1c006d4f0 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.224172](thread, Error)[P:233(27)][T:233(27)]     frame[20]: 0x221f00888 221d28000-22bf30000 r--p 61d28000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.226172](thread, Error)[P:233(27)][T:233(27)]     frame[21]: 0x94000000000 <unmapped>
+[1796818393.234369](thread, Error)[P:233(27)][T:233(27)] [T:233(27)]: signal 11 pc=0x1c08e0430 lr=0x1c0e3fdbc sp=0xfffffa160 fault=0x40000030004a5a60
+[1796818393.234701](thread, Error)[P:233(27)][T:233(27)]   pc-map: 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.236484](thread, Error)[P:233(27)][T:233(27)]   fault-map: <unmapped>
+[1796818393.236590](thread, Error)[P:233(27)][T:233(27)]   stack: 0 0 0 0 0 94000000000 40000030004a5a50 36c1b4ec0c0d541 0 14ca0016 1 0 a b 100004020 30004ab170 30004ab110 fffffa230 fffffa220 1c0e403e0 fffffa220 30004ab170 0 fffffa3a8
+[1796818393.238314](thread, Error)[P:233(27)][T:233(27)]     frame[5]: 0x94000000000 <unmapped>
+[1796818393.239698](thread, Error)[P:233(27)][T:233(27)]     frame[9]: 0x14ca0016 <unmapped>
+[1796818393.239822](thread, Error)[P:233(27)][T:233(27)]     frame[14]: 0x100004020 100004000-100008000 r--p 00004000 00:1e 18691735098965                   /work/SoftLoopFixture.app/SimuWebLoop
+[1796818393.240839](thread, Error)[P:233(27)][T:233(27)]     frame[15]: 0x30004ab170 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818393.241800](thread, Error)[P:233(27)][T:233(27)]     frame[16]: 0x30004ab110 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818393.243019](thread, Error)[P:233(27)][T:233(27)]     frame[17]: 0xfffffa230 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.244094](thread, Error)[P:233(27)][T:233(27)]     frame[18]: 0xfffffa220 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.244308](thread, Error)[P:233(27)][T:233(27)]     frame[19]: 0x1c0e403e0 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.245574](thread, Error)[P:233(27)][T:233(27)]     frame[20]: 0xfffffa220 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.246927](thread, Error)[P:233(27)][T:233(27)]     frame[21]: 0x30004ab170 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818393.248106](thread, Error)[P:233(27)][T:233(27)]     frame[23]: 0xfffffa3a8 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.248676](thread, Error)[P:233(27)][T:233(27)] [T:233(27)]: signal 11 pc=0x1c08e0430 lr=0x1c0e3b5dc sp=0xfffffa0e0 fault=0x40000030004a8590
+[1796818393.248893](thread, Error)[P:233(27)][T:233(27)]   pc-map: 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.250302](thread, Error)[P:233(27)][T:233(27)]   fault-map: <unmapped>
+[1796818393.250390](thread, Error)[P:233(27)][T:233(27)]   stack: 0 8c000000000 40000030004a8580 36c1b4ec0c0d541 0 14ca0016 1 0 a 40000030004a5a50 94000000000 30004ab110 30004ab110 fffffa230 fffffa1f0 1c0e40154 0 0 0 0 0 94000000000 40000030004a5a50 36c1b4ec0c0d541
+[1796818393.251876](thread, Error)[P:233(27)][T:233(27)]     frame[5]: 0x14ca0016 <unmapped>
+[1796818393.253266](thread, Error)[P:233(27)][T:233(27)]     frame[10]: 0x94000000000 <unmapped>
+[1796818393.254465](thread, Error)[P:233(27)][T:233(27)]     frame[11]: 0x30004ab110 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818393.255685](thread, Error)[P:233(27)][T:233(27)]     frame[12]: 0x30004ab110 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818393.256890](thread, Error)[P:233(27)][T:233(27)]     frame[13]: 0xfffffa230 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.258026](thread, Error)[P:233(27)][T:233(27)]     frame[14]: 0xfffffa1f0 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.258242](thread, Error)[P:233(27)][T:233(27)]     frame[15]: 0x1c0e40154 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.259681](thread, Error)[P:233(27)][T:233(27)]     frame[21]: 0x94000000000 <unmapped>
+[1796818393.841589](thread, Error)[P:233(27)][T:233(27)] [T:233(27)]: signal 11 pc=0x1c08e0430 lr=0x1c0e3fdbc sp=0xfffffa160 fault=0x40000030004a5a60
+[1796818393.842049](thread, Error)[P:233(27)][T:233(27)]   pc-map: 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.843648](thread, Error)[P:233(27)][T:233(27)]   fault-map: <unmapped>
+[1796818393.843741](thread, Error)[P:233(27)][T:233(27)]   stack: 0 0 0 0 0 94000000000 40000030004a5a50 36c1b4ec0c0d541 0 0 1 0 d e 1000040e0 30004ab170 30004ab110 fffffa230 fffffa220 1c0e403e0 fffffa220 30004ab170 0 fffffa3a8
+[1796818393.845366](thread, Error)[P:233(27)][T:233(27)]     frame[5]: 0x94000000000 <unmapped>
+[1796818393.845503](thread, Error)[P:233(27)][T:233(27)]     frame[14]: 0x1000040e0 100004000-100008000 r--p 00004000 00:1e 18691735098965                   /work/SoftLoopFixture.app/SimuWebLoop
+[1796818393.846667](thread, Error)[P:233(27)][T:233(27)]     frame[15]: 0x30004ab170 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818393.847819](thread, Error)[P:233(27)][T:233(27)]     frame[16]: 0x30004ab110 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818393.849034](thread, Error)[P:233(27)][T:233(27)]     frame[17]: 0xfffffa230 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.850112](thread, Error)[P:233(27)][T:233(27)]     frame[18]: 0xfffffa220 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.850302](thread, Error)[P:233(27)][T:233(27)]     frame[19]: 0x1c0e403e0 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.851370](thread, Error)[P:233(27)][T:233(27)]     frame[20]: 0xfffffa220 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.852940](thread, Error)[P:233(27)][T:233(27)]     frame[21]: 0x30004ab170 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818393.854026](thread, Error)[P:233(27)][T:233(27)]     frame[23]: 0xfffffa3a8 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.854639](thread, Error)[P:233(27)][T:233(27)] [T:233(27)]: signal 11 pc=0x1c08e0430 lr=0x1c0e3b5dc sp=0xfffffa0e0 fault=0x40000030004a8590
+[1796818393.854905](thread, Error)[P:233(27)][T:233(27)]   pc-map: 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.856572](thread, Error)[P:233(27)][T:233(27)]   fault-map: <unmapped>
+[1796818393.856656](thread, Error)[P:233(27)][T:233(27)]   stack: 0 8c000000000 40000030004a8580 36c1b4ec0c0d541 0 0 1 0 d 40000030004a5a50 94000000000 30004ab110 30004ab110 fffffa230 fffffa1f0 1c0e40154 0 0 0 0 0 94000000000 40000030004a5a50 36c1b4ec0c0d541
+[1796818393.858366](thread, Error)[P:233(27)][T:233(27)]     frame[10]: 0x94000000000 <unmapped>
+[1796818393.859608](thread, Error)[P:233(27)][T:233(27)]     frame[11]: 0x30004ab110 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818393.860842](thread, Error)[P:233(27)][T:233(27)]     frame[12]: 0x30004ab110 3000000000-3040000000 rw-p 00000000 00:00 0 
+[1796818393.861965](thread, Error)[P:233(27)][T:233(27)]     frame[13]: 0xfffffa230 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.863061](thread, Error)[P:233(27)][T:233(27)]     frame[14]: 0xfffffa1f0 ffffe4000-fffffc000 rw-p 00000000 00:00 0 
+[1796818393.863260](thread, Error)[P:233(27)][T:233(27)]     frame[15]: 0x1c0e40154 1c0001000-221d28000 r-xp 00001000 fe:10 13                               /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+[1796818393.864912](thread, Error)[P:233(27)][T:233(27)]     frame[21]: 0x94000000000 <unmapped>
+===DSERVEREXE===
+pid=203 exe=/work/darling-x86sim/bin/darlingserver
+f831338bb087783c3b096a87f0e2e925  /work/darling-x86sim/bin/darlingserver
+===STACKS===
+-- unix sockets
+Netid State Recv-Q Send-Q                       Local Address:Port Peer Address:PortProcess                                                                                           
+u_str ESTAB 0      0                                        * 1102            * 1101 users:(("mldr",pid=207,fd=6))                                                                    
+u_str ESTAB 0      0                                        * 1169            * 1171 users:(("mldr",pid=210,fd=8))                                                                    
+u_seq ESTAB 0      0                                        * 1201            * 1200 users:(("mldr",pid=207,fd=30))                                                                   
+u_seq ESTAB 0      0                                        * 1458            * 1459 users:(("darlingserver",pid=203,fd=40))                                                          
+u_str ESTAB 0      0                                        * 1273            * 1274 users:(("mldr",pid=207,fd=33),("mldr",pid=207,fd=23))                                            
+u_seq ESTAB 0      0                                        * 1339            * 1338 users:(("mldr",pid=217,fd=23))                                                                   
+u_seq ESTAB 0      0                                        * 1370            * 1369 users:(("mldr",pid=213,fd=15))                                                                   
+u_seq ESTAB 0      0                                        * 1345            * 1346 users:(("darlingserver",pid=203,fd=33))                                                          
+u_seq ESTAB 0      0                                        * 1343            * 1344 users:(("darlingserver",pid=203,fd=32))                                                          
+u_seq ESTAB 0      0                                        * 1315            * 1314 users:(("mldr",pid=212,fd=8))                                                                    
+u_str ESTAB 0      0                                        * 1274            * 1273 users:(("mldr",pid=217,fd=33))                                                                   
+u_seq ESTAB 0      0                                        * 1237            * 1236 users:(("mldr",pid=207,fd=32))                                                                   
+u_seq ESTAB 0      0                                        * 1410            * 1411 users:(("darlingserver",pid=203,fd=42))                                                          
+u_str ESTAB 0      0      /root/.darling/var/tmp/launchd/sock 1355            * 1353 users:(("mldr",pid=207,fd=36),("mldr",pid=207,fd=34))                                            
+u_seq ESTAB 0      0                                        * 1186            * 1187 users:(("darlingserver",pid=203,fd=19))                                                          
+u_str ESTAB 0      0                                        * 1188            * 1189 users:(("mldr",pid=207,fd=28),("mldr",pid=207,fd=26))                                            
+u_seq ESTAB 0      0                                        * 1408            * 1409 users:(("darlingserver",pid=203,fd=41))                                                          
+u_seq ESTAB 0      0                                        * 1369            * 1370 users:(("darlingserver",pid=203,fd=25))                                                          
+u_str ESTAB 0      0                                        * 1175            * 1174 users:(("mldr",pid=212,fd=25))                                                                   
+u_seq ESTAB 0      0                                        * 1350            * 1349 users:(("mldr",pid=217,fd=29))                                                                   
+u_str ESTAB 0      0                                        * 1124            * 1125 users:(("darlingserver",pid=203,fd=15))                                                          
+u_dgr ESTAB 0      0                                        * 1460            * 1165 users:(("mldr",pid=229,fd=9))                                                                    
+u_seq ESTAB 0      0                                        * 1392            * 1393 users:(("darlingserver",pid=203,fd=38))                                                          
+u_seq ESTAB 0      0                                        * 1475            * 1476 users:(("darlingserver",pid=203,fd=44))                                                          
+u_seq ESTAB 0      0                                        * 1394            * 1395 users:(("darlingserver",pid=203,fd=39))                                                          
+u_seq ESTAB 0      0                                        * 1459            * 1458 users:(("mldr",pid=229,fd=7))                                                                    
+u_str ESTAB 0      0                                        * 1378            * 1379 users:(("mldr",pid=207,fd=37),("mldr",pid=207,fd=31))                                            
+u_seq ESTAB 0      0                                        * 1120            * 1121 users:(("darlingserver",pid=203,fd=13))                                                          
+u_seq ESTAB 0      0                                        * 1413            * 1412 users:(("mldr",pid=212,fd=15))                                                                   
+u_str ESTAB 0      0                                        * 1122            * 1123 users:(("darlingserver",pid=203,fd=14))                                                          
+u_seq ESTAB 0      0                                        * 1200            * 1201 users:(("darlingserver",pid=203,fd=21))                                                          
+u_str ESTAB 0      0                                        * 1101            * 1102 users:(("darlingserver",pid=203,fd=11))                                                          
+u_dgr ESTAB 0      0                                        * 1312            * 1165 users:(("mldr",pid=212,fd=6))                                                                    
+u_seq ESTAB 0      0                                        * 1097            * 1096 users:(("mldr",pid=207,fd=4))                                                                    
+u_seq ESTAB 0      0                                        * 1338            * 1339 users:(("darlingserver",pid=203,fd=31))                                                          
+u_seq ESTAB 0      0                                        * 1344            * 1343 users:(("mldr",pid=217,fd=25))                                                                   
+u_seq ESTAB 0      0                                        * 1346            * 1345 users:(("mldr",pid=217,fd=27))                                                                   
+u_seq ESTAB 0      0                                        * 1468            * 1469 users:(("darlingserver",pid=203,fd=24))                                                          
+u_seq ESTAB 0      0                                        * 1096            * 1097 users:(("darlingserver",pid=203,fd=10))                                                          
+u_seq ESTAB 0      0                                        * 1314            * 1315 users:(("darlingserver",pid=203,fd=30))                                                          
+u_seq ESTAB 0      0                                        * 1236            * 1237 users:(("darlingserver",pid=203,fd=27))                                                          
+u_seq ESTAB 0      0                                        * 1411            * 1410 users:(("mldr",pid=217,fd=31))                                                                   
+u_seq ESTAB 0      0                                        * 1286            * 1285 users:(("mldr",pid=207,fd=35))                                                                   
+u_str ESTAB 0      0                                        * 1353            * 1355 users:(("mldr",pid=213,fd=4))                                                                    
+u_seq ESTAB 0      0                                        * 1409            * 1408 users:(("mldr",pid=212,fd=10))                                                                   
+u_seq ESTAB 0      0                                        * 1187            * 1186 users:(("mldr",pid=207,fd=27))                                                                   
+u_str ESTAB 0      0                                        * 1189            * 1188 users:(("mldr",pid=213,fd=28))                                                                   
+u_dgr ESTAB 0      0            /root/.darling/var/run/syslog 1165            * 0    users:(("mldr",pid=213,fd=19),("mldr",pid=213,fd=5),("mldr",pid=210,fd=7),("mldr",pid=207,fd=21))
+u_seq ESTAB 0      0                                        * 1469            * 1468 users:(("mldr",pid=229,fd=17))                                                                   
+-- ps
+  207   203 Ssl   0.3 mldr            /sbin/launchd
+  210   207 Ss    0.1 mldr            /bin/launchctl bootstrap -S System
+  212   207 Ssl   0.2 mldr            /usr/libexec/opendirectoryd
+  213   207 Ssl   0.4 mldr            /usr/sbin/syslogd
+  216   207 Ss    0.0 mldr            /usr/libexec/shellspawn
+  217   207 Ssl   0.1 mldr            /usr/sbin/notifyd
+  229   207 Ssl   0.0 mldr            aslmanager
+===FDS===
+===DMESG===
+[    0.026911] io scheduler mq-deadline registered
+[    0.026944] io scheduler kyber registered
+[    0.027036] kwfb: no host display
+[    0.028692] Freeing initrd memory: 1568K
+[    0.032473] kwblk: wda: 74 MiB, ro
+[    0.032777] kwblk: wdb: 4096 MiB, ro, flush
+[    0.032840] loop: module loaded
+[    0.032894] kwshm: no host shm
+[    0.033001] kwnet: no host network
+[    0.033141] tun: Universal TUN/TAP device driver, 1.6
+[    0.033470] usbcore: registered new interface driver ch341
+[    0.033622] usbserial: USB Serial support registered for ch341-uart
+[    0.033751] usbcore: registered new interface driver cp210x
+[    0.033801] usbserial: USB Serial support registered for cp210x
+[    0.033852] usbcore: registered new interface driver ftdi_sio
+[    0.033892] usbserial: USB Serial support registered for FTDI USB Serial Device
+[    0.033942] usbcore: registered new interface driver pl2303
+[    0.033971] usbserial: USB Serial support registered for pl2303
+[    0.034042] kwinput: no host input
+[    0.034384] kwcam: no host camera
+[    0.034569] kwsnd: no host audio
+[    0.035088] NET: Registered PF_PACKET protocol family
+[    0.035241] 9pnet: Installing 9P2000 support
+[    0.035308] NET: Registered PF_VSOCK protocol family
+[    0.035394] kwvsock: host vsock, guest CID 3
+[    0.036061] registered taskstats version 1
+[    0.039966] ALSA device list:
+[    0.040007]   No soundcards found.
+[    0.040484] Freeing unused kernel image (initmem) memory: 24K
+[    0.040517] This architecture does not have kernel memory protection.
+[    0.040626] Run /init as init process
+[    0.040645]   with arguments:
+[    0.040767]     /init
+[    0.040768]   with environment:
+[    0.040769]     HOME=/
+[    0.040769]     TERM=linux
+[    0.084933] erofs (device wda): mounted with root inode @ nid 128.
+[    1.599867] EXT4-fs (wdb): mounted filesystem 9732915d-bea7-4f39-8ea7-a5a6f9a6680f ro with ordered data mode. Quota mode: disabled.
+[    3.784293] overlay: filesystem on /proc/self/fd/3 not supported as upperdir
+[    3.784523] overlay: filesystem on /proc/self/fd/3 not supported as upperdir
+LIVE_NODE_DONE
+
++ sudo -n rm -rf /root/.darling
++ sudo -n rm -f /work/display-ready /work/.springboard-loaded
++ sudo -n mkdir -p /opt
++ sudo -n ln -sfn /work/darling-x86sim /opt/darling-x86sim
++ sleep 1
++ ls -l /dev/wda /dev/wdb /dev/vd*
++ sudo -n mkdir -p /mnt/simcache
++ sudo -n mount -t ext4 -o ro /dev/wdb /mnt/simcache
++ sudo -n mount --bind /mnt/simcache /runtime/System/Library/Caches/com.apple.dyld
++ sudo -n ls -l /runtime/System/Library/Caches/com.apple.dyld
++ head
++ echo ===CACHEMOUNT===
++ sudo -n findmnt -T /runtime/System/Library/Caches/com.apple.dyld
++ sudo -n stat -c %d %i %s %n /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64 /mnt/simcache/dyld_sim_shared_cache_arm64
++ sudo -n mkdir -p /Volumes/SystemRoot/work/logs
++ sudo -n mount -t tmpfs -o size=32m tmpfs /Volumes/SystemRoot/work/logs
++ :
++ :
++ :
++ :
++ :
++ LP=147
++ sleep 8
++ :
++ seq 1 400
++ seq 1 400
++ :
++ :
++ + pgrep+ head+  -f launchd_sim -1
+
+pgrep -f launchd_sim
+head -1
++ p=102
++ [ -n 102 ]
++ break
++ [ -n 102 ]
++ D=/work/device-a64/data
++ sudo -n nsenter -t 102 -m -- mkdir -p /work/device-a64/data/Library/MobileContainerManager /work/cm-db-seed
++ p=102
++ [ -n 102 ]
++ break
++ echo TMP-NS-PID=102
++ [ -n 102 ]
++ D=/work/device-a64/data
++ D2=/Volumes/SystemRoot/work/device-a64/data
++ sudo -n nsenter -t 102 -m -- mkdir -p /work/device-a64/data/tmp /work/device-a64/data/Library/FrontBoard /work/device-a64/data/hid
++ sudo -n env DSERVER_KEEP_STDIO=1 DSERVER_TRACE_FAULTS=1 timeout -s KILL 180 /opt/darling-x86sim/bin/darling shell /bin/bash /Volumes/SystemRoot/work/run-app-simenv.sh
++ sudo -n nsenter -t 102 -m -- mkdir -p /Volumes/SystemRoot/work/device-a64/data/tmp /Volumes/SystemRoot/work/device-a64/data/Library/FrontBoard /Volumes/SystemRoot/work/device-a64/data/hid
++ sudo -n nsenter -t 102 -m -- cp -a /work/device-a64/data/Library/MobileContainerManager/. /work/cm-db-seed/
++ sudo -n nsenter -t 102 -m -- mount -t tmpfs -o size=128m,mode=0777 tmpfs /work/device-a64/data/tmp
++ echo TMP-MOUNT=0
++ sudo -n nsenter -t 102 -m -- mount -t tmpfs -o size=64m,mode=0700 tmpfs /work/device-a64/data/Library/FrontBoard
++ echo TMP-MOUNT-FRONTBOARD=0
++ sudo -n nsenter -t 102 -m -- mount -t tmpfs -o size=1m,mode=0777 tmpfs /work/device-a64/data/hid
++ echo TMP-MOUNT-HID=0
++ sudo -n nsenter -t 102 -m -- rm -f /work/device-a64/data/hid/simhid.sock
++ sudo -n nsenter -t 102 -m -- findmnt -T /work/device-a64/data/tmp
++ echo CM-SEED=0
++ sudo -n nsenter -t 102 -m -- mount -t tmpfs -o size=64m,mode=0700 tmpfs /work/device-a64/data/Library/MobileContainerManager
++ echo CM-MOUNT-DB=0
++ sudo -n nsenter -t 102 -m -- cp -a /work/cm-db-seed/. /work/device-a64/data/Library/MobileContainerManager/
++ echo CM-RESTORE=0
++ sudo -n nsenter -t 102 -m -- rm -f /work/device-a64/data/Library/MobileContainerManager/references.sqlite3-shm
++ echo CM-MOUNT-CONTAINERS=skipped
++ :
++ wait 147
++ echo LAUNCHD_RC=0
++ echo ===CONSOLE===
++ sudo -n cat /work/live-console.log
++ echo -- console snapshot
++ sudo -n tail -400 /work/sb-snap/console.log
++ echo ===PROCS===
++ sudo -n ps+  -eogrep -E pid,stat,pcpu,comm,args launchd_sim|SpringBoard|backboardd|iconservices|darlingserver|launchctl|runningboardd|configd|lsd|metalhostd|cfprefsd|notifyd|logd|mtlvk
+
++ grep -v grep
++ cut -c1-200
++ echo ===RING===
++ sudo -n ls -l /work/simfb.ring /dev/shm/
++ echo ===DEVLOG===
++ [ -f /work/device-a64/data/var/log/com.apple.syslogd.log ]
++ echo -- /work/device-a64/data/var/log/com.apple.syslogd.log
++ sudo -n tail -30 /work/device-a64/data/var/log/com.apple.syslogd.log
++ [ -f /Volumes/SystemRoot/work/logs/*.log ]
++ continue
++ [ -f /dev/shm/com.apple.*.log ]
++ continue
++ [ -f /dev/shm/com.simuweb.*.log ]
++ continue
++ echo ===SPRINGBOARDTAIL===
++ sudo -n tail -500 /Volumes/SystemRoot/work/logs/com.apple.SpringBoard.log
++ sudo -n tail -500 /dev/shm/com.apple.SpringBoard.log
++ echo ===SBWATCH===
++ sudo -n cat /work/sb-snap/pid
++ sudo -n cat /work/sb-snap/progress
++ tail -30
++ sudo -n ls -l /work/sb-snap
++ sudo -n cat /work/sb-snap/syscall /work/sb-snap/stack
++ echo -- sb-root.log
++ sudo -n tail -200 /work/sb-snap/sb-root.log
++ echo -- sb-fd1.log
++ sudo -n tail -200 /work/sb-snap/sb-fd1.log
++ echo -- backboardd
++ sudo -n tail -100 /work/sb-snap/backboardd.log
++ echo -- startspringboard
++ sudo -n tail -50 /work/sb-snap/startspringboard.log
++ echo -- last-stat
++ sudo -n cat /work/sb-snap/last-stat
++ echo -- last-status
++ sudo -n cat /work/sb-snap/last-status
++ echo ===LAUNCHDLOG===
++ sudo -n find /root/.darling -name launchd.log
++ echo ===DSERVER===
++ sudo -n find /root/.darling /private/var -name dserver.log
++ echo -- /root/.darling/private/var/log/dserver.log
++ sudo -n tail -200 /root/.darling/private/var/log/dserver.log
++ echo ===DSERVEREXE===
++ sudo -n pgrep darlingserver
++ sudo -n readlink /proc/203/exe
++ echo pid=203 exe=/work/darling-x86sim/bin/darlingserver
++ sudo -n md5sum /work/darling-x86sim/bin/darlingserver
++ echo ===STACKS===
++ sudo -n sh /work/dump-live-tasks.sh
++ echo ===FDS===
++ sudo -n pgrep -f SpringBoard$|backboardd$
++ echo ===DMESG===
++ + tail -40sudo
+ -n dmesg
++ echo LIVE_NODE_DONE
+
+LIVE_NODE ring=471040 bytes log=/Users/alex/Development/SimuWeb/experiments/2026-12-07-cm-crash/run-fixture.log
+LIVE_NODE frames=0 display=0
+LIVE_NODE fixture_frames=900 distinct=900 sec=30.0 fps=30.0 tap_ms=128.0 ring_seq=900
+LIVE_NODE_PASS

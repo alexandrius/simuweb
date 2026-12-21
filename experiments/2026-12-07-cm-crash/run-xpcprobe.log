@@ -1,0 +1,1379 @@
+[    0.015488] kwemu: features fp asimd aes pmull sha1 sha2 crc32 atomics cpuid sha3 sha512 (kwemu implements 0xff, enabled 0xff)
+[    0.017213] Memory: 4117392K/4194240K available (0K kernel code, 671K rwdata, 836K rodata, 24K init, 9529K bss, 76160K reserved, 0K cma-reserved)
+[    0.019952] devtmpfs: initialized
+[    0.020894] posixtimers hash table entries: 512 (order: 0, 4096 bytes, linear)
+[    0.020982] futex hash table entries: 256 (6144 bytes on 1 NUMA nodes, total 6 KiB, linear).
+[    0.021446] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.023086] usbcore: registered new interface driver usbfs
+[    0.023160] usbcore: registered new interface driver hub
+[    0.023202] usbcore: registered new device driver usb
+[    0.023275] videodev: Linux video capture interface: v2.00
+[    0.023337] Advanced Linux Sound Architecture Driver Initialized.
+[    0.025324] Bluetooth: Core ver 2.22
+[    0.025364] NET: Registered PF_BLUETOOTH protocol family
+[    0.025403] Bluetooth: HCI device and connection manager initialized
+[    0.025457] Bluetooth: HCI socket layer initialized
+[    0.025493] Bluetooth: L2CAP socket layer initialized
+[    0.025536] Bluetooth: SCO socket layer initialized
+[    0.025678] clocksource: Switched to clocksource wasm_clock
+[    0.027167] NET: Registered PF_INET protocol family
+[    0.027381] IP idents hash table entries: 65536 (order: 7, 524288 bytes, linear)
+[    0.029423] tcp_listen_portaddr_hash hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.029503] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.029556] TCP established hash table entries: 32768 (order: 6, 262144 bytes, linear)
+[    0.029664] TCP bind hash table entries: 32768 (order: 7, 524288 bytes, linear)
+[    0.029807] TCP: Hash tables configured (established 32768 bind 32768)
+[    0.029969] UDP hash table entries: 2048 (order: 5, 131072 bytes, linear)
+[    0.030165] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.031084] Unpacking initramfs...
+[    0.033075] workingset: timestamp_bits=62 (anon: 57) max_order=20 bucket_order=0 (anon: 0)
+[    0.033655] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+[    0.033846] fuse: init (API version 7.46)
+[    0.033927] 9p: Installing v9fs 9p2000 file system support
+[    0.034356] io scheduler mq-deadline registered
+[    0.034399] io scheduler kyber registered
+[    0.034520] kwfb: no host display
+[    0.038522] Freeing initrd memory: 1568K
+[    0.042223] kwblk: wda: 74 MiB, ro
+[    0.042626] kwblk: wdb: 4096 MiB, ro, flush
+[    0.042736] loop: module loaded
+[    0.042815] kwshm: no host shm
+[    0.042960] kwnet: no host network
+[    0.043267] tun: Universal TUN/TAP device driver, 1.6
+[    0.043972] usbcore: registered new interface driver ch341
+[    0.044071] usbserial: USB Serial support registered for ch341-uart
+[    0.044138] usbcore: registered new interface driver cp210x
+[    0.044207] usbserial: USB Serial support registered for cp210x
+[    0.044279] usbcore: registered new interface driver ftdi_sio
+[    0.044328] usbserial: USB Serial support registered for FTDI USB Serial Device
+[    0.044539] usbcore: registered new interface driver pl2303
+[    0.044641] usbserial: USB Serial support registered for pl2303
+[    0.044835] kwinput: no host input
+[    0.045427] kwcam: no host camera
+[    0.045690] kwsnd: no host audio
+[    0.046344] NET: Registered PF_PACKET protocol family
+[    0.046539] 9pnet: Installing 9P2000 support
+[    0.046647] NET: Registered PF_VSOCK protocol family
+[    0.046759] kwvsock: host vsock, guest CID 3
+[    0.047495] registered taskstats version 1
+[    0.052465] ALSA device list:
+[    0.052521]   No soundcards found.
+[    0.053155] Freeing unused kernel image (initmem) memory: 24K
+[    0.053202] This architecture does not have kernel memory protection.
+[    0.053352] Run /init as init process
+[    0.118078] erofs (device wda): mounted with root inode @ nid 128.
+Welcome to Debian GNU/Linux 13 (trixie) on unkernel (aarch64)
+[?2004h]0;user@unkernel: ~[36m~ [35m⇒[0m [    1.831305] EXT4-fs (wdb): mounted filesystem 9732915d-bea7-4f39-8ea7-a5a6f9a6680f ro with ordered data mode. Quota mode: disabled.
+[    4.888700] overlay: filesystem on /proc/self/fd/3 not supported as upperdir
+[    4.888997] overlay: filesystem on /proc/self/fd/3 not supported as upperdir
+
+[exec exit=0 signal=null elapsed=18.6s]
+ls: cannot access '/dev/vd*': No such file or directory
+brw------- 1 root root 254,  0 Dec  8 10:12 /dev/wda
+brw------- 1 root root 254, 16 Dec  8 10:12 /dev/wdb
+total 3567724
+-rw-r--r-- 1 root root 2039136256 Dec  7 07:59 dyld_sim_shared_cache_arm64
+-rwxr-xr-x 1  501 user 1724612608 Dec  3 14:16 dyld_sim_shared_cache_arm64.01
+-rwxr-xr-x 1  501 user     612544 Dec  3 14:16 dyld_sim_shared_cache_arm64.atlas
+-rwxr-xr-x 1  501 user     449419 Dec  3 14:16 dyld_sim_shared_cache_arm64.map
+drwx------ 2 root root      16384 Dec  3 14:16 lost+found
+===CACHEMOUNT===
+TARGET                                        SOURCE   FSTYPE OPTIONS
+/runtime/System/Library/Caches/com.apple.dyld /dev/wdb ext4   ro,relatime
+65040 13 2039136256 /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+65040 13 2039136256 /mnt/simcache/dyld_sim_shared_cache_arm64
+TMP-NS-PID=102
+TMP-MOUNT=0
+TMP-MOUNT-FRONTBOARD=0
+TMP-MOUNT-HID=0
+TARGET                    SOURCE FSTYPE OPTIONS
+/work/device-a64/data/tmp tmpfs  tmpfs  rw,relatime,size=131072k,mode=777
+CM-SEED=0
+CM-MOUNT-DB=0
+CM-RESTORE=0
+CM-MOUNT-CONTAINERS=skipped
+LAUNCHD_RC=0
+===CONSOLE===
+Setting up a new Darling prefix at /root/.darling
+Cannot mount overlay: Invalid argument
+Cannot mount an overlay onto /root/.darling
+
+Darling could not set up the prefix /root/.darling with the current filesystem mode.
+The kernel's overlayfs cannot be used if the prefix is on a network or similar filesystem, such as NFS.
+Trying the 'copy' mode instead (recorded in /root/.darling/.darling-fsmode).
+
+mldr: rewrite seg=__TEXT nsects=5 cmdsize=472 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffb7219740 var=0xffffc1fb1960)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff876e7740 var=0xffffec60a990)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff86512740 var=0xffffd8925910)
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa9791740 var=0xfffff0707930)
+mldr: TSD slot offset = 0x168 (tp=0xffffbc0fb740 var=0xfffff3740950)
+mldr: TSD slot offset = 0x168 (tp=0xffff87cd5740 var=0xffffcf1f5960)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff9973d740 var=0xfffffe6cf930)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffab5fd740 var=0xffffed3c3880)
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+Unimplemented syscall (293)
+mldr: TSD slot offset = 0x168 (tp=0xffffb2e3c740 var=0xffffcfdbc950)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffb83cb740 var=0xffffe51b1850)
+mldr: rewrite seg=__TEXT nsects=5 cmdsize=472 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffbb2f0740 var=0xffffe960ad40)
+MALLOCSHIM-LIBKERNEL
+MALLOCSHIM-LIBKERNEL-PID 0x0000000000000010
+MALLOCSHIM-TSDSLOT 0x0000000000000168
+MALLOCSHIM-HDR 0x0000000600000018
+MALLOCSHIM-TEXTSEG 0x0000000500000006
+MALLOCSHIM-REWROTE 0x00000001c0096b0c
+MALLOCSHIM-LIBDYLD-REWRITE 0x0000000000000001
+MALLOCSHIM-CAND 0x0000000502000000
+MALLOCSHIM-MAPPED 0x0000000000000001
+MALLOCSHIM-MAGIC 0x00000000feedfacf
+MALLOCSHIM-HDR 0x0000000700000013
+MALLOCSHIM-TEXTSEG 0x0000000400000007
+MALLOCSHIM-REWROTE 0x000000050202dbc4
+MALLOCSHIM-REWROTE 0x000000050202dbf0
+MALLOCSHIM-REWRITE-BASE 0x0000000502000000
+MALLOCSHIM-REWRITE-COUNT 0x0000000000000003
+MALLOCSHIM-GLOBAL
+MALLOCSHIM-DISPATCH-BASE 0x00000001e6724000
+MALLOCSHIM-FIREHOSE-FALLBACK 0x0000000000000005
+MALLOCSHIM-MAIN-BASE 0x00000001c1593000
+MALLOCSHIM-FBS-UNWIND-HOOK
+MALLOCSHIM-GS-PURPLE-NOABORT
+MALLOCSHIM-LIBCXX-LDAPR
+MALLOCSHIM-LDAPR-IMAGE 0x0000000000000164
+MALLOCSHIM-BKS
+MALLOCSHIM-BUILD-START
+MALLOCSHIM-BUILD-BUMP
+MALLOCSHIM-MAPPAGE 0x0000000234001000
+MALLOCSHIM-NSE 0x000000050f013010
+MALLOCSHIM-ENV
+MALLOCSHIM-KREAL 0x000000055e032adc
+MALLOCSHIM-HOST-SOCK-CHECKIN-PATCH 0x000000055e000000
+MALLOCSHIM-INT-RETRY-PATCH
+MALLOCSHIM-ERR111-ZERO 0x000000055e097900
+MALLOCSHIM-ERR111-ZERO 0x000000055e0a3cfc
+MALLOCSHIM-WQ-COMMON-CHECKIN-PATCH
+MALLOCSHIM-APPLE-ENTRY executable_path=/Volumes/SystemRoot/work/xpcprobe
+MALLOCSHIM-APPLE-ENTRY kernfd=1023
+MALLOCSHIM-APPLE-ENTRY elf_calls=aaaab3406478
+MALLOCSHIM-APPLE-ENTRY darling_tsd_slot_offset=168
+MALLOCSHIM-APPLE-ENTRY elf_calls_size=110
+MALLOCSHIM-APPLE-INPLACE
+MALLOCSHIM-AFTER
+MALLOCSHIM-LDAPR-PC 0x00000001d424f220
+MALLOCSHIM-LDAPR-EMU
+MALLOCSHIM-LDAPR-PC 0x00000001d424dab8
+MALLOCSHIM-LDAPR-EMU
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+MALLOCSHIM-LDAPR-EMU
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+MALLOCSHIM-CTOR
+MALLOCSHIM-CTOR-PID 0x0000000000000010
+MALLOCSHIM-GLOBAL
+MALLOCSHIM-DISPATCH-BASE 0x00000001e6724000
+MALLOCSHIM-FBS-UNWIND-HOOK
+MALLOCSHIM-GS-PURPLE-NOABORT
+MALLOCSHIM-LIBCXX-LDAPR
+MALLOCSHIM-LDAPR-IMAGE 0x0000000000000000
+MALLOCSHIM-BKS
+MALLOCSHIM-CONTAINER-METADATA 0x0000000000000005
+MALLOCSHIM-CSGF-ORIG 0x00000002127acf54
+MALLOCSHIM-PORTSETATTR-ORIG 0x000000055e02a5d8
+MALLOCSHIM-ABORT-PATCHED 0x00000001c821e9b4
+MALLOCSHIM-ABORTPAYLOAD-PATCHED 0x000000055e02c254
+MALLOCSHIM-EXIT-ORIG 0x00000001c81ff7f8
+MALLOCSHIM-_EXIT-ORIG 0x000000055e02cedc
+MALLOCSHIM-SIGACTION-ORIG 0x00000001c81bcf34
+MALLOCSHIM-PTHREADKILL-ORIG 0x0000000562007184
+xpcprobe pid=16 create=0x1c01133f0
+probe com.apple.commcenter.coretelephony.xpc ...
+MALLOCSHIM-WQ-NEW tid=0x0000000000000024
+  sending sync...
+MALLOCSHIM-WQ-NEW old=0x00000000000003fb
+MALLOCSHIM-WQ-NEW fd=0x00000000000003fa
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+  sync returned: <dictionary: 0x221efb4f0> { count = 1, transaction: 0, voucher = 0x0, contents =
+	"XPCErrorDescription" => <string: 0x221efb660> { string cache = 0x0, length = 18, contents = "Connection invalid" }
+}
+  handler event: <dictionary: 0x221efb4f0> { count = 1, transaction: 0, voucher = 0x0, contents =
+	"XPCErrorDescription" => <string: 0x221efb660> { string cache = 0x0, length = 18, contents = "Connection invalid" }
+}
+probe com.apple.simuweb.definitely.missing ...
+  sending sync...
+  handler event: <dictionary: 0x221efb4f0> { count = 1, transaction: 0, voucher = 0x0, contents =
+	"XPCErrorDescription" => <string: 0x221efb660> { string cache = 0x0, length = 18, contents = "Connection invalid" }
+}
+  sync returned: <dictionary: 0x221efb4f0> { count = 1, transaction: 0, voucher = 0x0, contents =
+	"XPCErrorDescription" => <string: 0x221efb660> { string cache = 0x0, length = 18, contents = "Connection invalid" }
+}
+xpcprobe done
+-- console snapshot
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffb2699740 var=0xffffdc096920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8cbb9740 var=0xfffff8f66920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa85a5740 var=0xffffdeb5e920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa24fb740 var=0xfffffbebb920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff80559740 var=0xffffd2016920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8c9fd740 var=0xffffeb67a920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff9b39b740 var=0xffffde6c7920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffbe103740 var=0xffffd5ffa920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffbde8f740 var=0xffffefb18920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffadea4740 var=0xfffff0bee920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8da49740 var=0xffffede99920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffab2d4740 var=0xffffd7185920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff9a21a740 var=0xffffd6507920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8e04b740 var=0xffffec087920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff99bc4740 var=0xffffde8ce920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff7fcb3740 var=0xfffffc8f8920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8d380740 var=0xffffda5a7920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa3a4c740 var=0xffffee9a6920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff895d8740 var=0xffffcfe9c920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa6b61740 var=0xfffff7f2f920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8e99a740 var=0xffffe90b4920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff9b0ca740 var=0xffffe6321920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa5185740 var=0xffffff2ed920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffbca8a740 var=0xffffcf29a920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffaab6d740 var=0xffffd64ee920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff88e60740 var=0xffffde8ef920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffb1836740 var=0xffffce25b920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8c61e740 var=0xffffcd79b920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8b70b740 var=0xffffda5a3920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8504f740 var=0xfffff2370920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffb6e11740 var=0xffffca8c0920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8795b740 var=0xffffe3a38920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffbd8f8740 var=0xffffd24d6920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa0a73740 var=0xffffd4134920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8b220740 var=0xfffff98d1920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff976a1740 var=0xffffc480f920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff91902740 var=0xfffffbdd1920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffb2ba1740 var=0xffffca4cc920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa4d14740 var=0xffffea8ca920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8c631740 var=0xfffff4c7b920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffbeca9740 var=0xffffc14db920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffb7c7a740 var=0xffffe7fad920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8b28e740 var=0xffffd28b6920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa2a86740 var=0xffffdef31920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffb8708740 var=0xffffd7a06920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff87621740 var=0xffffc35d8920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa26d4740 var=0xfffff3150920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa22ca740 var=0xffffeef05920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8ee85740 var=0xffffe5f79920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff9ff15740 var=0xfffff4fee920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff96425740 var=0xffffc4391920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffbf0f1740 var=0xfffff764f920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8ea56740 var=0xfffff5093920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff81c87740 var=0xffffc2b68920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa4bd1740 var=0xfffff68c0920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffbb731740 var=0xfffffe2d8920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffb020e740 var=0xffffde7bc920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffb4e2c740 var=0xffffce3da920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff93d57740 var=0xffffd36cc920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff87d83740 var=0xfffff725a920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffbcec5740 var=0xfffff9745920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff84c9c740 var=0xffffe57b2920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffb1112740 var=0xffffc5227920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffaddb8740 var=0xffffd5285920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffab9c3740 var=0xffffe7065920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffb7ba8740 var=0xfffffc701920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff93c77740 var=0xffffe1792920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8cee7740 var=0xffffdbbd1920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa1f21740 var=0xffffe677c920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff98138740 var=0xffffd54df920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff9a01c740 var=0xfffff302b920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffb4a86740 var=0xffffc9524920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffbddc7740 var=0xffffd12af920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffaa6f3740 var=0xffffffcd3920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff9c7ae740 var=0xffffd2d79920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8868a740 var=0xffffc0a2d920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa57e4740 var=0xffffd988f920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8410c740 var=0xffffc5f1d920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffae6ec740 var=0xffffd7dd0920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffba0b1740 var=0xffffc01ed920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffba5bf740 var=0xffffc66f8920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa9397740 var=0xffffc64a0920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8aeba740 var=0xffffd04f1920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffaa3d1740 var=0xfffff15b6920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff98b4b740 var=0xffffc0478920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8bace740 var=0xffffdfcaa920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff9bbfc740 var=0xffffd939d920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffb611c740 var=0xffffd24c1920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa9e52740 var=0xfffffcea4920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa6625740 var=0xfffff7bff920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff87ef8740 var=0xfffff631d920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff94f55740 var=0xffffd07d8920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffaa960740 var=0xffffc55e7920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff94b8c740 var=0xffffe3dbd920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa41b2740 var=0xfffff21a0920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffb4ed4740 var=0xfffff1d12920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff817cd740 var=0xffffc6574920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffad65a740 var=0xffffce306920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa853d740 var=0xffffc82e8920)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffbb0c9740 var=0xffffc961b920)
+Unimplemented syscall (293)
+===PROCS===
+  202 S<s  15.8 darlingserver   darlingserver /root/.darling 0 0 4 1
+  209 Ss    1.3 mldr            /bin/launchctl bootstrap -S System
+  212 Ssl   2.3 mldr            /usr/sbin/syslogd
+  219 Ssl   1.3 mldr            /usr/sbin/notifyd
+===RING===
+ls: cannot access '/work/simfb.ring': No such file or directory
+/dev/shm/:
+total 0
+===DEVLOG===
+-- /work/device-a64/data/var/log/com.apple.syslogd.log
+MALLOCSHIM-LIBCXX-LDAPR
+MALLOCSHIM-LDAPR-IMAGE 0x0000000000000000
+MALLOCSHIM-BKS
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-LDAPR-EMU
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-LDAPR-EMU
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-PORTSETATTR-ORIG 0x000000053e02a5d8
+MALLOCSHIM-ABORT-PATCHED 0x00000001c821e9b4
+MALLOCSHIM-ABORTPAYLOAD-PATCHED 0x000000053e02c254
+MALLOCSHIM-SIGACTION-ORIG 0x00000001c81bcf34
+MALLOCSHIM-PTHREADKILL-ORIG 0x0000000542007184
+MALLOCSHIM-ICON-GIVEUP
+MALLOCSHIM-WQ-NEW tid=0x0000000000000075
+MALLOCSHIM-WQ-NEW old=0x00000000000003fd
+MALLOCSHIM-WQ-NEW fd=0x00000000000003fc
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW tid=0x0000000000000076
+MALLOCSHIM-WQ-NEW old=0x00000000000003fb
+MALLOCSHIM-WQ-NEW fd=0x00000000000003fa
+MALLOCSHIM-WQ-NEW rc=MALLOCSHIM-WQ-NEW tid=0x0000000000000078
+0x0000000000000000
+MALLOCSHIM-WQ-NEW old=0x00000000000003f8
+MALLOCSHIM-WQ-NEW fd=0x00000000000003f7
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+===SPRINGBOARDTAIL===
+tail: cannot open '/Volumes/SystemRoot/work/logs/com.apple.SpringBoard.log' for reading: No such file or directory
+tail: cannot open '/dev/shm/com.apple.SpringBoard.log' for reading: No such file or directory
+===SBWATCH===
+3981
+6 size=0 pid= ring=0
+12 size=0 pid= ring=0
+18 size=0 pid= ring=0
+24 size=210 pid=3981 ring=0
+30 size=210 pid=3981 ring=0
+36 size=5763 pid=3981 ring=0
+42 size=5763 pid=3981 ring=0
+total 424
+-rw-r--r-- 1 user user  5839 Dec  8 10:10 backboardd-fd2.log
+-rw-r--r-- 1 user user  5839 Dec  8 10:10 backboardd.log
+-rw-r--r-- 1 user user  1853 Dec  8 09:59 cm-now.unwind
+-rw-r--r-- 1 user user  2004 Dec  8 09:59 cm-now2.unwind
+-r--r--r-- 1 user user   130 Dec  8 09:58 cmdline
+-rw-r--r-- 1 user user  2732 Dec  8 09:52 cms-live.unwind
+-rw-r--r-- 1 user user  2703 Dec  8 09:52 cms-now.unwind
+-rw-r--r-- 1 user user  4251 Dec  8 10:10 configd_sim-fd2.log
+-rw-r--r-- 1 user user  4251 Dec  8 10:10 configd_sim.log
+-rw-r--r-- 1 user user 30814 Dec  8 10:10 console-102.log
+-rw-r--r-- 1 user user 30814 Dec  8 10:10 console.log
+-rw-r--r-- 1 user user  1967 Dec  8 10:10 containermanagerd_system-fd2.log
+-rw-r--r-- 1 user user  3137 Dec  8 10:10 containermanagerd_system.environ
+-rw-r--r-- 1 user user  2036 Dec  8 10:10 containermanagerd_system.fds
+-rw-r--r-- 1 user user  2820 Dec  8 10:10 containermanagerd_system.log
+-rw-r--r-- 1 user user  4816 Dec  8 10:10 fds
+-rw-r--r-- 1 user user  4955 Dec  8 10:10 iconservicesagent-fd2.log
+-rw-r--r-- 1 user user  2615 Dec  8 10:00 installd-live.unwind
+-rw-r--r-- 1 user user  2030 Dec  8 10:00 installd-now.unwind
+-rw-r--r-- 1 user user  1640 Dec  8 10:00 installd-now2.unwind
+-rw-r--r-- 1 user user  2612 Dec  8 10:00 installd-now3.unwind
+-rw-r--r-- 1 user user  1172 Dec  8 10:10 installd-progress
+-rw-r--r-- 1 user user  1964 Dec  8 10:07 installd-scan.unwind
+-r--r--r-- 1 user user   210 Dec  8 09:58 last-cmdline
+-r--r--r-- 1 user user   319 Dec  8 09:58 last-stat
+-r--r--r-- 1 user user  1070 Dec  8 09:58 last-status
+-rw-r--r-- 1 user user  5379 Dec  8 09:52 launchd-current.log
+-rw-r--r-- 1 user user 63897 Dec  8 10:10 launchd-live.log
+-rw-r--r-- 1 user user     5 Dec  8 10:10 livepid
+-rw-r--r-- 1 user user  3702 Dec  8 10:10 lsd-bootstrap-history
+-rw-r--r-- 1 user user  2855 Dec  8 10:10 lsd-bootstrap.log
+-r--r--r-- 1 user user 12935 Dec  8 09:53 lsd-early.maps
+-rw-r--r-- 1 user user  1166 Dec  8 09:53 lsd-early.unwind
+-rw-r--r-- 1 user user 88896 Dec  8 10:10 lsd-fd2.log
+-rw-r--r-- 1 user user 11181 Dec  8 10:08 lsd-scan.unwind
+-rw-r--r-- 1 user user  8194 Dec  8 09:59 lsd-seed.unwind
+-rw-r--r-- 1 user user  8197 Dec  8 09:59 lsd-seed2.unwind
+-rw-r--r-- 1 user user  2855 Dec  8 10:10 lsd.log
+-rw-r--r-- 1 user user  4349 Dec  8 10:10 metalhostd-fd2.log
+-rw-r--r-- 1 user user  2216 Dec  8 10:10 metalhostd-history
+-rw-r--r-- 1 user user  3355 Dec  8 10:10 metalhostd.environ
+-rw-r--r-- 1 user user  1998 Dec  8 10:10 metalhostd.fds
+-rw-r--r-- 1 user user  4349 Dec  8 10:10 metalhostd.log
+-r-------- 1 user user    77 Dec  8 09:58 metalhostd.syscall
+-rw-r--r-- 1 user user     5 Dec  8 10:10 pid
+-rw-r--r-- 1 user user  3252 Dec  8 10:10 procs
+-rw-r--r-- 1 user user   179 Dec  8 10:08 progress
+-rw-r--r-- 1 user user  3332 Dec  8 10:08 rbd-now.unwind
+-rw-r--r-- 1 user user   964 Dec  8 10:10 ring-check
+-rw-r--r-- 1 user user     0 Dec  8 10:10 runningboardd-fd2.log
+-rw-r--r-- 1 user user  5763 Dec  8 10:10 sb-3981.log
+-rw-r--r-- 1 user user  5763 Dec  8 10:10 sb-fd1.log
+-rw-r--r-- 1 user user 16630 Dec  8 10:10 sb-fd2.log
+-rw-r--r-- 1 user user   156 Dec  8 10:10 sb-insert
+-r--r--r-- 1 user user  7790 Dec  8 09:57 sb-maps
+-rw-r--r-- 1 user user  7177 Dec  8 10:07 sb-now.unwind
+-rw-r--r-- 1 user user  3208 Dec  8 10:02 sb-recv.unwind
+-rw-r--r-- 1 user user  5763 Dec  8 10:10 sb-root.log
+-rw-r--r-- 1 user user  1353 Dec  8 10:10 seed-flag
+-rw-r--r-- 1 user user   157 Dec  8 10:10 shm-ls
+-r--r--r-- 1 user user   314 Dec  8 09:58 stat
+-r--r--r-- 1 user user  1067 Dec  8 09:58 status
+-r-------- 1 user user    85 Dec  8 09:58 syscall
+-rw-r--r-- 1 user user  1415 Dec  8 10:10 syscall-history
+437 0xffffffffffffff9c 0xfffff4120 0xfffff2020 0x18 0x0 0x0 0xfffff2010 0x100007fab8
+cat: /work/sb-snap/stack: No such file or directory
+-- sb-root.log
+mldr: rewrite seg=__TEXT nsects=5 cmdsize=472 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa871d740 var=0xffffc5fd1cd0)
+MALLOCSHIM-LIBKERNEL
+MALLOCSHIM-LIBKERNEL-PID 0x000000000000018f
+MALLOCSHIM-TSDSLOT 0x0000000000000168
+MALLOCSHIM-HDR 0x0000000600000018
+MALLOCSHIM-TEXTSEG 0x0000000500000006
+MALLOCSHIM-REWROTE 0x00000001c0096b0c
+MALLOCSHIM-LIBDYLD-REWRITE 0x0000000000000001
+MALLOCSHIM-CAND 0x0000000502000000
+MALLOCSHIM-MAPPED 0x0000000000000001
+MALLOCSHIM-MAGIC 0x00000000feedfacf
+MALLOCSHIM-HDR 0x0000000700000013
+MALLOCSHIM-TEXTSEG 0x0000000400000007
+MALLOCSHIM-REWROTE 0x000000050202dbc4
+MALLOCSHIM-REWROTE 0x000000050202dbf0
+MALLOCSHIM-REWRITE-BASE 0x0000000502000000
+MALLOCSHIM-REWRITE-COUNT 0x0000000000000003
+MALLOCSHIM-GLOBAL
+MALLOCSHIM-DISPATCH-BASE 0x00000001e6724000
+MALLOCSHIM-FIREHOSE-FALLBACK 0x0000000000000005
+MALLOCSHIM-MAIN-BASE 0x00000001c1593000
+MALLOCSHIM-FBS-UNWIND-HOOK
+MALLOCSHIM-GS-PURPLE-NOABORT
+MALLOCSHIM-LIBCXX-LDAPR
+MALLOCSHIM-LDAPR-IMAGE 0x0000000000000164
+MALLOCSHIM-BKS
+MALLOCSHIM-BUILD-START
+MALLOCSHIM-BUILD-BUMP
+MALLOCSHIM-MAPPAGE 0x0000000234001000
+MALLOCSHIM-NSE 0x0000000509013010
+MALLOCSHIM-ENV
+MALLOCSHIM-KREAL 0x00000006b2032adc
+MALLOCSHIM-HOST-SOCK-CHECKIN-PATCH 0x00000006b2000000
+MALLOCSHIM-INT-RETRY-PATCH
+MALLOCSHIM-ERR111-ZERO 0x00000006b2097900
+MALLOCSHIM-ERR111-ZERO 0x00000006b20a3cfc
+MALLOCSHIM-WQ-COMMON-CHECKIN-PATCH
+MALLOCSHIM-APPLE-ENTRY executable_path=/Volumes/SystemRoot/runtime/System/Library/CoreServices/SpringBoard.app/SpringBoard
+MALLOCSHIM-APPLE-ENTRY kernfd=4095
+MALLOCSHIM-APPLE-ENTRY elf_calls=aaaaea166478
+MALLOCSHIM-APPLE-ENTRY darling_tsd_slot_offset=168
+MALLOCSHIM-APPLE-ENTRY elf_calls_size=110
+MALLOCSHIM-APPLE-INPLACE
+MALLOCSHIM-AFTER
+MALLOCSHIM-SAMPLE-ARMED
+MALLOCSHIM-LDAPR-PC 0x000000050201911c
+MALLOCSHIM-LDAPR-EMU
+objc[399]: Class WFResourceManager is implemented in both /Volumes/SystemRoot/runtime/System/Library/PrivateFrameworks/WorkflowKit.framework/WorkflowKit (0x231bee428) and /Volumes/SystemRoot/runtime/System/Library/PrivateFrameworks/WeatherFoundation.framework/WeatherFoundation (0xad208e128). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+MALLOCSHIM-LDAPR-PC 0x000000050201911c
+MALLOCSHIM-LDAPR-EMU
+objc[399]: Class UIDelayedAction is implemented in both /Volumes/SystemRoot/runtime/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore (0x22e316b78) and /Volumes/SystemRoot/runtime/System/Library/PrivateFrameworks/KeyboardArbiter.framework/KeyboardArbiter (0x609038270). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+MALLOCSHIM-LDAPR-PC 0x000000050201911c
+MALLOCSHIM-LDAPR-EMU
+objc[399]: Class UIHeldAction is implemented in both /Volumes/SystemRoot/runtime/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore (0x22e316bc8) and /Volumes/SystemRoot/runtime/System/Library/PrivateFrameworks/KeyboardArbiter.framework/KeyboardArbiter (0x6090382c0). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+MALLOCSHIM-LDAPR-PC 0x000000050201911c
+objc[399]: Class SASLogging is implemented in both /Volumes/SystemRoot/runtime/System/Library/PrivateFrameworks/SetupAssistantSupport.framework/SetupAssistantSupport (0x2656428a8) and /Volumes/SystemRoot/runtime/System/Library/PrivateFrameworks/SetupAssistantSupportUI.framework/SetupAssistantSupportUI (0x57f0980f0). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+MALLOCSHIM-LDAPR-PC 0x00000001c012e6e0
+MALLOCSHIM-CTOR
+MALLOCSHIM-CTOR-PID 0x000000000000018f
+MALLOCSHIM-GLOBAL
+MALLOCSHIM-DISPATCH-BASE 0x00000001e6724000
+MALLOCSHIM-MAIN-BASE 0x0000000100000000
+MALLOCSHIM-MAIN-BASE 0x000000051e000000
+MALLOCSHIM-SAMPLE pc=0x00000006ae0057ac
+MALLOCSHIM-SAMPLE lr=0x00000005090037b8
+MALLOCSHIM-SAMPLE sp=0x0000000ffffefe70
+MALLOCSHIM-SAMPLE fp=0x0000000ffffeff00
+MALLOCSHIM-MAIN-BASE 0x00000001c0058000
+MALLOCSHIM-MAIN-BASE 0x0000000527000000
+MALLOCSHIM-MAIN-BASE 0x000000052d000000
+MALLOCSHIM-MAIN-BASE 0x0000000564000000
+MALLOCSHIM-MAIN-BASE 0x00000001f85bd000
+MALLOCSHIM-MAIN-BASE 0x00000001d668e000
+MALLOCSHIM-MAIN-BASE 0x000000021b847000
+MALLOCSHIM-MAIN-BASE 0x0000000600000000
+MALLOCSHIM-MAIN-BASE 0x000000024575b000
+MALLOCSHIM-MAIN-BASE 0x00000001f062a000
+MALLOCSHIM-MAIN-BASE 0x00000001e2ae2000
+MALLOCSHIM-MAIN-BASE 0x00000001d66bc000
+MALLOCSHIM-MAIN-BASE 0x000000021b665000
+MALLOCSHIM-MAIN-BASE 0x00000001c0093000
+MALLOCSHIM-MAIN-BASE 0x00000001e42cc000
+MALLOCSHIM-MAIN-BASE 0x00000001c3af7000
+MALLOCSHIM-MAIN-BASE 0x0000000204b9a000
+MALLOCSHIM-MAIN-BASE 0x00000002546ca000
+MALLOCSHIM-MAIN-BASE 0x000000020ab1d000
+MALLOCSHIM-MAIN-BASE 0x0000000b56000000
+MALLOCSHIM-FBS-UNWIND-HOOK
+MALLOCSHIM-GS-PURPLE-NOABORT
+MALLOCSHIM-LIBCXX-LDAPR
+MALLOCSHIM-LDAPR-IMAGE 0x0000000000000019
+MALLOCSHIM-BKS
+MALLOCSHIM-ICON-HOOK
+MALLOCSHIM-CONTAINER-METADATA 0x0000000000000005
+MALLOCSHIM-CSGF-ORIG 0x00000002127acf54
+MALLOCSHIM-PORTSETATTR-ORIG 0x00000006b202a5d8
+MALLOCSHIM-ABORT-PATCHED 0x00000001c821e9b4
+MALLOCSHIM-ABORTPAYLOAD-PATCHED 0x00000006b202c254
+MALLOCSHIM-EXIT-ORIG 0x00000001c81ff7f8
+MALLOCSHIM-_EXIT-ORIG 0x00000006b202cedc
+MALLOCSHIM-SIGACTION-ORIG 0x00000001c81bcf34
+MALLOCSHIM-PTHREADKILL-ORIG 0x00000006b6007184
+MALLOCSHIM-LDAPR-PC 0x00000001d424f220
+MALLOCSHIM-LDAPR-PC 0x00000001d424dab8
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+simshim: hooked IFConcreteImage ICRIconLayer
+MALLOCSHIM-SAMPLE pc=0x00000006b20454d0
+MALLOCSHIM-SAMPLE lr=0x00000006b204725c
+MALLOCSHIM-SAMPLE sp=0x0000000ffffe8400
+MALLOCSHIM-SAMPLE fp=0x0000000ffffea470
+-- sb-fd1.log
+mldr: rewrite seg=__TEXT nsects=5 cmdsize=472 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa871d740 var=0xffffc5fd1cd0)
+MALLOCSHIM-LIBKERNEL
+MALLOCSHIM-LIBKERNEL-PID 0x000000000000018f
+MALLOCSHIM-TSDSLOT 0x0000000000000168
+MALLOCSHIM-HDR 0x0000000600000018
+MALLOCSHIM-TEXTSEG 0x0000000500000006
+MALLOCSHIM-REWROTE 0x00000001c0096b0c
+MALLOCSHIM-LIBDYLD-REWRITE 0x0000000000000001
+MALLOCSHIM-CAND 0x0000000502000000
+MALLOCSHIM-MAPPED 0x0000000000000001
+MALLOCSHIM-MAGIC 0x00000000feedfacf
+MALLOCSHIM-HDR 0x0000000700000013
+MALLOCSHIM-TEXTSEG 0x0000000400000007
+MALLOCSHIM-REWROTE 0x000000050202dbc4
+MALLOCSHIM-REWROTE 0x000000050202dbf0
+MALLOCSHIM-REWRITE-BASE 0x0000000502000000
+MALLOCSHIM-REWRITE-COUNT 0x0000000000000003
+MALLOCSHIM-GLOBAL
+MALLOCSHIM-DISPATCH-BASE 0x00000001e6724000
+MALLOCSHIM-FIREHOSE-FALLBACK 0x0000000000000005
+MALLOCSHIM-MAIN-BASE 0x00000001c1593000
+MALLOCSHIM-FBS-UNWIND-HOOK
+MALLOCSHIM-GS-PURPLE-NOABORT
+MALLOCSHIM-LIBCXX-LDAPR
+MALLOCSHIM-LDAPR-IMAGE 0x0000000000000164
+MALLOCSHIM-BKS
+MALLOCSHIM-BUILD-START
+MALLOCSHIM-BUILD-BUMP
+MALLOCSHIM-MAPPAGE 0x0000000234001000
+MALLOCSHIM-NSE 0x0000000509013010
+MALLOCSHIM-ENV
+MALLOCSHIM-KREAL 0x00000006b2032adc
+MALLOCSHIM-HOST-SOCK-CHECKIN-PATCH 0x00000006b2000000
+MALLOCSHIM-INT-RETRY-PATCH
+MALLOCSHIM-ERR111-ZERO 0x00000006b2097900
+MALLOCSHIM-ERR111-ZERO 0x00000006b20a3cfc
+MALLOCSHIM-WQ-COMMON-CHECKIN-PATCH
+MALLOCSHIM-APPLE-ENTRY executable_path=/Volumes/SystemRoot/runtime/System/Library/CoreServices/SpringBoard.app/SpringBoard
+MALLOCSHIM-APPLE-ENTRY kernfd=4095
+MALLOCSHIM-APPLE-ENTRY elf_calls=aaaaea166478
+MALLOCSHIM-APPLE-ENTRY darling_tsd_slot_offset=168
+MALLOCSHIM-APPLE-ENTRY elf_calls_size=110
+MALLOCSHIM-APPLE-INPLACE
+MALLOCSHIM-AFTER
+MALLOCSHIM-SAMPLE-ARMED
+MALLOCSHIM-LDAPR-PC 0x000000050201911c
+MALLOCSHIM-LDAPR-EMU
+objc[399]: Class WFResourceManager is implemented in both /Volumes/SystemRoot/runtime/System/Library/PrivateFrameworks/WorkflowKit.framework/WorkflowKit (0x231bee428) and /Volumes/SystemRoot/runtime/System/Library/PrivateFrameworks/WeatherFoundation.framework/WeatherFoundation (0xad208e128). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+MALLOCSHIM-LDAPR-PC 0x000000050201911c
+MALLOCSHIM-LDAPR-EMU
+objc[399]: Class UIDelayedAction is implemented in both /Volumes/SystemRoot/runtime/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore (0x22e316b78) and /Volumes/SystemRoot/runtime/System/Library/PrivateFrameworks/KeyboardArbiter.framework/KeyboardArbiter (0x609038270). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+MALLOCSHIM-LDAPR-PC 0x000000050201911c
+MALLOCSHIM-LDAPR-EMU
+objc[399]: Class UIHeldAction is implemented in both /Volumes/SystemRoot/runtime/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore (0x22e316bc8) and /Volumes/SystemRoot/runtime/System/Library/PrivateFrameworks/KeyboardArbiter.framework/KeyboardArbiter (0x6090382c0). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+MALLOCSHIM-LDAPR-PC 0x000000050201911c
+objc[399]: Class SASLogging is implemented in both /Volumes/SystemRoot/runtime/System/Library/PrivateFrameworks/SetupAssistantSupport.framework/SetupAssistantSupport (0x2656428a8) and /Volumes/SystemRoot/runtime/System/Library/PrivateFrameworks/SetupAssistantSupportUI.framework/SetupAssistantSupportUI (0x57f0980f0). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+MALLOCSHIM-LDAPR-PC 0x00000001c012e6e0
+MALLOCSHIM-CTOR
+MALLOCSHIM-CTOR-PID 0x000000000000018f
+MALLOCSHIM-GLOBAL
+MALLOCSHIM-DISPATCH-BASE 0x00000001e6724000
+MALLOCSHIM-MAIN-BASE 0x0000000100000000
+MALLOCSHIM-MAIN-BASE 0x000000051e000000
+MALLOCSHIM-SAMPLE pc=0x00000006ae0057ac
+MALLOCSHIM-SAMPLE lr=0x00000005090037b8
+MALLOCSHIM-SAMPLE sp=0x0000000ffffefe70
+MALLOCSHIM-SAMPLE fp=0x0000000ffffeff00
+MALLOCSHIM-MAIN-BASE 0x00000001c0058000
+MALLOCSHIM-MAIN-BASE 0x0000000527000000
+MALLOCSHIM-MAIN-BASE 0x000000052d000000
+MALLOCSHIM-MAIN-BASE 0x0000000564000000
+MALLOCSHIM-MAIN-BASE 0x00000001f85bd000
+MALLOCSHIM-MAIN-BASE 0x00000001d668e000
+MALLOCSHIM-MAIN-BASE 0x000000021b847000
+MALLOCSHIM-MAIN-BASE 0x0000000600000000
+MALLOCSHIM-MAIN-BASE 0x000000024575b000
+MALLOCSHIM-MAIN-BASE 0x00000001f062a000
+MALLOCSHIM-MAIN-BASE 0x00000001e2ae2000
+MALLOCSHIM-MAIN-BASE 0x00000001d66bc000
+MALLOCSHIM-MAIN-BASE 0x000000021b665000
+MALLOCSHIM-MAIN-BASE 0x00000001c0093000
+MALLOCSHIM-MAIN-BASE 0x00000001e42cc000
+MALLOCSHIM-MAIN-BASE 0x00000001c3af7000
+MALLOCSHIM-MAIN-BASE 0x0000000204b9a000
+MALLOCSHIM-MAIN-BASE 0x00000002546ca000
+MALLOCSHIM-MAIN-BASE 0x000000020ab1d000
+MALLOCSHIM-MAIN-BASE 0x0000000b56000000
+MALLOCSHIM-FBS-UNWIND-HOOK
+MALLOCSHIM-GS-PURPLE-NOABORT
+MALLOCSHIM-LIBCXX-LDAPR
+MALLOCSHIM-LDAPR-IMAGE 0x0000000000000019
+MALLOCSHIM-BKS
+MALLOCSHIM-ICON-HOOK
+MALLOCSHIM-CONTAINER-METADATA 0x0000000000000005
+MALLOCSHIM-CSGF-ORIG 0x00000002127acf54
+MALLOCSHIM-PORTSETATTR-ORIG 0x00000006b202a5d8
+MALLOCSHIM-ABORT-PATCHED 0x00000001c821e9b4
+MALLOCSHIM-ABORTPAYLOAD-PATCHED 0x00000006b202c254
+MALLOCSHIM-EXIT-ORIG 0x00000001c81ff7f8
+MALLOCSHIM-_EXIT-ORIG 0x00000006b202cedc
+MALLOCSHIM-SIGACTION-ORIG 0x00000001c81bcf34
+MALLOCSHIM-PTHREADKILL-ORIG 0x00000006b6007184
+MALLOCSHIM-LDAPR-PC 0x00000001d424f220
+MALLOCSHIM-LDAPR-PC 0x00000001d424dab8
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+simshim: hooked IFConcreteImage ICRIconLayer
+MALLOCSHIM-SAMPLE pc=0x00000006b20454d0
+MALLOCSHIM-SAMPLE lr=0x00000006b204725c
+MALLOCSHIM-SAMPLE sp=0x0000000ffffe8400
+MALLOCSHIM-SAMPLE fp=0x0000000ffffea470
+-- backboardd
+MALLOCSHIM-LDAPR-EMU
+MALLOCSHIM-CTOR
+MALLOCSHIM-CTOR-PID 0x000000000000002e
+MALLOCSHIM-GLOBAL
+MALLOCSHIM-DISPATCH-BASE 0x00000001e6724000
+MALLOCSHIM-FBS-UNWIND-HOOK
+MALLOCSHIM-GS-PURPLE-NOABORT
+MALLOCSHIM-LIBCXX-LDAPR
+MALLOCSHIM-LDAPR-IMAGE 0x0000000000000000
+MALLOCSHIM-BKS
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-LDAPR-EMU
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-LDAPR-EMU
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-CONTAINER-METADATA 0x0000000000000005
+MALLOCSHIM-CSGF-ORIG 0x00000002127acf54
+MALLOCSHIM-PORTSETATTR-ORIG 0x000000057902a5d8
+MALLOCSHIM-ABORT-PATCHED 0x00000001c821e9b4
+MALLOCSHIM-ABORTPAYLOAD-PATCHED 0x000000057902c254
+MALLOCSHIM-EXIT-ORIG 0x00000001c81ff7f8
+MALLOCSHIM-_EXIT-ORIG 0x000000057902cedc
+MALLOCSHIM-SIGACTION-ORIG 0x00000001c81bcf34
+MALLOCSHIM-PTHREADKILL-ORIG 0x000000057d007184
+MALLOCSHIM-ICON-GIVEUP
+MALLOCSHIM-WQ-NEW tid=0x0000000000000093
+MALLOCSHIM-WQ-NEW old=0x0000000000000ffc
+MALLOCSHIM-WQ-NEW fd=0x0000000000000ffb
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW tid=0x0000000000000094
+MALLOCSHIM-WQ-NEW old=0x0000000000000ffa
+MALLOCSHIM-WQ-NEW fd=0x0000000000000ff9
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW tid=0x00000000000000b2
+MALLOCSHIM-WQ-NEW old=0x0000000000000ff8
+MALLOCSHIM-WQ-NEW fd=0x0000000000000ff7
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+simhid: v_open touchscreen
+simhid: v_setEventCallback touchscreen cb=0x1d02eb990
+simhid: v_schedule touchscreen queue=0x3000342b20
+simhid: added touchscreen service (id 0x7863000000000001)
+simhid: v_open buttons
+simhid: v_setEventCallback buttons cb=0x1d02eb990
+simhid: v_schedule buttons queue=0x30003606e0
+simhid: added buttons service (id 0x7863000000000002)
+simhid: v_open proximity
+simhid: v_setEventCallback proximity cb=0x1d02eb990
+simhid: v_schedule proximity queue=0x30003681e0
+simhid: added proximity service (id 0x786300000000000d)
+simhid: GSEventHardwareKeyboardAttached at start: 0
+simhid: SimHIDSystem ready
+2026-12-08 09:53:56.751 backboardd[46:0] Initialized Simulator HID System Manager: <SimHIDSystem: 0x300032ffb0>
+simhid: listening on /Volumes/SystemRoot/work/device-a64/data/hid/simhid.sock
+simfb: host framework loaded
+simfb: SFBConnectionCreate
+simfb: display 1 1206x2622 (/Volumes/SystemRoot/work/simfb.ring)
+simfb: SFBConnectionCopyDisplays
+simfb: SFBConnectionCopyDisplays
+simfb: swapchain 1206x2622 mode 2 display 1
+MALLOCSHIM-WQ-NEW tid=0x00000000000000db
+MALLOCSHIM-WQ-NEW old=0x0000000000000ff0
+MALLOCSHIM-WQ-NEW fd=0x0000000000000fef
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW tid=0x00000000000000fa
+MALLOCSHIM-WQ-NEW old=0x0000000000000ff9
+MALLOCSHIM-WQ-NEW fd=0x0000000000000ff7
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW tid=0x00000000000000fc
+MALLOCSHIM-WQ-NEW old=0x0000000000000ff6
+MALLOCSHIM-WQ-NEW fd=0x0000000000000fef
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW tid=0x00000000000000ff
+MALLOCSHIM-WQ-NEW old=0x0000000000000fed
+MALLOCSHIM-WQ-NEW fd=0x0000000000000fec
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW tid=0x0000000000000100
+MALLOCSHIM-WQ-NEW old=0x0000000000000feb
+MALLOCSHIM-WQ-NEW fd=0x0000000000000fea
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW tid=0x0000000000000101
+MALLOCSHIM-WQ-NEW old=0x0000000000000fe9
+MALLOCSHIM-WQ-NEW fd=0x0000000000000fe8
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-ICON-HOOK
+MALLOCSHIM-WQ-NEW tid=0x000000000000012b
+MALLOCSHIM-WQ-NEW old=0x0000000000000ff7
+MALLOCSHIM-WQ-NEW fd=0x0000000000000fef
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW tid=0x0000000000000160
+MALLOCSHIM-WQ-NEW old=0x0000000000000fef
+MALLOCSHIM-WQ-NEW fd=0x0000000000000fee
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW tid=0x0000000000000171
+MALLOCSHIM-WQ-NEW old=0x0000000000000fec
+MALLOCSHIM-WQ-NEW fd=0x0000000000000fea
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+-- startspringboard
+tail: cannot open '/work/sb-snap/startspringboard.log' for reading: No such file or directory
+-- last-stat
+3981 (mldr) R 540 3981 3981 0 -1 4194560 4320 0 56 0 462 1 0 0 20 0 1 0 38195 3980091392 4721 18446744073709551615 187651048210432 187651048388032 281474003443456 0 0 0 0 0 2147155711 0 0 0 17 0 0 0 0 0 0 187651048471696 187651048473472 187652096663552 281474003444322 281474003444532 281474003444532 281474003447739 0
+-- last-status
+Name:	mldr
+Umask:	0022
+State:	R (running)
+Tgid:	3981
+Ngid:	0
+Pid:	3981
+PPid:	540
+TracerPid:	0
+Uid:	0	0	0	0
+Gid:	0	0	0	0
+FDSize:	4096
+Groups:	0 
+NStgid:	3981	399
+NSpid:	3981	399
+NSpgid:	3981	399
+NSsid:	3981	399
+Kthread:	0
+VmPeak:	 3888252 kB
+VmSize:	 3886808 kB
+VmLck:	       0 kB
+VmPin:	       0 kB
+VmHWM:	   18892 kB
+VmRSS:	   18884 kB
+RssAnon:	     640 kB
+RssFile:	   16808 kB
+RssShmem:	    1436 kB
+VmData:	  271572 kB
+VmStk:	     228 kB
+VmExe:	     176 kB
+VmLib:	 2189980 kB
+VmPTE:	    1044 kB
+VmSwap:	       0 kB
+CoreDumping:	0
+THP_enabled:	0
+untag_mask:	0xffffffffffffffff
+Threads:	1
+SigQ:	2/16129
+SigPnd:	0000000000000000
+ShdPnd:	0000000000000000
+SigBlk:	0000000000000000
+SigIgn:	0000000000000000
+SigCgt:	000000067ffafeff
+CapInh:	0000000000000000
+CapPrm:	000001ffffffffff
+CapEff:	000001ffffffffff
+CapBnd:	000001ffffffffff
+CapAmb:	0000000000000000
+NoNewPrivs:	0
+Seccomp:	0
+Seccomp_filters:	0
+Speculation_Store_Bypass:	unknown
+SpeculationIndirectBranch:	unsupported
+Cpus_allowed:	1
+Cpus_allowed_list:	0
+voluntary_ctxt_switches:	4965
+nonvoluntary_ctxt_switches:	1932
+===LAUNCHDLOG===
+===DSERVER===
+-- /root/.darling/private/var/log/dserver.log
+===DSERVEREXE===
+pid=202 exe=/work/darling-x86sim/bin/darlingserver
+f831338bb087783c3b096a87f0e2e925  /work/darling-x86sim/bin/darlingserver
+===STACKS===
+-- unix sockets
+Netid State Recv-Q Send-Q                       Local Address:Port Peer Address:PortProcess                                                                                           
+u_str ESTAB 0      0                                        * 1107            * 1106 users:(("mldr",pid=206,fd=6))                                                                    
+u_seq ESTAB 0      0                                        * 1289            * 1290 users:(("darlingserver",pid=202,fd=28))                                                          
+u_seq ESTAB 0      0                                        * 1378            * 1379 users:(("darlingserver",pid=202,fd=37))                                                          
+u_seq ESTAB 0      0                                        * 1425            * 1424 users:(("mldr",pid=212,fd=20))                                                                   
+u_seq ESTAB 0      0                                        * 1242            * 1241 users:(("mldr",pid=206,fd=32))                                                                   
+u_str ESTAB 0      0                                        * 1174            * 1176 users:(("mldr",pid=209,fd=8))                                                                    
+u_seq ESTAB 0      0                                        * 1479            * 1480 users:(("darlingserver",pid=202,fd=22))                                                          
+u_dgr ESTAB 0      0                                        * 1287            * 1170 users:(("mldr",pid=211,fd=6))                                                                    
+u_seq ESTAB 0      0                                        * 1374            * 1375 users:(("darlingserver",pid=202,fd=35))                                                          
+u_seq ESTAB 0      0                                        * 1376            * 1377 users:(("darlingserver",pid=202,fd=36))                                                          
+u_seq ESTAB 0      0                                        * 1471            * 1472 users:(("darlingserver",pid=202,fd=23))                                                          
+u_seq ESTAB 0      0                                        * 1487            * 1486 users:(("mldr",pid=211,fd=17))                                                                   
+u_seq ESTAB 0      0                                        * 1440            * 1441 users:(("darlingserver",pid=202,fd=45))                                                          
+u_seq ESTAB 0      0                                        * 1443            * 1444 users:(("darlingserver",pid=202,fd=33))                                                          
+u_str ESTAB 0      0                                        * 1407            * 1406 users:(("mldr",pid=230,fd=37))                                                                   
+u_seq ESTAB 0      0                                        * 1206            * 1205 users:(("mldr",pid=206,fd=30))                                                                   
+u_dgr ESTAB 0      0                                        * 1469            * 1170 users:(("mldr",pid=230,fd=6))                                                                    
+u_seq ESTAB 0      0                                        * 1441            * 1440 users:(("mldr",pid=219,fd=31))                                                                   
+u_str ESTAB 0      0      /root/.darling/var/tmp/launchd/sock 1386            * 1384 users:(("mldr",pid=206,fd=36),("mldr",pid=206,fd=34))                                            
+u_seq ESTAB 0      0                                        * 1438            * 1439 users:(("darlingserver",pid=202,fd=44))                                                          
+u_seq ESTAB 0      0                                        * 1313            * 1312 users:(("mldr",pid=206,fd=35))                                                                   
+u_str ESTAB 0      0                                        * 1301            * 1300 users:(("mldr",pid=219,fd=33))                                                                   
+u_seq ESTAB 0      0                                        * 1191            * 1192 users:(("darlingserver",pid=202,fd=19))                                                          
+u_str ESTAB 0      0                                        * 1193            * 1194 users:(("mldr",pid=206,fd=28),("mldr",pid=206,fd=26))                                            
+u_seq ESTAB 0      0                                        * 1422            * 1423 users:(("darlingserver",pid=202,fd=41))                                                          
+u_str ESTAB 0      0                                        * 1180            * 1179 users:(("mldr",pid=211,fd=25))                                                                   
+u_seq ESTAB 0      0                                        * 1418            * 1419 users:(("darlingserver",pid=202,fd=40))                                                          
+u_seq ESTAB 0      0                                        * 1411            * 1410 users:(("mldr",pid=212,fd=15))                                                                   
+u_str ESTAB 0      0                                        * 1129            * 1130 users:(("darlingserver",pid=202,fd=15))                                                          
+u_seq ESTAB 0      0                                        * 1368            * 1367 users:(("mldr",pid=219,fd=16))                                                                   
+u_seq ESTAB 0      0                                        * 1125            * 1126 users:(("darlingserver",pid=202,fd=13))                                                          
+u_str ESTAB 0      0                                        * 1127            * 1128 users:(("darlingserver",pid=202,fd=14))                                                          
+u_str ESTAB 0      0                                        * 1106            * 1107 users:(("darlingserver",pid=202,fd=11))                                                          
+u_seq ESTAB 0      0                                        * 1241            * 1242 users:(("darlingserver",pid=202,fd=27))                                                          
+u_seq ESTAB 0      0                                        * 1379            * 1378 users:(("mldr",pid=219,fd=28))                                                                   
+u_seq ESTAB 0      0                                        * 1424            * 1425 users:(("darlingserver",pid=202,fd=42))                                                          
+u_seq ESTAB 0      0                                        * 1480            * 1479 users:(("mldr",pid=230,fd=17))                                                                   
+u_seq ESTAB 0      0                                        * 1375            * 1374 users:(("mldr",pid=219,fd=26))                                                                   
+u_seq ESTAB 0      0                                        * 1102            * 1101 users:(("mldr",pid=206,fd=4))                                                                    
+u_seq ESTAB 0      0                                        * 1377            * 1376 users:(("mldr",pid=219,fd=27))                                                                   
+u_seq ESTAB 0      0                                        * 1486            * 1487 users:(("darlingserver",pid=202,fd=24))                                                          
+u_str ESTAB 0      0                                        * 1406            * 1407 users:(("mldr",pid=206,fd=37),("mldr",pid=206,fd=31))                                            
+u_seq ESTAB 0      0                                        * 1472            * 1471 users:(("mldr",pid=230,fd=8))                                                                    
+u_seq ESTAB 0      0                                        * 1444            * 1443 users:(("mldr",pid=211,fd=15))                                                                   
+u_seq ESTAB 0      0                                        * 1101            * 1102 users:(("darlingserver",pid=202,fd=10))                                                          
+u_str ESTAB 0      0                                        * 1384            * 1386 users:(("mldr",pid=212,fd=4))                                                                    
+u_seq ESTAB 0      0                                        * 1439            * 1438 users:(("mldr",pid=211,fd=10))                                                                   
+u_seq ESTAB 0      0                                        * 1312            * 1313 users:(("darlingserver",pid=202,fd=30))                                                          
+u_seq ESTAB 0      0                                        * 1205            * 1206 users:(("darlingserver",pid=202,fd=21))                                                          
+-- ps
+  206   202 Ssl   1.9 mldr            /sbin/launchd
+  209   206 Ss    1.0 mldr            /bin/launchctl bootstrap -S System
+  211   206 Ssl   0.9 mldr            /usr/libexec/opendirectoryd
+  212   206 Ssl   1.7 mldr            /usr/sbin/syslogd
+  215   206 Ss    0.4 mldr            /usr/libexec/shellspawn
+  219   206 Ssl   0.9 mldr            /usr/sbin/notifyd
+  230   206 Ssl   0.6 mldr            aslmanager
+===FDS===
+===DMESG===
+[    0.034356] io scheduler mq-deadline registered
+[    0.034399] io scheduler kyber registered
+[    0.034520] kwfb: no host display
+[    0.038522] Freeing initrd memory: 1568K
+[    0.042223] kwblk: wda: 74 MiB, ro
+[    0.042626] kwblk: wdb: 4096 MiB, ro, flush
+[    0.042736] loop: module loaded
+[    0.042815] kwshm: no host shm
+[    0.042960] kwnet: no host network
+[    0.043267] tun: Universal TUN/TAP device driver, 1.6
+[    0.043972] usbcore: registered new interface driver ch341
+[    0.044071] usbserial: USB Serial support registered for ch341-uart
+[    0.044138] usbcore: registered new interface driver cp210x
+[    0.044207] usbserial: USB Serial support registered for cp210x
+[    0.044279] usbcore: registered new interface driver ftdi_sio
+[    0.044328] usbserial: USB Serial support registered for FTDI USB Serial Device
+[    0.044539] usbcore: registered new interface driver pl2303
+[    0.044641] usbserial: USB Serial support registered for pl2303
+[    0.044835] kwinput: no host input
+[    0.045427] kwcam: no host camera
+[    0.045690] kwsnd: no host audio
+[    0.046344] NET: Registered PF_PACKET protocol family
+[    0.046539] 9pnet: Installing 9P2000 support
+[    0.046647] NET: Registered PF_VSOCK protocol family
+[    0.046759] kwvsock: host vsock, guest CID 3
+[    0.047495] registered taskstats version 1
+[    0.052465] ALSA device list:
+[    0.052521]   No soundcards found.
+[    0.053155] Freeing unused kernel image (initmem) memory: 24K
+[    0.053202] This architecture does not have kernel memory protection.
+[    0.053352] Run /init as init process
+[    0.053378]   with arguments:
+[    0.053379]     /init
+[    0.053380]   with environment:
+[    0.053381]     HOME=/
+[    0.053381]     TERM=linux
+[    0.118078] erofs (device wda): mounted with root inode @ nid 128.
+[    1.831305] EXT4-fs (wdb): mounted filesystem 9732915d-bea7-4f39-8ea7-a5a6f9a6680f ro with ordered data mode. Quota mode: disabled.
+[    4.888700] overlay: filesystem on /proc/self/fd/3 not supported as upperdir
+[    4.888997] overlay: filesystem on /proc/self/fd/3 not supported as upperdir
+LIVE_NODE_DONE
+
++ sudo -n rm -rf /root/.darling
++ sudo -n rm -f /work/display-ready /work/.springboard-loaded
++ sudo -n mkdir -p /opt
++ sudo -n ln -sfn /work/darling-x86sim /opt/darling-x86sim
++ sleep 1
++ ls -l /dev/wda /dev/wdb /dev/vd*
++ sudo -n mkdir -p /mnt/simcache
++ sudo -n mount -t ext4 -o ro /dev/wdb /mnt/simcache
++ sudo -n mount --bind /mnt/simcache /runtime/System/Library/Caches/com.apple.dyld
++ sudo+  -nhead ls
+ -l /runtime/System/Library/Caches/com.apple.dyld
++ echo ===CACHEMOUNT===
++ sudo -n findmnt -T /runtime/System/Library/Caches/com.apple.dyld
++ sudo -n stat -c %d %i %s %n /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64 /mnt/simcache/dyld_sim_shared_cache_arm64
++ sudo -n mkdir -p /Volumes/SystemRoot/work/logs
++ sudo -n mount -t tmpfs -o size=32m tmpfs /Volumes/SystemRoot/work/logs
++ :
++ :
++ :
++ :
++ :
++ LP=147
++ sleep 8
++ :
++ :
++ seq 1 400
++ seq 1 400
++ pgrep -f launchd_sim
++ head -1
++ pgrep -f launchd_sim
++ head -1
++ p=102
++ [ -n 102 ]
++ break
++ echo TMP-NS-PID=102
++ [ -n 102 ]
++ D=/work/device-a64/data
++ D2=/Volumes/SystemRoot/work/device-a64/data
++ + p=102
++ [ -n 102 ]
++ break
++ [ -n 102 ]
++ D=/work/device-a64/data
++ sudo -n nsenter -t 102 -m -- mkdir -p /work/device-a64/data/Library/MobileContainerManager /work/cm-db-seed
+sudo -n nsenter -t 102 -m -- mkdir -p /work/device-a64/data/tmp /work/device-a64/data/Library/FrontBoard /work/device-a64/data/hid
++ sudo -n env DSERVER_KEEP_STDIO=1 timeout -s KILL 120 /opt/darling-x86sim/bin/darling shell /bin/bash /Volumes/SystemRoot/work/run-xpcprobe.sh
++ sudo -n nsenter -t 102 -m -- cp -a /work/device-a64/data/Library/MobileContainerManager/. /work/cm-db-seed/
++ sudo -n nsenter -t 102 -m -- mkdir -p /Volumes/SystemRoot/work/device-a64/data/tmp /Volumes/SystemRoot/work/device-a64/data/Library/FrontBoard /Volumes/SystemRoot/work/device-a64/data/hid
++ sudo -n nsenter -t 102 -m -- mount -t tmpfs -o size=128m,mode=0777 tmpfs /work/device-a64/data/tmp
++ echo TMP-MOUNT=0
++ sudo -n nsenter -t 102 -m -- mount -t tmpfs -o size=64m,mode=0700 tmpfs /work/device-a64/data/Library/FrontBoard
++ echo TMP-MOUNT-FRONTBOARD=0
++ sudo -n nsenter -t 102 -m -- mount -t tmpfs -o size=1m,mode=0777 tmpfs /work/device-a64/data/hid
++ echo TMP-MOUNT-HID=0
++ sudo -n nsenter -t 102 -m -- rm -f /work/device-a64/data/hid/simhid.sock
++ sudo -n nsenter -t 102 -m -- findmnt -T /work/device-a64/data/tmp
++ echo CM-SEED=0
++ sudo -n nsenter -t 102 -m -- mount -t tmpfs -o size=64m,mode=0700 tmpfs /work/device-a64/data/Library/MobileContainerManager
++ echo CM-MOUNT-DB=0
++ sudo -n nsenter -t 102 -m -- cp -a /work/cm-db-seed/. /work/device-a64/data/Library/MobileContainerManager/
++ echo CM-RESTORE=0
++ sudo -n nsenter -t 102 -m -- rm -f /work/device-a64/data/Library/MobileContainerManager/references.sqlite3-shm
++ echo CM-MOUNT-CONTAINERS=skipped
++ :
++ wait 147
++ echo LAUNCHD_RC=0
++ echo ===CONSOLE===
++ sudo -n cat /work/live-console.log
++ echo -- console snapshot
++ sudo -n tail -400 /work/sb-snap/console.log
++ echo ===PROCS===
++ sudo -n ps -eo pid,stat,pcpu,comm,args
++ grep -E launchd_sim|SpringBoard|backboardd|iconservices|darlingserver|launchctl|runningboardd|configd|lsd|metalhostd|cfprefsd|notifyd|logd|mtlvk
++ grep -v grep
++ cut -c1-200
++ echo ===RING===
++ sudo -n ls -l /work/simfb.ring /dev/shm/
++ echo ===DEVLOG===
++ [ -f /work/device-a64/data/var/log/com.apple.syslogd.log ]
++ echo -- /work/device-a64/data/var/log/com.apple.syslogd.log
++ sudo -n tail -30 /work/device-a64/data/var/log/com.apple.syslogd.log
++ [ -f /Volumes/SystemRoot/work/logs/*.log ]
++ continue
++ [ -f /dev/shm/com.apple.*.log ]
++ continue
++ [ -f /dev/shm/com.simuweb.*.log ]
++ continue
++ echo ===SPRINGBOARDTAIL===
++ sudo -n tail -500 /Volumes/SystemRoot/work/logs/com.apple.SpringBoard.log
++ sudo -n tail -500 /dev/shm/com.apple.SpringBoard.log
++ echo ===SBWATCH===
++ sudo -n cat /work/sb-snap/pid
++ + sudotail -30
+ -n cat /work/sb-snap/progress
++ sudo -n ls -l /work/sb-snap
++ sudo -n cat /work/sb-snap/syscall /work/sb-snap/stack
++ echo -- sb-root.log
++ sudo -n tail -200 /work/sb-snap/sb-root.log
++ echo -- sb-fd1.log
++ sudo -n tail -200 /work/sb-snap/sb-fd1.log
++ echo -- backboardd
++ sudo -n tail -100 /work/sb-snap/backboardd.log
++ echo -- startspringboard
++ sudo -n tail -50 /work/sb-snap/startspringboard.log
++ echo -- last-stat
++ sudo -n cat /work/sb-snap/last-stat
++ echo -- last-status
++ sudo -n cat /work/sb-snap/last-status
++ echo ===LAUNCHDLOG===
++ sudo -n find /root/.darling -name launchd.log
++ echo ===DSERVER===
++ sudo -n find /root/.darling /private/var -name dserver.log
++ echo -- /root/.darling/private/var/log/dserver.log
++ sudo -n tail -200 /root/.darling/private/var/log/dserver.log
++ echo ===DSERVEREXE===
++ sudo -n pgrep darlingserver
++ sudo -n readlink /proc/202/exe
++ echo pid=202 exe=/work/darling-x86sim/bin/darlingserver
++ sudo -n md5sum /work/darling-x86sim/bin/darlingserver
++ echo ===STACKS===
++ sudo -n sh /work/dump-live-tasks.sh
++ echo ===FDS===
++ sudo -n pgrep -f SpringBoard$|backboardd$
++ echo ===DMESG===
++ + sudotail -n -40 dmesg
+
++ echo LIVE_NODE_DONE
+

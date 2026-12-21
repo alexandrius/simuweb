@@ -1,0 +1,202 @@
+diff --git a/src/thread.cpp b/src/thread.cpp
+index 5f902ab..25a0483 100644
+--- a/src/thread.cpp
++++ b/src/thread.cpp
+@@ -27,6 +27,7 @@
+ #include <fstream>
+ #include <sstream>
+ #include <cstring>
++#include <cstdio>
+ #include <cstdlib>
+ #include <unistd.h>
+ 
+@@ -89,7 +90,9 @@ static inline void darling_dserver_makecontext_arm64(ucontext_t* ucp, void (*fun
+ // x86Sim: microthread context switches without glibc's rt_sigprocmask per getcontext()/setcontext() (src/fastcontext.cpp)
+ extern "C" int dserver_getcontext(ucontext_t* ucp) __attribute__((returns_twice));
+ extern "C" int dserver_setcontext(const ucontext_t* ucp);
+-#if !DSERVER_ASAN
++#if !DSERVER_ASAN && !defined(__aarch64__)
++// On arm64 use glibc directly: an extra wrapper frame changes the saved
++// context and corrupts the cooperative microthread stack.
+ #define getcontext dserver_getcontext
+ #define setcontext dserver_setcontext
+ #endif
+@@ -316,6 +319,12 @@ DarlingServer::Thread::~Thread() noexcept(false) {
+ 	if (_stack.isValid()) {
+ 		stackPool.free(_stack);
+ 	}
++	// agent-sim: a handler's stack kept for a continuation that never ran (the thread died first)
++	for (; !_interrupts.empty(); _interrupts.pop()) {
++		if (_interrupts.top().handlerStack.isValid()) {
++			stackPool.free(_interrupts.top().handlerStack);
++		}
++	}
+ 
+ 	if (!_process) {
+ 		return;
+@@ -647,7 +656,17 @@ void DarlingServer::Thread::doWork() {
+ 			// we discard the old stack when either:
+ 			//   * we exit normally (i.e. without suspending); this includes syscall returns.
+ 			//   * or when we suspend with a continuation callback.
+-			stackPool.free(_stack);
++			// agent-sim: except the stack an interrupt is being handled on. The interrupted call's continuation runs
++			// from the handler's frame there; when it suspends again with a new continuation, the handler's frame
++			// (and _syscallReturnHereDuringInterrupt) must outlive it: the new continuation's syscall return jumps
++			// back to it. Freed, another thread took the stack and the jump back ran on its frames (darlingserver
++			// SEGV, every process of the phone gone). The interrupt keeps it (handlerStack) until then.
++			if (_continuationCallback && _interruptedForSignal && !_interrupts.empty() &&
++				_interrupts.top().handlerStack.isValid() && _interrupts.top().handlerStack.base == _stack.base) {
++				_stack = StackPool::Stack();
++			} else {
++				stackPool.free(_stack);
++			}
+ 		}
+ 
+ 		//microthreadLog.debug() << _tid << "(" << _nstid << "): microthread returned to top" << microthreadLog.endLog;
+@@ -1192,6 +1211,23 @@ int DarlingServer::Thread::setPendingSignal(int signal) {
+ 	return pendingSignal;
+ };
+ 
++
++static std::string faultMapping(pid_t pid, uintptr_t addr) {
++	char path[64];
++	snprintf(path, sizeof(path), "/proc/%d/maps", (int) pid);
++	std::ifstream maps(path);
++	std::string line;
++	while (std::getline(maps, line)) {
++		unsigned long lo, hi, off, ino;
++		char perms[8], dev[16], rest[512] = {0};
++		if (sscanf(line.c_str(), "%lx-%lx %7s %lx %15s %lu %511[^\n]", &lo, &hi, perms, &off, dev, &ino, rest) >= 6
++			&& addr >= lo && addr < hi) {
++			return line;
++		}
++	}
++	return "<unmapped>";
++}
++
+ void DarlingServer::Thread::processSignal(int bsdSignalNumber, int linuxSignalNumber, int code, uintptr_t signalAddress, dserver_rpc_architecture_t callerArchitecture, uintptr_t threadStateAddress, uintptr_t floatStateAddress, const std::optional<dtape_exception_state_t>& exceptionState) {
+ 	try {
+ 		loadStateFromUser(callerArchitecture, threadStateAddress, floatStateAddress);
+@@ -1202,12 +1238,92 @@ void DarlingServer::Thread::processSignal(int bsdSignalNumber, int linuxSignalNu
+ 	}
+ 	dtape_thread_set_exception_state(_dtapeThread, exceptionState ? &*exceptionState : nullptr);
+ 
++#if defined(__aarch64__)
++	if (linuxSignalNumber == 11 || linuxSignalNumber == 7) {
++		uint64_t st[40] = {0};
++		struct iovec local = { st, sizeof(st) };
++		struct iovec remote = { reinterpret_cast<void*>(threadStateAddress), sizeof(st) };
++		if (process_vm_readv(_process->id(), &local, 1, &remote, 1, 0) == (ssize_t)sizeof(st)) {
++			// ARM_THREAD_STATE64: x0-x28, fp, lr, sp, pc
++			threadLog.error() << *this << ": signal " << linuxSignalNumber
++				<< " pc=0x" << std::hex << st[32] << " lr=0x" << st[30]
++				<< " sp=0x" << st[31] << " fault=0x" << signalAddress
++				<< std::dec << threadLog.endLog;
++			threadLog.error() << "  pc-map: " << faultMapping(_process->id(), st[32]) << threadLog.endLog;
++			threadLog.error() << "  fault-map: " << faultMapping(_process->id(), signalAddress) << threadLog.endLog;
++			uint64_t stack[24] = {0};
++			struct iovec sl = { stack, sizeof(stack) };
++			struct iovec sr = { reinterpret_cast<void*>(st[31]), sizeof(stack) };
++			if (process_vm_readv(_process->id(), &sl, 1, &sr, 1, 0) == (ssize_t)sizeof(stack)) {
++				std::ostringstream oss;
++				oss << std::hex;
++				for (int i = 0; i < 24; i++)
++					oss << " " << stack[i];
++				threadLog.error() << "  stack:" << oss.str() << threadLog.endLog;
++				for (int i = 2; i < 24; i++) {
++					if (stack[i] > 0x1000 && stack[i] < 0x800000000000ULL) {
++						threadLog.error() << "    frame[" << std::dec << i << "]: 0x"
++							<< std::hex << stack[i] << " " << faultMapping(_process->id(), stack[i])
++							<< std::dec << threadLog.endLog;
++					}
++				}
++			}
++		}
++	}
++#endif
++
++
+ 	{
+ 		std::unique_lock lock(_rwlock);
+ 		_interrupts.top().signal = 0;
+ 		_processingSignal = true;
+ 	}
+ 
++#if defined(__aarch64__)
++	// kwemu has no ARM TBI, and this guest never reaches its SIGSEGV handler
++	// for the Swift metadata pointer load. Emulate it here and skip delivery.
++	if ((linuxSignalNumber == 11 || linuxSignalNumber == 7) && (signalAddress >> 56) == 0xc0) {
++		uint64_t st2[40] = {0};
++		struct iovec l2 = { st2, sizeof(st2) };
++		struct iovec r2 = { reinterpret_cast<void*>(threadStateAddress), sizeof(st2) };
++		if (process_vm_readv(_process->id(), &l2, 1, &r2, 1, 0) == (ssize_t)sizeof(st2)) {
++			uint32_t insn = 0;
++			struct iovec li = { &insn, sizeof(insn) };
++			struct iovec ri = { reinterpret_cast<void*>(st2[32]), sizeof(insn) };
++			if (process_vm_readv(_process->id(), &li, 1, &ri, 1, 0) == (ssize_t)sizeof(insn) &&
++			    (insn & 0xffc00000u) == 0xf9400000u) {
++				unsigned rn = (insn >> 5) & 31;
++				unsigned rt = insn & 31;
++				uint64_t imm = (uint64_t) ((insn >> 10) & 0xfff) * 8;
++				uint64_t base = (rn == 31) ? st2[31] : st2[rn];
++				uint64_t addr = (base + imm) & 0x00ffffffffffffffULL;
++				uint64_t val = 0;
++				struct iovec lv = { &val, sizeof(val) };
++				struct iovec rv = { reinterpret_cast<void*>(addr), sizeof(val) };
++				if (process_vm_readv(_process->id(), &lv, 1, &rv, 1, 0) == (ssize_t)sizeof(val)) {
++					if (rt != 31) st2[rt] = val;
++					st2[32] += 4;
++					if (rt != 31) {
++						struct iovec lw = { &st2[rt], sizeof(uint64_t) };
++						struct iovec rw = { reinterpret_cast<void*>(threadStateAddress + rt * 8), sizeof(uint64_t) };
++						process_vm_writev(_process->id(), &lw, 1, &rw, 1, 0);
++					}
++					{
++						struct iovec lw = { &st2[32], sizeof(uint64_t) };
++						struct iovec rw = { reinterpret_cast<void*>(threadStateAddress + 32 * 8), sizeof(uint64_t) };
++						process_vm_writev(_process->id(), &lw, 1, &rw, 1, 0);
++					}
++					{
++						std::unique_lock lock(_rwlock);
++						_processingSignal = false;
++					}
++					return;
++				}
++			}
++		}
++	}
++#endif
++
+ 	dtape_thread_process_signal(_dtapeThread, bsdSignalNumber, linuxSignalNumber, code, signalAddress);
+ 
+ 	// LLDB commonly suspends the thread upon reception of an exception and assumes
+@@ -2097,6 +2213,12 @@ void DarlingServer::Thread::_handleInterruptEnterForCurrentThread(bool transpare
+ 
+ 	dtape_thread_sigexc_enter(self->_dtapeThread, transparent);
+ 
++	{
++		// agent-sim: the stack this frame lives on stays ours until we're back here (see doWork)
++		std::unique_lock lock(self->_rwlock);
++		interrupt.handlerStack = self->_stack;
++	}
++
+ 	self->_didSyscallReturnDuringInterrupt = false;
+ 	getcontext(&self->_syscallReturnHereDuringInterrupt);
+ 
+@@ -2124,6 +2246,16 @@ void DarlingServer::Thread::_handleInterruptEnterForCurrentThread(bool transpare
+ 	{
+ 		std::unique_lock lock(self->_rwlock);
+ 
++		// agent-sim: back on the handler's stack. A continuation that suspended again ran its successor on a stack
++		// of its own, which we've left for good: free it and make the handler's stack the thread's again.
++		if (interrupt.handlerStack.isValid() && self->_stack.base != interrupt.handlerStack.base) {
++			if (self->_stack.isValid()) {
++				stackPool.free(self->_stack);
++			}
++			self->_stack = interrupt.handlerStack;
++		}
++		interrupt.handlerStack = StackPool::Stack();
++
+ 		if (interrupt.savedStack.isValid()) {
+ 			stackPool.free(interrupt.savedStack);
+ 		}

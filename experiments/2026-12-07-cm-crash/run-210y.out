@@ -1,0 +1,708 @@
+[    0.011963] kwemu: features fp asimd aes pmull sha1 sha2 crc32 atomics cpuid sha3 sha512 (kwemu implements 0xff, enabled 0xff)
+[    0.013262] Memory: 4117392K/4194240K available (0K kernel code, 671K rwdata, 836K rodata, 24K init, 9529K bss, 76160K reserved, 0K cma-reserved)
+[    0.015450] devtmpfs: initialized
+[    0.016220] posixtimers hash table entries: 512 (order: 0, 4096 bytes, linear)
+[    0.016289] futex hash table entries: 256 (6144 bytes on 1 NUMA nodes, total 6 KiB, linear).
+[    0.016671] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.018027] usbcore: registered new interface driver usbfs
+[    0.018090] usbcore: registered new interface driver hub
+[    0.018123] usbcore: registered new device driver usb
+[    0.018182] videodev: Linux video capture interface: v2.00
+[    0.018230] Advanced Linux Sound Architecture Driver Initialized.
+[    0.019905] Bluetooth: Core ver 2.22
+[    0.019941] NET: Registered PF_BLUETOOTH protocol family
+[    0.019970] Bluetooth: HCI device and connection manager initialized
+[    0.020015] Bluetooth: HCI socket layer initialized
+[    0.020044] Bluetooth: L2CAP socket layer initialized
+[    0.020078] Bluetooth: SCO socket layer initialized
+[    0.020202] clocksource: Switched to clocksource wasm_clock
+[    0.021467] NET: Registered PF_INET protocol family
+[    0.021654] IP idents hash table entries: 65536 (order: 7, 524288 bytes, linear)
+[    0.023426] tcp_listen_portaddr_hash hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.023496] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.023539] TCP established hash table entries: 32768 (order: 6, 262144 bytes, linear)
+[    0.023643] TCP bind hash table entries: 32768 (order: 7, 524288 bytes, linear)
+[    0.023760] TCP: Hash tables configured (established 32768 bind 32768)
+[    0.023905] UDP hash table entries: 2048 (order: 5, 131072 bytes, linear)
+[    0.024061] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.024799] Unpacking initramfs...
+[    0.026342] workingset: timestamp_bits=62 (anon: 57) max_order=20 bucket_order=0 (anon: 0)
+[    0.026630] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+[    0.026907] fuse: init (API version 7.46)
+[    0.026969] 9p: Installing v9fs 9p2000 file system support
+[    0.027302] io scheduler mq-deadline registered
+[    0.027333] io scheduler kyber registered
+[    0.027421] kwfb: no host display
+[    0.029264] Freeing initrd memory: 1568K
+[    0.033343] kwblk: wda: 74 MiB, ro
+[    0.036680] kwblk: wdb: 4096 MiB, flush
+[    0.036786] loop: module loaded
+[    0.036860] kwshm: no host shm
+[    0.036983] kwnet: no host network
+[    0.037123] tun: Universal TUN/TAP device driver, 1.6
+[    0.037354] usbcore: registered new interface driver ch341
+[    0.037388] usbserial: USB Serial support registered for ch341-uart
+[    0.037443] usbcore: registered new interface driver cp210x
+[    0.037486] usbserial: USB Serial support registered for cp210x
+[    0.037537] usbcore: registered new interface driver ftdi_sio
+[    0.037576] usbserial: USB Serial support registered for FTDI USB Serial Device
+[    0.037620] usbcore: registered new interface driver pl2303
+[    0.037647] usbserial: USB Serial support registered for pl2303
+[    0.037716] kwinput: no host input
+[    0.038042] kwcam: no host camera
+[    0.038231] kwsnd: no host audio
+[    0.038743] NET: Registered PF_PACKET protocol family
+[    0.038898] 9pnet: Installing 9P2000 support
+[    0.038958] NET: Registered PF_VSOCK protocol family
+[    0.039032] kwvsock: host vsock, guest CID 3
+[    0.039573] registered taskstats version 1
+[    0.043004] ALSA device list:
+[    0.043049]   No soundcards found.
+[    0.043505] Freeing unused kernel image (initmem) memory: 24K
+[    0.043535] This architecture does not have kernel memory protection.
+[    0.043724] Run /init as init process
+[    0.083927] erofs (device wda): mounted with root inode @ nid 128.
+Welcome to Debian GNU/Linux 13 (trixie) on unkernel (aarch64)
+[?2004h]0;user@unkernel: ~[36m~ [35m⇒[0m [    2.506885] EXT4-fs (wdb): mounted filesystem 9732915d-bea7-4f39-8ea7-a5a6f9a6680f r/w with ordered data mode. Quota mode: disabled.
+[    2.711518] EXT4-fs (wdb): unmounting filesystem 9732915d-bea7-4f39-8ea7-a5a6f9a6680f.
+[    2.827855] EXT4-fs (wdb): mounted filesystem 9732915d-bea7-4f39-8ea7-a5a6f9a6680f ro with ordered data mode. Quota mode: disabled.
+[   10.836521] overlay: filesystem on /proc/self/fd/3 not supported as upperdir
+[   10.836769] overlay: filesystem on /proc/self/fd/3 not supported as upperdir
+[  229.702500] mldr: mldr: potentially unexpected fatal signal 11.
+[  229.703227] CPU: 0 UID: 0 PID: 6205 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[  229.703287] pc : 0000000563044888 lr : 0000000563044888 sp : 000000050c00ba10 nzcv: 20000000
+[  229.703327]  x0  0000002d0b0840e0 x1  000000050c00bde0 x2  000000050c00be60
+[  229.703355]  x3  0000000000000000 x4  0000000000000000 x5  0000000000000000
+[  229.703380]  x6  00000000000000d4 x7  0000000000000000 x8  0000002d0b0840e0
+[  229.703405]  x9  00000000000003f6 x10 000000056347f000 x11 00000000000003fe
+[  229.703431]  x12 00000000000003f6 x13 0000000563482f60 x14 0000ffff8a887740
+[  229.703456]  x15 0000000003933bb3 x16 0000000000000026 x17 0000ffff8adb6500
+[  229.703481]  x18 0000000092402c00 x19 000000050c00be60 x20 000000050c00bde0
+[  229.703507]  x21 000000000000000b x22 000000050f001c38 x23 0000000000000b03
+[  229.703551]  x24 000000050b084000 x25 0000000000000000 x26 0000000000000000
+[  229.703579]  x27 0000ffff8a7f8000 x28 0000ffff8a887020 x29 000000050c00bdd0
+[  850.295738] mldr: page allocation failure: order:8, mode:0x40dc0(GFP_KERNEL|__GFP_ZERO|__GFP_COMP), nodemask=(null)
+[  850.303759] CPU: 0 UID: 0 PID: 14397 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[  850.314485] Call trace (host):
+[  850.314485] Error
+[  850.314485]     at wasm_dump_stacktrace (file:///Users/alex/Development/SimuWeb/public/unkernel/_chunks/core.mjs:22841:57)
+[  850.314485]     at show_stack (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x17604)
+[  850.314485]     at __dump_stack (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x60e236)
+[  850.314485]     at dump_stack_lvl (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x60e216)
+[  850.314485]     at __alloc_frozen_pages_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0xff5a9)
+[  850.314485]     at ___kmalloc_large_node (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x107c9d)
+[  850.314485]     at __kmalloc_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x107fef)
+[  850.314485]     at __kvmalloc_node_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x10a9a9)
+[  850.314485]     at v9fs_dir_readdir_dotl (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x2a0c11)
+[  850.314485]     at iterate_dir (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x13c59c)
+[  850.315132] Mem-Info:
+[  850.315153] active_anon:79254 inactive_anon:640808 isolated_anon:0
+[  850.315153]  active_file:195420 inactive_file:65806 isolated_file:0
+[  850.315153]  unevictable:0 dirty:0 writeback:0
+[  850.315153]  slab_reclaimable:9609 slab_unreclaimable:7348
+[  850.315153]  mapped:276748 shmem:221489 pagetables:28208
+[  850.315153]  sec_pagetables:0 bounce:0
+[  850.315153]  kernel_misc_reclaimable:0
+[  850.315153]  free:2134 free_pcp:0 free_cma:0
+[  850.315362] Node 0 active_anon:317016kB inactive_anon:2563232kB active_file:781680kB inactive_file:263224kB unevictable:0kB isolated(anon):0kB isolated(file):0kB mapped:1106992kB dirty:0kB writeback:0kB shmem:885956kB kernel_stack:3008kB pagetables:112832kB sec_pagetables:0kB all_unreclaimable? no Balloon:0kB gpu_active:0kB gpu_reclaim:0kB
+[  850.315525] Normal free:8536kB boost:0kB min:8116kB low:12232kB high:16348kB reserved_highatomic:0kB free_highatomic:0kB active_anon:317016kB inactive_anon:2563232kB active_file:781680kB inactive_file:263224kB unevictable:0kB writepending:0kB zspages:0kB present:4194240kB managed:4119672kB mlocked:0kB bounce:0kB free_pcp:0kB local_pcp:0kB free_cma:0kB
+[  850.315684] lowmem_reserve[]: 0 0
+[  850.315703] Normal: 8*4kB (UME) 45*8kB (UME) 29*16kB (ME) 28*32kB (UME) 20*64kB (UME) 5*128kB (UE) 3*256kB (U) 2*512kB (UM) 3*1024kB (UM) 0*2048kB 0*4096kB = 8536kB
+[  850.315775] 482715 total pagecache pages
+[  850.315791] 1048560 pages RAM
+[  850.315807] 0 pages HighMem/MovableOnly
+[  850.315822] 18642 pages reserved
+[ 1056.778040] warn_alloc: 9 callbacks suppressed
+[ 1056.778058] mldr: page allocation failure: order:8, mode:0x40dc0(GFP_KERNEL|__GFP_ZERO|__GFP_COMP), nodemask=(null)
+[ 1056.781991] CPU: 0 UID: 0 PID: 5909 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 1056.782674] Call trace (host):
+[ 1056.782674] Error
+[ 1056.782674]     at wasm_dump_stacktrace (file:///Users/alex/Development/SimuWeb/public/unkernel/_chunks/core.mjs:22841:57)
+[ 1056.782674]     at show_stack (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x17604)
+[ 1056.782674]     at __dump_stack (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x60e236)
+[ 1056.782674]     at dump_stack_lvl (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x60e216)
+[ 1056.782674]     at __alloc_frozen_pages_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0xff5a9)
+[ 1056.782674]     at ___kmalloc_large_node (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x107c9d)
+[ 1056.782674]     at __kmalloc_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x107fef)
+[ 1056.782674]     at __kvmalloc_node_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x10a9a9)
+[ 1056.782674]     at v9fs_dir_readdir_dotl (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x2a0c11)
+[ 1056.782674]     at iterate_dir (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x13c59c)
+[ 1056.783045] Mem-Info:
+[ 1056.783056] active_anon:90063 inactive_anon:736426 isolated_anon:0
+[ 1056.783056]  active_file:81338 inactive_file:74654 isolated_file:0
+[ 1056.783056]  unevictable:0 dirty:0 writeback:0
+[ 1056.783056]  slab_reclaimable:9549 slab_unreclaimable:7504
+[ 1056.783056]  mapped:177352 shmem:233689 pagetables:23783
+[ 1056.783056]  sec_pagetables:0 bounce:0
+[ 1056.783056]  kernel_misc_reclaimable:0
+[ 1056.783056]  free:5194 free_pcp:0 free_cma:0
+[ 1056.783202] Node 0 active_anon:360252kB inactive_anon:2945704kB active_file:325352kB inactive_file:298616kB unevictable:0kB isolated(anon):0kB isolated(file):0kB mapped:709408kB dirty:0kB writeback:0kB shmem:934756kB kernel_stack:3312kB pagetables:95132kB sec_pagetables:0kB all_unreclaimable? no Balloon:0kB gpu_active:0kB gpu_reclaim:0kB
+[ 1056.783296] Normal free:20776kB boost:12288kB min:20404kB low:24520kB high:28636kB reserved_highatomic:0kB free_highatomic:0kB active_anon:360252kB inactive_anon:2945704kB active_file:325352kB inactive_file:298616kB unevictable:0kB writepending:0kB zspages:0kB present:4194240kB managed:4119672kB mlocked:0kB bounce:0kB free_pcp:0kB local_pcp:0kB free_cma:0kB
+[ 1056.783402] lowmem_reserve[]: 0 0
+[ 1056.783418] Normal: 446*4kB (UME) 50*8kB (UME) 192*16kB (UE) 107*32kB (UM) 37*64kB (UM) 40*128kB (UM) 2*256kB (U) 2*512kB (U) 1*1024kB (U) 1*2048kB (U) 0*4096kB = 20776kB
+[ 1056.783474] 389681 total pagecache pages
+[ 1056.783488] 1048560 pages RAM
+[ 1056.783502] 0 pages HighMem/MovableOnly
+[ 1056.783524] 18642 pages reserved
+[ 1150.627526] mldr: com.apple.corea: potentially unexpected fatal signal 11.
+[ 1150.628776] CPU: 0 UID: 0 PID: 4593 Comm: com.apple.corea Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 1150.628815] pc : 00000005970454d0 lr : 0000000597044f08 sp : 00000005a500ba10 nzcv: a0000000
+[ 1150.628848]  x0  0000000000000000 x1  00000000000000d7 x2  000000000000000b
+[ 1150.628872]  x3  0000000000000000 x4  0000000000000000 x5  0000000000000000
+[ 1150.628895]  x6  0000000000000083 x7  00000005a500ba30 x8  0000000000000083
+[ 1150.628918]  x9  0000000000000001 x10 00000005970433ec x11 0000000030990000
+[ 1150.628940]  x12 0000000046508001 x13 0000000046508001 x14 0000ffffa51d2740
+[ 1150.628962]  x15 000000022e1615b8 x16 000000000000001b x17 00000001c00801a8
+[ 1150.628994]  x18 0000000092402c00 x19 000000000000002f x20 00000005a500bde0
+[ 1150.629014]  x21 000000000000000b x22 000000000000000b x23 00000030331924d0
+[ 1150.629052]  x24 000000000000000d x25 0000000000000000 x26 0000000000000000
+[ 1150.629072]  x27 0000000042475241 x28 000000000000040f x29 00000005a500bdd0
+[ 1522.160217] mldr: mldr: potentially unexpected fatal signal 11.
+[ 1522.160799] CPU: 0 UID: 0 PID: 30891 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 1522.160842] pc : 00000005770454d0 lr : 0000000577044f08 sp : 000000052500ba10 nzcv: a0000000
+[ 1522.160880]  x0  0000000000000000 x1  000000000000065a x2  000000000000000b
+[ 1522.162230]  x3  0000000000000000 x4  0000000000000000 x5  0000000000000000
+[ 1522.162257]  x6  0000000000000083 x7  000000052500ba30 x8  0000000000000083
+[ 1522.162286]  x9  0000000000000001 x10 00000005770433ec x11 0000000030990000
+[ 1522.162311]  x12 0000000046508001 x13 0000000046508001 x14 0000ffff80a21740
+[ 1522.162337]  x15 00000005770c63ef x16 000000000000001b x17 0000000000000078
+[ 1522.162361]  x18 0000000092402c00 x19 000000000000060c x20 000000052500bde0
+[ 1522.162386]  x21 000000000000000b x22 000000000000000b x23 0000000000000013
+[ 1522.162411]  x24 00000001d23c3855 x25 0000000000000000 x26 0000000000000000
+[ 1522.162436]  x27 0000000000000001 x28 0000000000000001 x29 000000052500bdd0
+[ 1596.008741] mldr: mldr: potentially unexpected fatal signal 11.
+[ 1596.009158] CPU: 0 UID: 0 PID: 32160 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 1596.009194] pc : 00000005810454d0 lr : 0000000581044f08 sp : 000000052000ba10 nzcv: a0000000
+[ 1596.009231]  x0  0000000000000000 x1  0000000000000697 x2  000000000000000b
+[ 1596.009257]  x3  0000000000000000 x4  0000000000000000 x5  0000000000000000
+[ 1596.009282]  x6  0000000000000083 x7  000000052000ba30 x8  0000000000000083
+[ 1596.009306]  x9  0000000000000001 x10 00000005810433ec x11 0000000030990000
+[ 1596.009331]  x12 0000000046508001 x13 0000000046508001 x14 0000ffffa0568740
+[ 1596.009355]  x15 000000022e1615b8 x16 000000000000001b x17 00000001c00801a8
+[ 1596.009379]  x18 0000000092402c00 x19 0000000000000623 x20 000000052000bde0
+[ 1596.009402]  x21 000000000000000b x22 000000000000000b x23 0000003000f79500
+[ 1596.009426]  x24 000000000000000d x25 0000000000000000 x26 0000000000000000
+[ 1596.009449]  x27 0000000000000000 x28 0000000000030002 x29 000000052000bdd0
+[ 1623.161157] mldr: mldr: potentially unexpected fatal signal 11.
+[ 1623.161372] CPU: 0 UID: 0 PID: 645 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 1623.161419] pc : 00000005770454d0 lr : 0000000577044f08 sp : 000000052300ba10 nzcv: a0000000
+[ 1623.161489]  x0  0000000000000000 x1  00000000000006bf x2  000000000000000b
+[ 1623.161522]  x3  0000000000000000 x4  0000000000000000 x5  0000000000000000
+[ 1623.161555]  x6  0000000000000083 x7  000000052300ba30 x8  0000000000000083
+[ 1623.161587]  x9  0000000000000001 x10 00000005770433ec x11 0000000030990000
+[ 1623.161617]  x12 0000000046508001 x13 0000000046508001 x14 0000ffffab4c8740
+[ 1623.161648]  x15 00000005770c63ef x16 000000000000001b x17 0000000000000078
+[ 1623.161678]  x18 0000000092402c00 x19 0000000000000685 x20 000000052300bde0
+[ 1623.161707]  x21 000000000000000b x22 000000000000000b x23 0000000000000013
+[ 1623.161737]  x24 00000001d23c3855 x25 0000000000000000 x26 0000000000000000
+[ 1623.161767]  x27 0000000000000001 x28 0000000000000001 x29 000000052300bdd0
+[ 1734.548091] warn_alloc: 1 callbacks suppressed
+[ 1734.548112] mldr: page allocation failure: order:7, mode:0x40c40(GFP_NOFS|__GFP_COMP), nodemask=(null)
+[ 1734.548553] CPU: 0 UID: 0 PID: 5909 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 1734.550128] Call trace (host):
+[ 1734.550128] Error
+[ 1734.550128]     at wasm_dump_stacktrace (file:///Users/alex/Development/SimuWeb/public/unkernel/_chunks/core.mjs:22841:57)
+[ 1734.550128]     at show_stack (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x17604)
+[ 1734.550128]     at __dump_stack (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x60e236)
+[ 1734.550128]     at dump_stack_lvl (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x60e216)
+[ 1734.550128]     at __alloc_frozen_pages_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0xff5a9)
+[ 1734.550128]     at ___kmalloc_large_node (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x107c9d)
+[ 1734.550128]     at __kmalloc_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x107fef)
+[ 1734.550128]     at __kvmalloc_node_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x10a9a9)
+[ 1734.550128]     at p9_fcall_init (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x600e69)
+[ 1734.550128]     at p9_client_prepare_req (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x5ff82f)
+[ 1734.550507] Mem-Info:
+[ 1734.550518] active_anon:45726 inactive_anon:934845 isolated_anon:0
+[ 1734.550518]  active_file:1717 inactive_file:1737 isolated_file:0
+[ 1734.550518]  unevictable:0 dirty:0 writeback:0
+[ 1734.550518]  slab_reclaimable:6479 slab_unreclaimable:6479
+[ 1734.550518]  mapped:36508 shmem:166895 pagetables:23172
+[ 1734.550518]  sec_pagetables:0 bounce:0
+[ 1734.550518]  kernel_misc_reclaimable:0
+[ 1734.550518]  free:8264 free_pcp:0 free_cma:0
+[ 1734.550650] Node 0 active_anon:182904kB inactive_anon:3739380kB active_file:6868kB inactive_file:6948kB unevictable:0kB isolated(anon):0kB isolated(file):0kB mapped:146032kB dirty:0kB writeback:0kB shmem:667580kB kernel_stack:3680kB pagetables:92688kB sec_pagetables:0kB all_unreclaimable? no Balloon:0kB gpu_active:0kB gpu_reclaim:0kB
+[ 1734.550738] Normal free:33056kB boost:24520kB min:32636kB low:36752kB high:40868kB reserved_highatomic:0kB free_highatomic:0kB active_anon:182904kB inactive_anon:3739380kB active_file:6868kB inactive_file:6948kB unevictable:0kB writepending:0kB zspages:0kB present:4194240kB managed:4119672kB mlocked:0kB bounce:0kB free_pcp:0kB local_pcp:0kB free_cma:0kB
+[ 1734.550829] lowmem_reserve[]: 0 0
+[ 1734.550845] Normal: 1722*4kB (UME) 687*8kB (UME) 548*16kB (UME) 138*32kB (UME) 43*64kB (UE) 9*128kB (U) 2*256kB (U) 2*512kB (U) 2*1024kB (U) 0*2048kB 0*4096kB = 33056kB
+[ 1734.550919] 170349 total pagecache pages
+[ 1734.550934] 1048560 pages RAM
+[ 1734.550947] 0 pages HighMem/MovableOnly
+[ 1734.550961] 18642 pages reserved
+[ 1735.962867] mldr: mldr: potentially unexpected fatal signal 11.
+[ 1735.962978] CPU: 0 UID: 0 PID: 2911 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 1735.963012] pc : 00000005770454d0 lr : 0000000577044f08 sp : 000000052300ba10 nzcv: a0000000
+[ 1735.963044]  x0  0000000000000000 x1  000000000000072d x2  000000000000000b
+[ 1735.963067]  x3  0000000000000000 x4  0000000000000000 x5  0000000000000000
+[ 1735.963089]  x6  0000000000000083 x7  000000052300ba30 x8  0000000000000083
+[ 1735.963111]  x9  0000000000000001 x10 00000005770433ec x11 0000000030990000
+[ 1735.963133]  x12 0000000046508001 x13 0000000046508001 x14 0000ffff82810740
+[ 1735.963155]  x15 00000005770c63ef x16 000000000000001b x17 0000000000000078
+[ 1735.963182]  x18 0000000092402c00 x19 00000000000006e9 x20 000000052300bde0
+[ 1735.963203]  x21 000000000000000b x22 000000000000000b x23 0000000000000013
+[ 1735.963224]  x24 00000001d23c3855 x25 0000000000000000 x26 0000000000000000
+[ 1735.963245]  x27 0000000000000001 x28 0000000000000001 x29 000000052300bdd0
+[ 1758.634676] mldr: mldr: potentially unexpected fatal signal 11.
+[ 1758.634837] CPU: 0 UID: 0 PID: 3601 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 1758.634875] pc : 00000005810454d0 lr : 0000000581044f08 sp : 000000054d00ba10 nzcv: a0000000
+[ 1758.634913]  x0  0000000000000000 x1  0000000000000769 x2  000000000000000b
+[ 1758.634940]  x3  0000000000000000 x4  0000000000000000 x5  0000000000000000
+[ 1758.634966]  x6  0000000000000083 x7  000000054d00ba30 x8  0000000000000083
+[ 1758.634991]  x9  0000000000000001 x10 00000005810433ec x11 0000000030990000
+[ 1758.635016]  x12 0000000046508001 x13 0000000046508001 x14 0000ffff84f3b740
+[ 1758.635056]  x15 000000022e1615b8 x16 000000000000001b x17 00000001c00801a8
+[ 1758.635076]  x18 0000000092402c00 x19 00000000000006cb x20 000000054d00bde0
+[ 1758.635096]  x21 000000000000000b x22 000000000000000b x23 00000030016814d0
+[ 1758.635116]  x24 000000000000000d x25 0000000000000000 x26 0000000000000000
+[ 1758.635136]  x27 0000000000000000 x28 0000000000030002 x29 000000054d00bdd0
+[ 2090.219019] mldr: mldr: potentially unexpected fatal signal 11.
+[ 2090.223389] CPU: 0 UID: 0 PID: 8854 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 2090.223435] pc : 00000005810454d0 lr : 0000000581044f08 sp : 000000052000ba10 nzcv: a0000000
+[ 2090.223476]  x0  0000000000000000 x1  000000000000085d x2  000000000000000b
+[ 2090.223503]  x3  0000000000000000 x4  0000000000000000 x5  0000000000000000
+[ 2090.223529]  x6  0000000000000083 x7  000000052000ba30 x8  0000000000000083
+[ 2090.223555]  x9  0000000000000001 x10 00000005810433ec x11 0000000030990000
+[ 2090.223581]  x12 0000000046508001 x13 0000000046508001 x14 0000ffffa6e1c740
+[ 2090.223606]  x15 000000022e1615b8 x16 000000000000001b x17 00000001c00801a8
+[ 2090.223631]  x18 0000000092402c00 x19 00000000000007dc x20 000000052000bde0
+[ 2090.223656]  x21 000000000000000b x22 000000000000000b x23 0000003000833f90
+[ 2090.223681]  x24 000000000000000d x25 0000000000000000 x26 0000000000000000
+[ 2090.223705]  x27 0000000000000000 x28 0000000000030002 x29 000000052000bdd0
+[ 2290.203810] mldr: mldr: potentially unexpected fatal signal 11.
+[ 2290.205548] CPU: 0 UID: 0 PID: 13266 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 2290.205586] pc : 00000005810454d0 lr : 0000000581044f08 sp : 000000056500ba10 nzcv: a0000000
+[ 2290.205622]  x0  0000000000000000 x1  000000000000093d x2  000000000000000b
+[ 2290.205648]  x3  0000000000000000 x4  0000000000000000 x5  0000000000000000
+[ 2290.205673]  x6  0000000000000083 x7  000000056500ba30 x8  0000000000000083
+[ 2290.205698]  x9  0000000000000001 x10 00000005810433ec x11 0000000030990000
+[ 2290.205722]  x12 0000000046508001 x13 0000000046508001 x14 0000ffff886e6740
+[ 2290.205747]  x15 000000022e1615b8 x16 000000000000001b x17 00000001c00801a8
+[ 2290.205771]  x18 0000000092402c00 x19 0000000000000895 x20 000000056500bde0
+[ 2290.205796]  x21 000000000000000b x22 000000000000000b x23 00000030005e1b10
+[ 2290.205820]  x24 000000000000000d x25 0000000000000000 x26 0000000000000000
+[ 2290.205844]  x27 0000000000000000 x28 0000000000030002 x29 000000056500bdd0
+[ 2359.612203] warn_alloc: 1 callbacks suppressed
+[ 2359.612226] mldr: page allocation failure: order:8, mode:0x40dc0(GFP_KERNEL|__GFP_ZERO|__GFP_COMP), nodemask=(null)
+[ 2359.612686] CPU: 0 UID: 0 PID: 14220 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 2359.617294] Call trace (host):
+[ 2359.617294] Error
+[ 2359.617294]     at wasm_dump_stacktrace (file:///Users/alex/Development/SimuWeb/public/unkernel/_chunks/core.mjs:22841:57)
+[ 2359.617294]     at show_stack (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x17604)
+[ 2359.617294]     at __dump_stack (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x60e236)
+[ 2359.617294]     at dump_stack_lvl (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x60e216)
+[ 2359.617294]     at __alloc_frozen_pages_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0xff5a9)
+[ 2359.617294]     at ___kmalloc_large_node (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x107c9d)
+[ 2359.617294]     at __kmalloc_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x107fef)
+[ 2359.617294]     at __kvmalloc_node_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x10a9a9)
+[ 2359.617294]     at v9fs_dir_readdir_dotl (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x2a0c11)
+[ 2359.617294]     at iterate_dir (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x13c59c)
+[ 2359.617696] Mem-Info:
+[ 2359.617711] active_anon:96879 inactive_anon:755394 isolated_anon:0
+[ 2359.617711]  active_file:87589 inactive_file:45387 isolated_file:0
+[ 2359.617711]  unevictable:0 dirty:0 writeback:0
+[ 2359.617711]  slab_reclaimable:6733 slab_unreclaimable:7063
+[ 2359.617711]  mapped:135636 shmem:218930 pagetables:24961
+[ 2359.617711]  sec_pagetables:0 bounce:0
+[ 2359.617711]  kernel_misc_reclaimable:0
+[ 2359.617711]  free:4485 free_pcp:0 free_cma:0
+[ 2359.617996] Node 0 active_anon:387516kB inactive_anon:3021576kB active_file:350356kB inactive_file:181548kB unevictable:0kB isolated(anon):0kB isolated(file):0kB mapped:542544kB dirty:0kB writeback:0kB shmem:875720kB kernel_stack:3392kB pagetables:99844kB sec_pagetables:0kB all_unreclaimable? no Balloon:0kB gpu_active:0kB gpu_reclaim:0kB
+[ 2359.618093] Normal free:17940kB boost:0kB min:8116kB low:12232kB high:16348kB reserved_highatomic:0kB free_highatomic:0kB active_anon:387516kB inactive_anon:3021576kB active_file:350356kB inactive_file:181548kB unevictable:0kB writepending:0kB zspages:0kB present:4194240kB managed:4119672kB mlocked:0kB bounce:0kB free_pcp:0kB local_pcp:0kB free_cma:0kB
+[ 2359.618188] lowmem_reserve[]: 0 0
+[ 2359.618206] Normal: 139*4kB (UME) 457*8kB (UME) 560*16kB (UME) 45*32kB (UE) 30*64kB (UE) 5*128kB (U) 3*256kB (U) 0*512kB 0*1024kB 0*2048kB 0*4096kB = 17940kB
+[ 2359.618262] 351906 total pagecache pages
+[ 2359.618276] 1048560 pages RAM
+[ 2359.618290] 0 pages HighMem/MovableOnly
+[ 2359.618304] 18642 pages reserved
+[ 2421.266404] mldr: mldr: potentially unexpected fatal signal 11.
+[ 2421.266796] CPU: 0 UID: 0 PID: 15703 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 2421.266836] pc : 00000005b2044888 lr : 00000005b2044888 sp : 000000051d00ba10 nzcv: 20000000
+[ 2421.266871]  x0  0000002d1c0840e0 x1  000000051d00bde0 x2  000000051d00be60
+[ 2421.266897]  x3  ffffffffffffffff x4  0000000000000000 x5  0000000000000000
+[ 2421.266922]  x6  0000000000000016 x7  0000000000000000 x8  0000002d1c0840e0
+[ 2421.266946]  x9  00000000000003f6 x10 00000005b247f000 x11 00000000000003ff
+[ 2421.266971]  x12 00000000000003f6 x13 00000005b2482f60 x14 0000ffff8a97b740
+[ 2421.266994]  x15 000000000003c000 x16 00000005b208c704 x17 0000000000000004
+[ 2421.267018]  x18 0000000092402c00 x19 000000051d00be60 x20 000000051d00bde0
+[ 2421.267042]  x21 000000000000000b x22 00000005b20dc394 x23 0000000000000001
+[ 2421.267066]  x24 00000005b203832c x25 0000000000000010 x26 0000000000000000
+[ 2421.267089]  x27 00000005b203832c x28 0000000000000000 x29 000000051d00bdd0
+[ 2498.264765] warn_alloc: 7 callbacks suppressed
+[ 2498.264786] mldr: page allocation failure: order:7, mode:0x40c40(GFP_NOFS|__GFP_COMP), nodemask=(null)
+[ 2498.265252] CPU: 0 UID: 0 PID: 5909 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 2498.269702] Call trace (host):
+[ 2498.269702] Error
+[ 2498.269702]     at wasm_dump_stacktrace (file:///Users/alex/Development/SimuWeb/public/unkernel/_chunks/core.mjs:22841:57)
+[ 2498.269702]     at show_stack (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x17604)
+[ 2498.269702]     at __dump_stack (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x60e236)
+[ 2498.269702]     at dump_stack_lvl (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x60e216)
+[ 2498.269702]     at __alloc_frozen_pages_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0xff5a9)
+[ 2498.269702]     at ___kmalloc_large_node (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x107c9d)
+[ 2498.269702]     at __kmalloc_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x107fef)
+[ 2498.269702]     at __kvmalloc_node_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x10a9a9)
+[ 2498.269702]     at p9_fcall_init (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x600e69)
+[ 2498.269702]     at p9_client_prepare_req (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x5ff82f)
+[ 2498.270064] Mem-Info:
+[ 2498.270076] active_anon:102104 inactive_anon:877643 isolated_anon:0
+[ 2498.270076]  active_file:1675 inactive_file:1249 isolated_file:0
+[ 2498.270076]  unevictable:0 dirty:0 writeback:0
+[ 2498.270076]  slab_reclaimable:6691 slab_unreclaimable:7328
+[ 2498.270076]  mapped:42229 shmem:222625 pagetables:21831
+[ 2498.270076]  sec_pagetables:0 bounce:0
+[ 2498.270076]  kernel_misc_reclaimable:0
+[ 2498.270076]  free:10026 free_pcp:0 free_cma:0
+[ 2498.270330] Node 0 active_anon:408416kB inactive_anon:3510572kB active_file:6700kB inactive_file:4996kB unevictable:0kB isolated(anon):0kB isolated(file):0kB mapped:168916kB dirty:0kB writeback:0kB shmem:890500kB kernel_stack:3168kB pagetables:87324kB sec_pagetables:0kB all_unreclaimable? no Balloon:0kB gpu_active:0kB gpu_reclaim:0kB
+[ 2498.270414] Normal free:40104kB boost:0kB min:8116kB low:12232kB high:16348kB reserved_highatomic:0kB free_highatomic:0kB active_anon:408416kB inactive_anon:3510572kB active_file:6700kB inactive_file:4996kB unevictable:0kB writepending:0kB zspages:0kB present:4194240kB managed:4119672kB mlocked:0kB bounce:0kB free_pcp:0kB local_pcp:0kB free_cma:0kB
+[ 2498.270499] lowmem_reserve[]: 0 0
+[ 2498.270514] Normal: 3108*4kB (UME) 1391*8kB (UME) 626*16kB (UME) 106*32kB (UE) 35*64kB (UE) 5*128kB (U) 1*256kB (U) 0*512kB 0*1024kB 0*2048kB 0*4096kB = 40104kB
+[ 2498.270566] 225549 total pagecache pages
+[ 2498.270579] 1048560 pages RAM
+[ 2498.270591] 0 pages HighMem/MovableOnly
+[ 2498.270603] 18642 pages reserved
+[ 2507.291404] psi: inconsistent task state! task=5909:mldr cpu=0 psi_flags=0 clear=1 set=4
+[ 2512.546702] mldr: mldr: potentially unexpected fatal signal 11.
+[ 2512.546819] CPU: 0 UID: 0 PID: 17570 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 2512.546852] pc : 00000005810454d0 lr : 0000000581044f08 sp : 000000056200ba10 nzcv: a0000000
+[ 2512.546887]  x0  0000000000000000 x1  0000000000000a05 x2  000000000000000b
+[ 2512.546910]  x3  0000000000000000 x4  0000000000000000 x5  0000000000000000
+[ 2512.546937]  x6  0000000000000083 x7  000000056200ba30 x8  0000000000000083
+[ 2512.546958]  x9  0000000000000001 x10 00000005810433ec x11 0000000030990000
+[ 2512.546980]  x12 0000000046508001 x13 0000000046508001 x14 0000ffff96e6c740
+[ 2512.547001]  x15 000000022e1615b8 x16 000000000000001b x17 00000001c00801a8
+[ 2512.547022]  x18 0000000092402c00 x19 0000000000000998 x20 000000056200bde0
+[ 2512.547042]  x21 000000000000000b x22 000000000000000b x23 00000030005e38c0
+[ 2512.547063]  x24 000000000000000d x25 0000000000000000 x26 0000000000000000
+[ 2512.547084]  x27 0000000000000000 x28 0000000000030002 x29 000000056200bdd0
+[ 2713.891141] warn_alloc: 102 callbacks suppressed
+[ 2713.891161] mldr: page allocation failure: order:6, mode:0x40c40(GFP_NOFS|__GFP_COMP), nodemask=(null)
+[ 2713.896008] CPU: 0 UID: 0 PID: 21627 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 2713.896479] Call trace (host):
+[ 2713.896479] Error
+[ 2713.896479]     at wasm_dump_stacktrace (file:///Users/alex/Development/SimuWeb/public/unkernel/_chunks/core.mjs:22841:57)
+[ 2713.896479]     at show_stack (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x17604)
+[ 2713.896479]     at __dump_stack (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x60e236)
+[ 2713.896479]     at dump_stack_lvl (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x60e216)
+[ 2713.896479]     at __alloc_frozen_pages_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0xff5a9)
+[ 2713.896479]     at ___kmalloc_large_node (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x107c9d)
+[ 2713.896479]     at __kmalloc_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x107fef)
+[ 2713.896479]     at __kvmalloc_node_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x10a9a9)
+[ 2713.896479]     at p9_fcall_init (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x600e69)
+[ 2713.896479]     at p9_client_prepare_req (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x5ff82f)
+[ 2713.896824] Mem-Info:
+[ 2713.896836] active_anon:104406 inactive_anon:879558 isolated_anon:0
+[ 2713.896836]  active_file:428 inactive_file:364 isolated_file:0
+[ 2713.896836]  unevictable:0 dirty:0 writeback:0
+[ 2713.896836]  slab_reclaimable:6634 slab_unreclaimable:7186
+[ 2713.896836]  mapped:40265 shmem:222693 pagetables:21808
+[ 2713.896836]  sec_pagetables:0 bounce:0
+[ 2713.896836]  kernel_misc_reclaimable:0
+[ 2713.896836]  free:8179 free_pcp:0 free_cma:0
+[ 2713.897117] Node 0 active_anon:417624kB inactive_anon:3518232kB active_file:1712kB inactive_file:1456kB unevictable:0kB isolated(anon):0kB isolated(file):0kB mapped:161060kB dirty:0kB writeback:0kB shmem:890772kB kernel_stack:3104kB pagetables:87232kB sec_pagetables:0kB all_unreclaimable? no Balloon:0kB gpu_active:0kB gpu_reclaim:0kB
+[ 2713.897199] Normal free:32716kB boost:24520kB min:32636kB low:36752kB high:40868kB reserved_highatomic:0kB free_highatomic:0kB active_anon:417624kB inactive_anon:3518232kB active_file:1712kB inactive_file:1456kB unevictable:0kB writepending:0kB zspages:0kB present:4194240kB managed:4119672kB mlocked:0kB bounce:0kB free_pcp:0kB local_pcp:0kB free_cma:0kB
+[ 2713.897285] lowmem_reserve[]: 0 0
+[ 2713.897300] Normal: 945*4kB (UME) 1351*8kB (UE) 623*16kB (UE) 117*32kB (UE) 39*64kB (UE) 7*128kB (U) 2*256kB (U) 1*512kB (U) 0*1024kB 0*2048kB 0*4096kB = 32716kB
+[ 2713.897352] 223485 total pagecache pages
+[ 2713.897365] 1048560 pages RAM
+[ 2713.897378] 0 pages HighMem/MovableOnly
+[ 2713.897390] 18642 pages reserved
+[ 2716.566761] darlingserver invoked oom-killer: gfp_mask=0x140cca(GFP_HIGHUSER_MOVABLE|__GFP_COMP), order=0, oom_score_adj=0
+[ 2716.568921] CPU: 0 UID: 0 PID: 768 Comm: darlingserver Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 2716.572104] Call trace (host):
+[ 2716.572104] Error
+[ 2716.572104]     at wasm_dump_stacktrace (file:///Users/alex/Development/SimuWeb/public/unkernel/_chunks/core.mjs:22841:57)
+[ 2716.572104]     at show_stack (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x17604)
+[ 2716.572104]     at __dump_stack (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x60e236)
+[ 2716.572104]     at dump_stack_lvl (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x60e216)
+[ 2716.572104]     at dump_header (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0xbe494)
+[ 2716.572104]     at oom_kill_process (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0xbddbe)
+[ 2716.572104]     at out_of_memory (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0xbd96e)
+[ 2716.572104]     at __alloc_frozen_pages_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0xff3a5)
+[ 2716.572104]     at __folio_alloc_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x1018d9)
+[ 2716.572104]     at __filemap_get_folio_mpol (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0xb798e)
+[ 2716.572440] Mem-Info:
+[ 2716.572452] active_anon:104407 inactive_anon:879866 isolated_anon:0
+[ 2716.572452]  active_file:157 inactive_file:346 isolated_file:0
+[ 2716.572452]  unevictable:0 dirty:0 writeback:0
+[ 2716.572452]  slab_reclaimable:6634 slab_unreclaimable:7310
+[ 2716.572452]  mapped:39873 shmem:222693 pagetables:21810
+[ 2716.572452]  sec_pagetables:0 bounce:0
+[ 2716.572452]  kernel_misc_reclaimable:0
+[ 2716.572452]  free:8033 free_pcp:0 free_cma:0
+[ 2716.572575] Node 0 active_anon:417628kB inactive_anon:3519464kB active_file:628kB inactive_file:1384kB unevictable:0kB isolated(anon):0kB isolated(file):0kB mapped:159492kB dirty:0kB writeback:0kB shmem:890772kB kernel_stack:3104kB pagetables:87240kB sec_pagetables:0kB all_unreclaimable? no Balloon:0kB gpu_active:0kB gpu_reclaim:0kB
+[ 2716.572662] Normal free:32132kB boost:24520kB min:32636kB low:36752kB high:40868kB reserved_highatomic:0kB free_highatomic:0kB active_anon:417628kB inactive_anon:3519464kB active_file:628kB inactive_file:1384kB unevictable:0kB writepending:0kB zspages:0kB present:4194240kB managed:4119672kB mlocked:0kB bounce:0kB free_pcp:0kB local_pcp:0kB free_cma:0kB
+[ 2716.572752] lowmem_reserve[]: 0 0
+[ 2716.572769] Normal: 911*4kB (UME) 1351*8kB (UE) 627*16kB (UME) 117*32kB (UE) 39*64kB (UE) 7*128kB (U) 2*256kB (U) 0*512kB 0*1024kB 0*2048kB 0*4096kB = 32132kB
+[ 2716.572826] 223196 total pagecache pages
+[ 2716.572849] 1048560 pages RAM
+[ 2716.572862] 0 pages HighMem/MovableOnly
+[ 2716.572875] 18642 pages reserved
+[ 2716.572888] Tasks state (memory values in pages):
+[ 2716.572905] [  pid  ]   uid  tgid total_vm      rss rss_anon rss_file rss_shmem pgtables_bytes swapents oom_score_adj name
+[ 2716.572937] [     83]     0    83      377       48       13        0        35    32768        0             0 kwhotplug
+[ 2716.572970] [     89]  1000    89     1147      138      137        1         0    49152        0             0 bash
+[ 2716.573002] [     90]     0    90      313       48        5        0        43    24576        0             0 kwtty
+[ 2716.573034] [    101]     0   101      425       82       39        0        43    36864        0             0 kwtty
+[ 2716.573066] [    102]  1000   102      599       43       42        1         0    40960        0             0 sh
+[ 2716.573099] [    470]  1000   470      599       40       39        1         0    40960        0             0 sh
+[ 2716.573130] [    475]  1000   475     4137      255      255        0         0    81920        0             0 sudo
+[ 2716.573161] [    496]     0   496      573       20       20        0         0    40960        0             0 timeout
+[ 2716.573193] [    497]     0   497      583       37       37        0         0    45056        0             0 darling
+[ 2716.573224] [    768]     0   768    10447     3735     3226        0       509   118784        0             0 darlingserver
+[ 2716.573262] [    913]     0   913    46035     2675      468        0      2207   286720        0             0 mldr
+[ 2716.573294] [    933]     0   933    46226     2515      349        0      2166   385024        0             0 mldr
+[ 2716.573325] [    934]     0   934    83136     2695      428        0      2267   319488        0             0 mldr
+[ 2716.573356] [    937]     0   937     9880     2286      270        0      2016   237568        0             0 mldr
+[ 2716.573396] [    944]     0   944    31818     2579      367        0      2212   323584        0             0 mldr
+[ 2716.573428] [    947]     0   947     9880     1770      425        0      1345   233472        0             0 mldr
+[ 2716.573458] [    949]     0   949    10412     2314      283        0      2031   241664        0             0 mldr
+[ 2716.573490] [    960]     0   960    62279     2550      368        0      2182   319488        0             0 mldr
+[ 2716.573521] [    993]     0   993  1248974    18696    18140        0       556  3342336        0             0 mldr
+[ 2716.573552] [   1247]     0  1247   159987    30814     4721        0     26093   630784        0             0 mtlvk
+[ 2716.573584] [   1352]     0  1352  1237978     1220      658        0       562  3063808        0             0 mldr
+[ 2716.573616] [   1354]     0  1354  1239750     4330     1719        0      2611  3252224        0             0 mldr
+[ 2716.573647] [   2457]     0  2457  1241340     5460     4604        0       856  3170304        0             0 mldr
+[ 2716.573678] [   2459]     0  2459  1237705     1207      643        0       564  3059712        0             0 mldr
+[ 2716.573708] [   2460]     0  2460  1243185    23836    22544        0      1292  3715072        0             0 mldr
+[ 2716.573740] [   2462]     0  2462  1249238     4918     2932        0      1986  3497984        0             0 mldr
+[ 2716.573771] [   2463]     0  2463  1240652     2417     1845        0       572  3100672        0             0 mldr
+[ 2716.573802] [   2464]     0  2464  1244573    11616    10989        0       627  3362816        0             0 mldr
+[ 2716.573833] [   2465]     0  2465  1239956     1558      963        0       595  3104768        0             0 mldr
+[ 2716.573863] [   2470]     0  2470  1238020     1701     1136        0       565  3653632        0             0 mldr
+[ 2716.573895] [   3552]     0  3552  1238366     1333      757        0       576  3203072        0             0 mldr
+[ 2716.573933] [   4310]     0  4310  1240247     4288     1652        0      2636  3219456        0             0 mldr
+[ 2716.573965] [   4313]     0  4313  1220123     1122      549        0       573  3002368        0             0 mldr
+[ 2716.573996] [   5909]     0  5909  1605595   261418   258286        0      3132  8794112        0         -1000 mldr
+[ 2716.574027] [   8951]     0  8951  1240087     2298     1623        0       675  3571712        0             0 mldr
+[ 2716.574059] [  11227]     0 11227  1246702     2058     1477        0       581  3571712        0             0 mldr
+[ 2716.574090] [  13806]     0 13806  1237766     1564      983        0       581  3256320        0             0 mldr
+[ 2716.574122] [  14411]     0 14411  1247192     2934     2348        0       586  3710976        0             0 mldr
+[ 2716.574159] [  24560]     0 24560  1539456   199035   192360        0      6675  7786496        0             0 mldr
+[ 2716.574190] [  30562]     0 30562   953807      381      107        0       274   204800        0             0 mldr
+[ 2716.574223] [  20094]     0 20094  1220917     1784     1205        0       579  3612672        0             0 mldr
+[ 2716.574255] [  20354]     0 20354  1247069   223206   222621        0       585  5320704        0             0 mldr
+[ 2716.574286] [  21785]  1000 21785      571       20       20        0         0    40960        0             0 sleep
+[ 2716.574318] oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),task=mldr,pid=20354,uid=0
+[ 2716.574394] Out of memory: Killed process 20354 (mldr) total-vm:4988276kB, anon-rss:890484kB, file-rss:0kB, shmem-rss:2340kB, UID:0 pgtables:5196kB oom_score_adj:0
+[ 2758.118389] mldr: mldr: potentially unexpected fatal signal 11.
+[ 2758.118692] CPU: 0 UID: 0 PID: 22715 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 2758.118727] pc : 00000005810454d0 lr : 0000000581044f08 sp : 000000056400ba10 nzcv: a0000000
+[ 2758.118767]  x0  0000000000000000 x1  0000000000000ad0 x2  000000000000000b
+[ 2758.118797]  x3  0000000000000000 x4  0000000000000000 x5  0000000000000000
+[ 2758.118822]  x6  0000000000000083 x7  000000056400ba30 x8  0000000000000083
+[ 2758.118848]  x9  0000000000000001 x10 00000005810433ec x11 0000000030990000
+[ 2758.118873]  x12 0000000046508001 x13 0000000046508001 x14 0000ffffabd3a740
+[ 2758.118898]  x15 000000022e1615b8 x16 000000000000001b x17 00000001c00801a8
+[ 2758.118922]  x18 0000000092402c00 x19 0000000000000a60 x20 000000056400bde0
+[ 2758.118948]  x21 000000000000000b x22 000000000000000b x23 00000030005dc240
+[ 2758.118972]  x24 000000000000000d x25 0000000000000000 x26 0000000000000000
+[ 2758.118996]  x27 0000000000000000 x28 0000000000030002 x29 000000056400bdd0
+[ 2966.686796] mldr: mldr: potentially unexpected fatal signal 11.
+[ 2966.687377] CPU: 0 UID: 0 PID: 26545 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 2966.687416] pc : 00000005810454d0 lr : 0000000581044f08 sp : 000000052000ba10 nzcv: a0000000
+[ 2966.687454]  x0  0000000000000000 x1  0000000000000b5d x2  000000000000000b
+[ 2966.687480]  x3  0000000000000000 x4  0000000000000000 x5  0000000000000000
+[ 2966.687504]  x6  0000000000000083 x7  000000052000ba30 x8  0000000000000083
+[ 2966.687531]  x9  0000000000000001 x10 00000005810433ec x11 0000000030990000
+[ 2966.687557]  x12 0000000046508001 x13 0000000046508001 x14 0000ffff88538740
+[ 2966.687581]  x15 000000022e1615b8 x16 000000000000001b x17 00000001c00801a8
+[ 2966.687605]  x18 0000000092402c00 x19 0000000000000b34 x20 000000052000bde0
+[ 2966.687629]  x21 000000000000000b x22 000000000000000b x23 000000300071e7a0
+[ 2966.687652]  x24 000000000000000d x25 0000000000000000 x26 0000000000000000
+[ 2966.687674]  x27 0000000000000000 x28 0000000000030002 x29 000000052000bdd0
+[ 3048.889884] warn_alloc: 56 callbacks suppressed
+[ 3048.889903] mldr: page allocation failure: order:8, mode:0x40c40(GFP_NOFS|__GFP_COMP), nodemask=(null)
+[ 3048.890368] CPU: 0 UID: 0 PID: 27968 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 3048.890908] Call trace (host):
+[ 3048.890908] Error
+[ 3048.890908]     at wasm_dump_stacktrace (file:///Users/alex/Development/SimuWeb/public/unkernel/_chunks/core.mjs:22841:57)
+[ 3048.890908]     at show_stack (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x17604)
+[ 3048.890908]     at __dump_stack (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x60e236)
+[ 3048.890908]     at dump_stack_lvl (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x60e216)
+[ 3048.890908]     at __alloc_frozen_pages_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0xff5a9)
+[ 3048.890908]     at ___kmalloc_large_node (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x107c9d)
+[ 3048.890908]     at __kmalloc_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x107fef)
+[ 3048.890908]     at __kvmalloc_node_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x10a9a9)
+[ 3048.890908]     at p9_fcall_init (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x600e69)
+[ 3048.890908]     at p9_client_prepare_req (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x5ff82f)
+[ 3048.891329] Mem-Info:
+[ 3048.891339] active_anon:113850 inactive_anon:729338 isolated_anon:0
+[ 3048.891339]  active_file:85918 inactive_file:52275 isolated_file:0
+[ 3048.891339]  unevictable:0 dirty:0 writeback:0
+[ 3048.891339]  slab_reclaimable:6724 slab_unreclaimable:7861
+[ 3048.891339]  mapped:117616 shmem:228492 pagetables:21636
+[ 3048.891339]  sec_pagetables:0 bounce:0
+[ 3048.891339]  kernel_misc_reclaimable:0
+[ 3048.891339]  free:10937 free_pcp:0 free_cma:0
+[ 3048.891463] Node 0 active_anon:455400kB inactive_anon:2917352kB active_file:343672kB inactive_file:209100kB unevictable:0kB isolated(anon):0kB isolated(file):0kB mapped:470464kB dirty:0kB writeback:0kB shmem:913968kB kernel_stack:3200kB pagetables:86544kB sec_pagetables:0kB all_unreclaimable? no Balloon:0kB gpu_active:0kB gpu_reclaim:0kB
+[ 3048.891547] Normal free:43748kB boost:0kB min:8116kB low:12232kB high:16348kB reserved_highatomic:0kB free_highatomic:0kB active_anon:455400kB inactive_anon:2917352kB active_file:343672kB inactive_file:209100kB unevictable:0kB writepending:0kB zspages:0kB present:4194240kB managed:4119672kB mlocked:0kB bounce:0kB free_pcp:0kB local_pcp:0kB free_cma:0kB
+[ 3048.891635] lowmem_reserve[]: 0 0
+[ 3048.891651] Normal: 1059*4kB (UME) 2403*8kB (UME) 664*16kB (UME) 122*32kB (UME) 38*64kB (UE) 12*128kB (UM) 5*256kB (UM) 1*512kB (M) 0*1024kB 0*2048kB 0*4096kB = 43748kB
+[ 3048.891704] 366685 total pagecache pages
+[ 3048.891718] 1048560 pages RAM
+[ 3048.891731] 0 pages HighMem/MovableOnly
+[ 3048.891744] 18642 pages reserved
+[ 3062.341205] mldr: mldr: potentially unexpected fatal signal 11.
+[ 3062.341351] CPU: 0 UID: 0 PID: 29010 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 3062.341391] pc : 00000005810454d0 lr : 0000000581044f08 sp : 000000054e00ba10 nzcv: a0000000
+[ 3062.341429]  x0  0000000000000000 x1  0000000000000bd3 x2  000000000000000b
+[ 3062.341456]  x3  0000000000000000 x4  0000000000000000 x5  0000000000000000
+[ 3062.341482]  x6  0000000000000083 x7  000000054e00ba30 x8  0000000000000083
+[ 3062.341513]  x9  0000000000000001 x10 00000005810433ec x11 0000000030990000
+[ 3062.341539]  x12 0000000046508001 x13 0000000046508001 x14 0000ffffb3f0c740
+[ 3062.341564]  x15 000000022e1615b8 x16 000000000000001b x17 00000001c00801a8
+[ 3062.341590]  x18 0000000092402c00 x19 0000000000000b84 x20 000000054e00bde0
+[ 3062.341616]  x21 000000000000000b x22 000000000000000b x23 00000030006cd5e0
+[ 3062.341641]  x24 000000000000000d x25 0000000000000000 x26 0000000000000000
+[ 3062.341665]  x27 0000000000000000 x28 0000000000030002 x29 000000054e00bdd0
+[ 3165.761450] warn_alloc: 5 callbacks suppressed
+[ 3165.761472] mldr: page allocation failure: order:8, mode:0x40c40(GFP_NOFS|__GFP_COMP), nodemask=(null)
+[ 3165.761992] CPU: 0 UID: 0 PID: 30807 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 3165.762204] Call trace (host):
+[ 3165.762204] Error
+[ 3165.762204]     at wasm_dump_stacktrace (file:///Users/alex/Development/SimuWeb/public/unkernel/_chunks/core.mjs:22841:57)
+[ 3165.762204]     at show_stack (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x17604)
+[ 3165.762204]     at __dump_stack (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x60e236)
+[ 3165.762204]     at dump_stack_lvl (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x60e216)
+[ 3165.762204]     at __alloc_frozen_pages_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0xff5a9)
+[ 3165.762204]     at ___kmalloc_large_node (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x107c9d)
+[ 3165.762204]     at __kmalloc_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x107fef)
+[ 3165.762204]     at __kvmalloc_node_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x10a9a9)
+[ 3165.762204]     at p9_fcall_init (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x600e69)
+[ 3165.762204]     at p9_client_prepare_req (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x5ff82f)
+[ 3165.762705] Mem-Info:
+[ 3165.762718] active_anon:116595 inactive_anon:754693 isolated_anon:0
+[ 3165.762718]  active_file:71602 inactive_file:39218 isolated_file:0
+[ 3165.762718]  unevictable:0 dirty:0 writeback:0
+[ 3165.762718]  slab_reclaimable:6728 slab_unreclaimable:7358
+[ 3165.762718]  mapped:124953 shmem:229941 pagetables:21159
+[ 3165.762718]  sec_pagetables:0 bounce:0
+[ 3165.762718]  kernel_misc_reclaimable:0
+[ 3165.762718]  free:11209 free_pcp:0 free_cma:0
+[ 3165.762840] Node 0 active_anon:466380kB inactive_anon:3018772kB active_file:286408kB inactive_file:156872kB unevictable:0kB isolated(anon):0kB isolated(file):0kB mapped:499812kB dirty:0kB writeback:0kB shmem:919764kB kernel_stack:3056kB pagetables:84636kB sec_pagetables:0kB all_unreclaimable? no Balloon:0kB gpu_active:0kB gpu_reclaim:0kB
+[ 3165.762923] Normal free:44836kB boost:0kB min:8116kB low:12232kB high:16348kB reserved_highatomic:0kB free_highatomic:0kB active_anon:466380kB inactive_anon:3018772kB active_file:286408kB inactive_file:156872kB unevictable:0kB writepending:0kB zspages:0kB present:4194240kB managed:4119672kB mlocked:0kB bounce:0kB free_pcp:0kB local_pcp:0kB free_cma:0kB
+[ 3165.763009] lowmem_reserve[]: 0 0
+[ 3165.763026] Normal: 2689*4kB (UME) 1734*8kB (UME) 685*16kB (UME) 143*32kB (UME) 49*64kB (UME) 8*128kB (U) 2*256kB (U) 0*512kB 0*1024kB 0*2048kB 0*4096kB = 44836kB
+[ 3165.763079] 340761 total pagecache pages
+[ 3165.763096] 1048560 pages RAM
+[ 3165.763109] 0 pages HighMem/MovableOnly
+[ 3165.763121] 18642 pages reserved
+[ 3172.426140] mldr: mldr: potentially unexpected fatal signal 11.
+[ 3172.426255] CPU: 0 UID: 0 PID: 31103 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 3172.426289] pc : 00000005810454d0 lr : 0000000581044f08 sp : 000000053200ba10 nzcv: a0000000
+[ 3172.426323]  x0  0000000000000000 x1  0000000000000c12 x2  000000000000000b
+[ 3172.426346]  x3  0000000000000000 x4  0000000000000000 x5  0000000000000000
+[ 3172.426370]  x6  0000000000000083 x7  000000053200ba30 x8  0000000000000083
+[ 3172.426392]  x9  0000000000000001 x10 00000005810433ec x11 0000000030990000
+[ 3172.426414]  x12 0000000046508001 x13 0000000046508001 x14 0000ffff8e131740
+[ 3172.426436]  x15 000000022e1615b8 x16 000000000000001b x17 00000001c00801a8
+[ 3172.426458]  x18 0000000092402c00 x19 0000000000000be0 x20 000000053200bde0
+[ 3172.426480]  x21 000000000000000b x22 000000000000000b x23 000000300066fc80
+[ 3172.426502]  x24 000000000000000d x25 0000000000000000 x26 0000000000000000
+[ 3172.426523]  x27 0000000000000000 x28 0000000000030002 x29 000000053200bdd0
+[ 3268.779151] warn_alloc: 2 callbacks suppressed
+[ 3268.779170] mldr: page allocation failure: order:8, mode:0x40c40(GFP_NOFS|__GFP_COMP), nodemask=(null)
+[ 3268.780136] CPU: 0 UID: 0 PID: 918 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 3268.780379] Call trace (host):
+[ 3268.780379] Error
+[ 3268.780379]     at wasm_dump_stacktrace (file:///Users/alex/Development/SimuWeb/public/unkernel/_chunks/core.mjs:22841:57)
+[ 3268.780379]     at show_stack (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x17604)
+[ 3268.780379]     at __dump_stack (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x60e236)
+[ 3268.780379]     at dump_stack_lvl (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x60e216)
+[ 3268.780379]     at __alloc_frozen_pages_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0xff5a9)
+[ 3268.780379]     at ___kmalloc_large_node (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x107c9d)
+[ 3268.780379]     at __kmalloc_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x107fef)
+[ 3268.780379]     at __kvmalloc_node_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x10a9a9)
+[ 3268.780379]     at p9_fcall_init (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x600e69)
+[ 3268.780379]     at p9_client_prepare_req (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x5ff82f)
+[ 3268.780918] Mem-Info:
+[ 3268.780932] active_anon:119191 inactive_anon:776397 isolated_anon:0
+[ 3268.780932]  active_file:59494 inactive_file:28885 isolated_file:0
+[ 3268.780932]  unevictable:0 dirty:0 writeback:0
+[ 3268.780932]  slab_reclaimable:6742 slab_unreclaimable:7367
+[ 3268.780932]  mapped:115424 shmem:231397 pagetables:21238
+[ 3268.780932]  sec_pagetables:0 bounce:0
+[ 3268.780932]  kernel_misc_reclaimable:0
+[ 3268.780932]  free:9204 free_pcp:0 free_cma:0
+[ 3268.781059] Node 0 active_anon:476764kB inactive_anon:3105588kB active_file:237976kB inactive_file:115540kB unevictable:0kB isolated(anon):0kB isolated(file):0kB mapped:461696kB dirty:0kB writeback:0kB shmem:925588kB kernel_stack:3200kB pagetables:84952kB sec_pagetables:0kB all_unreclaimable? no Balloon:0kB gpu_active:0kB gpu_reclaim:0kB
+[ 3268.781148] Normal free:36816kB boost:0kB min:8116kB low:12232kB high:16348kB reserved_highatomic:0kB free_highatomic:0kB active_anon:476764kB inactive_anon:3105588kB active_file:237976kB inactive_file:115540kB unevictable:0kB writepending:0kB zspages:0kB present:4194240kB managed:4119672kB mlocked:0kB bounce:0kB free_pcp:0kB local_pcp:0kB free_cma:0kB
+[ 3268.781241] lowmem_reserve[]: 0 0
+[ 3268.781257] Normal: 628*4kB (UME) 1552*8kB (UME) 818*16kB (UME) 143*32kB (UME) 42*64kB (UME) 8*128kB (U) 2*256kB (U) 0*512kB 0*1024kB 0*2048kB 0*4096kB = 36816kB
+[ 3268.781311] 319776 total pagecache pages
+[ 3268.781325] 1048560 pages RAM
+[ 3268.781338] 0 pages HighMem/MovableOnly
+[ 3268.781351] 18642 pages reserved
+[ 3275.359289] mldr: mldr: potentially unexpected fatal signal 11.
+[ 3275.359435] CPU: 0 UID: 0 PID: 1064 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 3275.359472] pc : 00000005810454d0 lr : 0000000581044f08 sp : 000000054c00ba10 nzcv: a0000000
+[ 3275.359508]  x0  0000000000000000 x1  0000000000000c87 x2  000000000000000b
+[ 3275.359534]  x3  0000000000000000 x4  0000000000000000 x5  0000000000000000
+[ 3275.359558]  x6  0000000000000083 x7  000000054c00ba30 x8  0000000000000083
+[ 3275.359582]  x9  0000000000000001 x10 00000005810433ec x11 0000000030990000
+[ 3275.359606]  x12 0000000046508001 x13 0000000046508001 x14 0000ffffb011e740
+[ 3275.359630]  x15 000000022e1615b8 x16 000000000000001b x17 00000001c00801a8
+[ 3275.359654]  x18 0000000092402c00 x19 0000000000000c39 x20 000000054c00bde0
+[ 3275.359678]  x21 000000000000000b x22 000000000000000b x23 0000003000636a60
+[ 3275.359701]  x24 000000000000000d x25 0000000000000000 x26 0000000000000000
+[ 3275.359724]  x27 0000000000000000 x28 0000000000030002 x29 000000054c00bdd0
+[ 3290.389803] warn_alloc: 5 callbacks suppressed
+[ 3290.389808] mldr: page allocation failure: order:8, mode:0x40c40(GFP_NOFS|__GFP_COMP), nodemask=(null)
+[ 3290.389971] CPU: 0 UID: 0 PID: 1416 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 3290.390181] Call trace (host):
+[ 3290.390181] Error
+[ 3290.390181]     at wasm_dump_stacktrace (file:///Users/alex/Development/SimuWeb/public/unkernel/_chunks/core.mjs:22841:57)
+[ 3290.390181]     at show_stack (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x17604)
+[ 3290.390181]     at __dump_stack (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x60e236)
+[ 3290.390181]     at dump_stack_lvl (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x60e216)
+[ 3290.390181]     at __alloc_frozen_pages_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0xff5a9)
+[ 3290.390181]     at ___kmalloc_large_node (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x107c9d)
+[ 3290.390181]     at __kmalloc_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x107fef)
+[ 3290.390181]     at __kvmalloc_node_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x10a9a9)
+[ 3290.390181]     at p9_fcall_init (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x600e69)
+[ 3290.390181]     at p9_client_prepare_req (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x5ff82f)
+[ 3290.390541] Mem-Info:
+[ 3290.390552] active_anon:119393 inactive_anon:780884 isolated_anon:0
+[ 3290.390552]  active_file:50203 inactive_file:33004 isolated_file:0
+[ 3290.390552]  unevictable:0 dirty:0 writeback:0
+[ 3290.390552]  slab_reclaimable:6742 slab_unreclaimable:7389
+[ 3290.390552]  mapped:86395 shmem:231399 pagetables:21692
+[ 3290.390552]  sec_pagetables:0 bounce:0
+[ 3290.390552]  kernel_misc_reclaimable:0
+[ 3290.390552]  free:9214 free_pcp:0 free_cma:0
+[ 3290.390680] Node 0 active_anon:477572kB inactive_anon:3123536kB active_file:200812kB inactive_file:132016kB unevictable:0kB isolated(anon):0kB isolated(file):0kB mapped:345580kB dirty:0kB writeback:0kB shmem:925596kB kernel_stack:3264kB pagetables:86768kB sec_pagetables:0kB all_unreclaimable? no Balloon:0kB gpu_active:0kB gpu_reclaim:0kB
+[ 3290.390765] Normal free:36856kB boost:0kB min:8116kB low:12232kB high:16348kB reserved_highatomic:0kB free_highatomic:0kB active_anon:477572kB inactive_anon:3123536kB active_file:200812kB inactive_file:132016kB unevictable:0kB writepending:0kB zspages:0kB present:4194240kB managed:4119672kB mlocked:0kB bounce:0kB free_pcp:0kB local_pcp:0kB free_cma:0kB
+[ 3290.390856] lowmem_reserve[]: 0 0
+[ 3290.390872] Normal: 496*4kB (UME) 1601*8kB (UME) 765*16kB (UME) 167*32kB (UME) 44*64kB (UME) 9*128kB (UM) 2*256kB (U) 0*512kB 0*1024kB 0*2048kB 0*4096kB = 36856kB
+[ 3290.390931] 314606 total pagecache pages
+[ 3290.390944] 1048560 pages RAM
+[ 3290.390960] 0 pages HighMem/MovableOnly
+[ 3290.390973] 18642 pages reserved
+[ 3301.526921] warn_alloc: 21 callbacks suppressed
+[ 3301.526952] mldr: page allocation failure: order:8, mode:0x40c40(GFP_NOFS|__GFP_COMP), nodemask=(null)
+[ 3301.527272] CPU: 0 UID: 0 PID: 986 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 3301.527665] Call trace (host):
+[ 3301.527665] Error
+[ 3301.527665]     at wasm_dump_stacktrace (file:///Users/alex/Development/SimuWeb/public/unkernel/_chunks/core.mjs:22841:57)
+[ 3301.527665]     at show_stack (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x17604)
+[ 3301.527665]     at __dump_stack (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x60e236)
+[ 3301.527665]     at dump_stack_lvl (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x60e216)
+[ 3301.527665]     at __alloc_frozen_pages_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0xff5a9)
+[ 3301.527665]     at ___kmalloc_large_node (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x107c9d)
+[ 3301.527665]     at __kmalloc_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x107fef)
+[ 3301.527665]     at __kvmalloc_node_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x10a9a9)
+[ 3301.527665]     at p9_fcall_init (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x600e69)
+[ 3301.527665]     at p9_client_prepare_req (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x5ff82f)
+[ 3301.528701] Mem-Info:
+[ 3301.528731] active_anon:119528 inactive_anon:782876 isolated_anon:0
+[ 3301.528731]  active_file:52286 inactive_file:26109 isolated_file:0
+[ 3301.528731]  unevictable:0 dirty:0 writeback:0
+[ 3301.528731]  slab_reclaimable:6742 slab_unreclaimable:7381
+[ 3301.528731]  mapped:91554 shmem:231411 pagetables:21342
+[ 3301.528731]  sec_pagetables:0 bounce:0
+[ 3301.528731]  kernel_misc_reclaimable:0
+[ 3301.528731]  free:12261 free_pcp:0 free_cma:0
+[ 3301.529057] Node 0 active_anon:478112kB inactive_anon:3131504kB active_file:209144kB inactive_file:104436kB unevictable:0kB isolated(anon):0kB isolated(file):0kB mapped:366216kB dirty:0kB writeback:0kB shmem:925644kB kernel_stack:3200kB pagetables:85368kB sec_pagetables:0kB all_unreclaimable? no Balloon:0kB gpu_active:0kB gpu_reclaim:0kB
+[ 3301.529253] Normal free:49044kB boost:0kB min:8116kB low:12232kB high:16348kB reserved_highatomic:0kB free_highatomic:0kB active_anon:478112kB inactive_anon:3131504kB active_file:209144kB inactive_file:104436kB unevictable:0kB writepending:0kB zspages:0kB present:4194240kB managed:4119672kB mlocked:0kB bounce:0kB free_pcp:0kB local_pcp:0kB free_cma:0kB
+[ 3301.529458] lowmem_reserve[]: 0 0
+[ 3301.529492] Normal: 2059*4kB (UME) 1997*8kB (UME) 904*16kB (UME) 184*32kB (UME) 46*64kB (UME) 8*128kB (U) 2*256kB (U) 0*512kB 0*1024kB 0*2048kB 0*4096kB = 49044kB
+[ 3301.529608] 309806 total pagecache pages
+[ 3301.529638] 1048560 pages RAM
+[ 3301.529702] 0 pages HighMem/MovableOnly
+[ 3301.529733] 18642 pages reserved

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#06070a" />
+    <meta
+      name="description"
+      content="SimuWeb — QEMU compiled to WebAssembly, running an AArch64 guest inside an iPhone-style device shell."
+    />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
+    <title>SimuWeb — QEMU on WebAssembly</title>
+    <!-- Enables cross-origin isolation on static hosts that cannot set COOP/COEP. -->
+    <script src="%BASE_URL%coi-serviceworker.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

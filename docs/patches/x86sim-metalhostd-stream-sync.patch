@@ -1,0 +1,144 @@
+--- a/vkmtl.m
++++ b/vkmtl.m
+@@ -34,6 +34,7 @@
+ #import <errno.h>
+ #import <string.h>
+ #import <unistd.h>
++#import <sys/resource.h>
+ #include "vkmtl_proto.h"
+ 
+ #define VKLOG(...) do { fprintf(stderr, "vkmtl: " __VA_ARGS__); fputc('\n', stderr); fflush(stderr); } while (0)
+@@ -52,7 +53,7 @@
+ static _Atomic uint64_t g_seq = 1;
+ static _Atomic uint64_t g_next_id = 1;
+ 
+-typedef struct pending { uint64_t seq; void* data; uint32_t size; int done; struct pending* next; } pending;
++typedef struct pending { uint64_t seq; void* data; uint32_t size; int done; struct pending* next; void* dest; uint32_t dest_len; int32_t status; } pending;
+ static pending* g_pending;
+ static pthread_mutex_t g_plock = PTHREAD_MUTEX_INITIALIZER;
+ static pthread_cond_t g_pcond = PTHREAD_COND_INITIALIZER;
+@@ -121,6 +122,23 @@
+ }
+ static void* vk_call(uint32_t op, const void* payload, uint32_t size, uint32_t* out_size) { return vk_call_fd(op, payload, size, -1, out_size); }
+ 
++// x86Sim: BUF_READ whose reply is read straight into the caller's buffer by the reader thread. The reply (up to the
++// size of the screen surface) is not malloc'd in metalhostd: copying it through a fresh heap block every frame
++// grew metalhostd by the size of the copy per command buffer under Darling's allocator.
++static int vk_call_read_into(uint64_t id, uint64_t off, uint64_t len, void* dest) {
++	pending p = { atomic_fetch_add(&g_seq, 1), NULL, 0, 0, NULL, dest, (uint32_t)len, -1 };
++	pthread_mutex_lock(&g_plock);
++	p.next = g_pending; g_pending = &p;
++	pthread_mutex_unlock(&g_plock);
++	uint64_t q[3] = { id, off, len };
++	vk_send_seq(VKMTL_BUF_READ, p.seq, q, sizeof(q), -1);
++	pthread_mutex_lock(&g_plock);
++	while (!p.done && g_sock >= 0) pthread_cond_wait(&g_pcond, &g_plock);
++	for (pending** pp = &g_pending; *pp; pp = &(*pp)->next) if (*pp == &p) { *pp = p.next; break; }
++	pthread_mutex_unlock(&g_plock);
++	return p.done ? p.status : -1;
++}
++
+ @class VKMTLCommandBuffer;
+ static void vk_cb_done(uint64_t cb, uint32_t status, uint32_t error, double start, double end);
+ 
+@@ -130,6 +148,40 @@
+ 	for (;;) {
+ 		vkmtl_hdr h;
+ 		if (read_all(g_sock, &h, sizeof(h)) < 0) break;
++		if (h.op & VKMTL_REPLY) {
++			pthread_mutex_lock(&g_plock);
++			pending* p = NULL;
++			for (pending* q = g_pending; q; q = q->next) if (q->seq == h.seq) { p = q; break; }
++			int direct = p && p->dest;
++			pthread_mutex_unlock(&g_plock);
++			if (direct) {
++				int32_t st = -1;
++				uint32_t rem = h.size;
++				if (rem >= 8) {
++					uint32_t head[2];
++					if (read_all(g_sock, head, 8) < 0) { p->done = 1; pthread_mutex_lock(&g_plock); pthread_cond_broadcast(&g_pcond); pthread_mutex_unlock(&g_plock); break; }
++					st = (int32_t)head[0];
++					rem -= 8;
++					if (st == 0 && rem == p->dest_len) {
++						if (read_all(g_sock, p->dest, rem) < 0) { p->done = 1; pthread_mutex_lock(&g_plock); pthread_cond_broadcast(&g_pcond); pthread_mutex_unlock(&g_plock); break; }
++						rem = 0;
++						p->status = 0;
++					}
++				}
++				while (rem) {
++					char tmp[4096];
++					uint32_t n = rem < sizeof(tmp) ? rem : (uint32_t)sizeof(tmp);
++					if (read_all(g_sock, tmp, n) < 0) break;
++					rem -= n;
++				}
++				if (p->status != 0) p->status = st ? st : -1;
++				p->done = 1;
++				pthread_mutex_lock(&g_plock);
++				pthread_cond_broadcast(&g_pcond);
++				pthread_mutex_unlock(&g_plock);
++				continue;
++			}
++		}
+ 		void* data = h.size ? malloc(h.size) : NULL;
+ 		if (h.size && read_all(g_sock, data, h.size) < 0) { free(data); break; }
+ 		if (h.op & VKMTL_REPLY) {
+@@ -348,17 +400,20 @@
+ 	return self;
+ }
+ - (void)pushToGPU {
+-	wbuf b = { 0 };
+-	wb_u64(&b, _vkid); wb_u64(&b, 0); wb_u64(&b, _length); wb_put(&b, _contents, _length);
+-	vk_send(VKMTL_BUF_WRITE, b.p, (uint32_t)b.n);
+-	free(b.p);
++	if (!_length) return;
++	uint64_t pre[3] = { _vkid, 0, _length };
++	vkmtl_hdr h = { VKMTL_BUF_WRITE, (uint32_t)(sizeof(pre) + _length), 0 };
++	pthread_mutex_lock(&g_send_lock);
++	if (g_sock >= 0) {
++		write_all(g_sock, &h, sizeof(h));
++		write_all(g_sock, pre, sizeof(pre));
++		write_all(g_sock, _contents, _length);
++	}
++	pthread_mutex_unlock(&g_send_lock);
+ }
+ - (void)pullFromGPU {
+-	uint64_t q[3] = { _vkid, 0, _length };
+-	uint32_t rs = 0;
+-	char* r = vk_call(VKMTL_BUF_READ, q, sizeof(q), &rs);
+-	if (r && rs >= 8 + _length && *(int32_t*)r == 0) memcpy(_contents, r + 8, _length);
+-	free(r);
++	if (!_length) return;
++	if (vk_call_read_into(_vkid, 0, _length, _contents) != 0) VKLOG("buffer %llu: BUF_READ failed", _vkid);
+ }
+ - (void)dealloc {
+ 	if (_copied) {
+@@ -383,6 +438,11 @@
+ - (BOOL)isSparse { return NO; }
+ @end
+ 
++static int vk_rss_kb(void) {
++	struct rusage ru;
++	if (getrusage(RUSAGE_SELF, &ru) != 0) return -1;
++	return (int)ru.ru_maxrss;
++}
+ static void vk_push_copied(void) {
+ 	pthread_mutex_lock(&g_copied_lock);
+ 	for (NSValue* v in g_copiedBuffers) [(VKMTLBuffer*)v.nonretainedObjectValue pushToGPU];
+@@ -1792,6 +1852,17 @@
+ }
+ - (void)finishWithStatus:(uint32_t)st error:(uint32_t)er start:(double)t0 end:(double)t1 {
+ 	vk_pull_copied();
++	{
++		static _Atomic uint64_t vk_fin;
++		uint64_t fin = atomic_fetch_add(&vk_fin, 1) + 1;
++		if (fin % 50 == 0) {
++			size_t nb = 0, bytes = 0;
++			pthread_mutex_lock(&g_copied_lock);
++			for (NSValue* v in g_copiedBuffers) { VKMTLBuffer* b = (VKMTLBuffer*)v.nonretainedObjectValue; nb++; bytes += b->_length; }
++			pthread_mutex_unlock(&g_copied_lock);
++			VKLOG("diag: cbs=%llu rss=%dKB copied=%zu/%zuKB", (unsigned long long)fin, vk_rss_kb(), nb, bytes / 1024);
++		}
++	}
+ 	NSArray* done;
+ 	@synchronized (self) {
+ 		_start = t0; _end = t1;

@@ -1,0 +1,10 @@
+[0m[1m[31merror[0m: Uncaught (in promise) BootError: cannot allocate the kernel's memory (WebAssembly.Memory, 32-bit): 8192 MiB: more than 4 GiB needs the wasm64 (memory64) kernel
+		throw new BootError(err.name === "MemoryAllocationError" ? "memory" : "boot", err.message, { cause: e });
+[0m[31m		      ^[0m
+    at [0m[1m[3mcreateKernelOn[0m ([0m[2m[38;5;245mfile:///Users/alex/Development/SimuWeb/[0m[0m[36mpublic/unkernel/_chunks/core.mjs[0m:[0m[33m29118[0m:[0m[33m9[0m)
+    at async [0m[2m[38;5;245mfile:///Users/alex/Development/SimuWeb/[0m[0m[36mscripts/live-node-a.mjs[0m:[0m[33m111[0m:[0m[33m12[0m
+Caused by: MemoryAllocationError: cannot allocate the kernel's memory (WebAssembly.Memory, 32-bit): 8192 MiB: more than 4 GiB needs the wasm64 (memory64) kernel
+    at [0m[1m[3mKernel.allocateMemory[0m ([0m[2m[38;5;245mfile:///Users/alex/Development/SimuWeb/[0m[0m[36mpublic/unkernel/_chunks/core.mjs[0m:[0m[33m22951[0m:[0m[33m31[0m)
+    at [0m[1m[3mKernel.boot[0m ([0m[2m[38;5;245mfile:///Users/alex/Development/SimuWeb/[0m[0m[36mpublic/unkernel/_chunks/core.mjs[0m:[0m[33m22977[0m:[0m[33m29[0m)
+    at [0m[1m[3mcreateKernelOn[0m ([0m[2m[38;5;245mfile:///Users/alex/Development/SimuWeb/[0m[0m[36mpublic/unkernel/_chunks/core.mjs[0m:[0m[33m29109[0m:[0m[33m25[0m)
+    at async [0m[2m[38;5;245mfile:///Users/alex/Development/SimuWeb/[0m[0m[36mscripts/live-node-a.mjs[0m:[0m[33m111[0m:[0m[33m12[0m

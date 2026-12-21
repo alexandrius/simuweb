@@ -1,0 +1,35 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>unkernel browser boot</title></head>
+<body>
+<pre id="log" style="white-space:pre-wrap;font:12px monospace"></pre>
+<script>
+  window.__boot = { text: '', done: false, error: null };
+  const log = (s) => {
+    window.__boot.text += s;
+    document.getElementById('log').textContent = window.__boot.text;
+  };
+  window.addEventListener('error', (e) => { window.__boot.error = String(e.message); log('\n[window error] ' + e.message + '\n'); });
+  window.addEventListener('unhandledrejection', (e) => { window.__boot.error = String(e.reason); log('\n[unhandled] ' + e.reason + '\n'); });
+</script>
+<script type="module">
+  import { createKernel } from './unkernel/web.mjs';
+  (async () => {
+    try {
+      log('[page] loading kernel...\n');
+      const vm = await createKernel({ distro: '/unkernel/debian.erofs' });
+      log('[page] kernel created\n');
+      vm.onOutput((bytes) => log(new TextDecoder().decode(bytes)));
+      vm.write("uname -a; cat /etc/os-release; echo BROWSER_BOOT_OK; poweroff\n");
+      const { code, kind } = await vm.exited;
+      log(`\n[page] exited code=${code} kind=${kind}\n`);
+      window.__boot.done = true;
+    } catch (e) {
+      window.__boot.error = String(e && e.stack || e);
+      log('\n[boot error] ' + (e && e.stack || e) + '\n');
+      window.__boot.done = true;
+    }
+  })();
+</script>
+</body>
+</html>

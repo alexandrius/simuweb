@@ -1,0 +1,146 @@
+--- a/src/startup/mldr/mldr.c
++++ b/src/startup/mldr/mldr.c
+@@ -113,6 +113,13 @@
+ 
+ static const char* dyld_path = INSTALL_PREFIX "/libexec/darling/usr/lib/dyld";
+ 
++#if defined(__aarch64__)
++// Native arm64 simulator processes do not need the x86_64 Dynarmic re-exec, but
++// they still need Apple's dyld_sim and x86Sim's foreign-libSystem compatibility.
++static bool native_arm64_simulator = false;
++static char native_arm64_exe[8192];
++#endif
++
+ struct sockaddr_un __dserver_socket_address_data = {
+ 	.sun_family = AF_UNIX,
+ 	.sun_path = "\0",
+@@ -376,6 +383,60 @@
+ static unsigned int inherited_nofile[2];
+ static bool have_inherited_nofile = false;
+ 
++#if defined(__aarch64__)
++static void setup_native_arm64_simulator(const char* filename, struct load_results* lr)
++{
++	if (!native_arm64_simulator)
++		return;
++
++	// dyld_sim maps its shared cache with MAP_FIXED in this range. Keep it
++	// free before any libraries or the main stack are mapped.
++	if (getenv("DYLD_SHARED_CACHE_DIR") != NULL) {
++		void* p = mmap((void*) 0x1C0000000ULL, 0x100000000ULL, PROT_NONE,
++			MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED_NOREPLACE, -1, 0);
++		if (p == MAP_FAILED)
++			fprintf(stderr, "mldr: cannot reserve dyld_sim shared-cache range: %s\n", strerror(errno));
++	}
++
++	// The path guest code sees (also used by proc_pidpath and the simulator's
++	// libSystem compatibility checks).
++	if (strncmp(filename, "/Volumes/SystemRoot", sizeof("/Volumes/SystemRoot") - 1) == 0) {
++		snprintf(native_arm64_exe, sizeof(native_arm64_exe), "%s", filename);
++	} else if (lr->root_path && strncmp(filename, lr->root_path, lr->root_path_length) == 0) {
++		snprintf(native_arm64_exe, sizeof(native_arm64_exe), "%s", filename + lr->root_path_length);
++	} else if (lr->root_path) {
++		snprintf(native_arm64_exe, sizeof(native_arm64_exe), "/Volumes/SystemRoot%s", filename);
++	} else {
++		snprintf(native_arm64_exe, sizeof(native_arm64_exe), "%s", filename);
++	}
++
++	// mldr later compacts envp in place, so its strings must remain contiguous.
++	// Build a fresh contiguous block with the per-process marker appended.
++	size_t total = strlen("X86SIM_A64_EXE=") + strlen(native_arm64_exe) + 1;
++	for (size_t i = 0; i < lr->envc; i++)
++		total += strlen(lr->envp[i]) + 1;
++	char* strings = malloc(total);
++	char** envp = malloc((lr->envc + 2) * sizeof(char*));
++	if (!strings || !envp) {
++		fprintf(stderr, "mldr: out of memory setting up simulator environment\n");
++		exit(1);
++	}
++	char* out = strings;
++	for (size_t i = 0; i < lr->envc; i++) {
++		size_t len = strlen(lr->envp[i]) + 1;
++		memcpy(out, lr->envp[i], len);
++		envp[i] = out;
++		out += len;
++	}
++	int len = snprintf(out, total - (size_t) (out - strings), "X86SIM_A64_EXE=%s", native_arm64_exe);
++	envp[lr->envc] = out;
++	envp[lr->envc + 1] = NULL;
++	lr->envp = envp;
++	lr->envc += 1;
++	(void) len;
++}
++#endif
++
+ int main(int argc, char** argv, char** envp)
+ {
+ 	void** sp;
+@@ -437,6 +498,10 @@
+ 
+ 	process_special_env(&mldr_load_results);
+ 
++#if defined(__aarch64__)
++	setup_native_arm64_simulator(filename, &mldr_load_results);
++#endif
++
+ 	exec_path = filename;
+ #ifdef __x86_64__
+ 	arm64_reexec(filename, argv, envp, &mldr_load_results);
+@@ -557,6 +622,10 @@
+ 	if (arm64_exe != NULL)
+ 		filename = (char*) arm64_exe;
+ #endif
++#if defined(__aarch64__)
++	if (native_arm64_simulator)
++		filename = native_arm64_exe;
++#endif
+ 	if (dserver_rpc_set_executable_path(filename, strlen(filename)) < 0) {
+ 		fprintf(stderr, "Failed to tell darlingserver about our executable path\n");
+ 		exit(1);
+@@ -807,6 +876,16 @@
+ 		lr->root_path = root_path;
+ 		lr->root_path_length = strlen(lr->root_path);
+ 	}
++
++#if defined(__aarch64__)
++	// A simulator process is marked by DYLD_ROOT_PATH. On native arm64 it
++	// runs Apple's dyld_sim directly; only x86_64 hosts re-exec through
++	// arm64host and the Dynarmic translator.
++	str = getenv("DYLD_ROOT_PATH");
++	if (str == NULL || *str == '\0')
++		str = getenv("__mldr_DYLD_ROOT_PATH");
++	native_arm64_simulator = (str != NULL && *str != '\0');
++#endif
+ };
+ 
+ static void unset_special_env() {
+--- a/src/startup/mldr/loader.c
++++ b/src/startup/mldr/loader.c
+@@ -569,6 +569,27 @@
+ 				size_t length;
+ 				static char path_buffer[4096];
+ 
++#if defined(__aarch64__)
++				// Native arm64 simulator process: always run Apple's dyld_sim.
++				// The runtime's own binaries still name /usr/lib/dyld, which
++				// does not exist in the iOS runtime root.
++				if (native_arm64_simulator)
++				{
++					static const char sim_linker[] = "/usr/lib/dyld_sim";
++					if (lr->root_path != NULL)
++						length = snprintf(path_buffer, sizeof(path_buffer), "%s%s", lr->root_path, sim_linker);
++					else
++						length = snprintf(path_buffer, sizeof(path_buffer), "%s", sim_linker);
++					if (length >= sizeof(path_buffer))
++					{
++						fprintf(stderr, "Dynamic loader path too long");
++						exit(1);
++					}
++					load(path_buffer, header.cputype, true, NULL, lr);
++					break;
++				}
++#endif
++
+ 				if (lr->root_path != NULL)
+ 				{
+ 					const size_t root_len = strlen(lr->root_path);

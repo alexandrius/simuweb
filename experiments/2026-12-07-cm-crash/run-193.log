@@ -1,0 +1,82 @@
+[    0.010427] kwemu: features fp asimd aes pmull sha1 sha2 crc32 atomics cpuid sha3 sha512 (kwemu implements 0xff, enabled 0xff)
+[    0.011672] Memory: 4117392K/4194240K available (0K kernel code, 671K rwdata, 836K rodata, 24K init, 9529K bss, 76160K reserved, 0K cma-reserved)
+[    0.013706] devtmpfs: initialized
+[    0.014423] posixtimers hash table entries: 512 (order: 0, 4096 bytes, linear)
+[    0.014486] futex hash table entries: 256 (6144 bytes on 1 NUMA nodes, total 6 KiB, linear).
+[    0.014828] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.016021] usbcore: registered new interface driver usbfs
+[    0.016074] usbcore: registered new interface driver hub
+[    0.016103] usbcore: registered new device driver usb
+[    0.016154] videodev: Linux video capture interface: v2.00
+[    0.016195] Advanced Linux Sound Architecture Driver Initialized.
+[    0.017615] Bluetooth: Core ver 2.22
+[    0.017643] NET: Registered PF_BLUETOOTH protocol family
+[    0.017669] Bluetooth: HCI device and connection manager initialized
+[    0.017710] Bluetooth: HCI socket layer initialized
+[    0.017736] Bluetooth: L2CAP socket layer initialized
+[    0.017769] Bluetooth: SCO socket layer initialized
+[    0.017874] clocksource: Switched to clocksource wasm_clock
+[    0.018919] NET: Registered PF_INET protocol family
+[    0.019054] IP idents hash table entries: 65536 (order: 7, 524288 bytes, linear)
+[    0.020561] tcp_listen_portaddr_hash hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.020621] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.020662] TCP established hash table entries: 32768 (order: 6, 262144 bytes, linear)
+[    0.020746] TCP bind hash table entries: 32768 (order: 7, 524288 bytes, linear)
+[    0.020862] TCP: Hash tables configured (established 32768 bind 32768)
+[    0.020990] UDP hash table entries: 2048 (order: 5, 131072 bytes, linear)
+[    0.021146] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.021864] Unpacking initramfs...
+[    0.023372] workingset: timestamp_bits=62 (anon: 57) max_order=20 bucket_order=0 (anon: 0)
+[    0.023775] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+[    0.023910] fuse: init (API version 7.46)
+[    0.023973] 9p: Installing v9fs 9p2000 file system support
+[    0.024295] io scheduler mq-deadline registered
+[    0.024328] io scheduler kyber registered
+[    0.024413] kwfb: no host display
+[    0.025986] Freeing initrd memory: 1568K
+[    0.029659] kwblk: wda: 74 MiB, ro
+[    0.029961] kwblk: wdb: 4096 MiB, ro, flush
+[    0.030074] loop: module loaded
+[    0.030141] kwshm: no host shm
+[    0.030265] kwnet: no host network
+[    0.030401] tun: Universal TUN/TAP device driver, 1.6
+[    0.030621] usbcore: registered new interface driver ch341
+[    0.030655] usbserial: USB Serial support registered for ch341-uart
+[    0.030697] usbcore: registered new interface driver cp210x
+[    0.030742] usbserial: USB Serial support registered for cp210x
+[    0.030793] usbcore: registered new interface driver ftdi_sio
+[    0.030831] usbserial: USB Serial support registered for FTDI USB Serial Device
+[    0.030878] usbcore: registered new interface driver pl2303
+[    0.030909] usbserial: USB Serial support registered for pl2303
+[    0.030997] kwinput: no host input
+[    0.031313] kwcam: no host camera
+[    0.031497] kwsnd: no host audio
+[    0.032010] NET: Registered PF_PACKET protocol family
+[    0.032164] 9pnet: Installing 9P2000 support
+[    0.032232] NET: Registered PF_VSOCK protocol family
+[    0.032317] kwvsock: host vsock, guest CID 3
+[    0.032902] registered taskstats version 1
+[    0.036101] ALSA device list:
+[    0.036130]   No soundcards found.
+[    0.036600] Freeing unused kernel image (initmem) memory: 24K
+[    0.036631] This architecture does not have kernel memory protection.
+[    0.036836] Run /init as init process
+[    0.076982] erofs (device wda): mounted with root inode @ nid 128.
+Welcome to Debian GNU/Linux 13 (trixie) on unkernel (aarch64)
+[?2004h]0;user@unkernel: ~[36m~ [35m⇒[0m [    1.583299] EXT4-fs (wdb): mounted filesystem 9732915d-bea7-4f39-8ea7-a5a6f9a6680f ro with ordered data mode. Quota mode: disabled.
+[    7.056954] overlay: filesystem on /proc/self/fd/3 not supported as upperdir
+[    7.057177] overlay: filesystem on /proc/self/fd/3 not supported as upperdir
+[ 1545.999276] mldr: mldr: potentially unexpected fatal signal 4.
+[ 1545.999971] CPU: 0 UID: 0 PID: 8309 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 1546.000045] pc : 00000001d421732c lr : 00000001d6771f90 sp : 0000ffff83e5aec0 nzcv: 80000000
+[ 1546.000095]  x0  000000301c7c2ad0 x1  0000003023f9e000 x2  00000002384cf83d
+[ 1546.000130]  x3  0000ffff83e5add0 x4  0000000000000010 x5  0000ffff83e5a1c8
+[ 1546.000168]  x6  0000ffff83e5a1c4 x7  0000ffff83e5a1b8 x8  000000301c7c2ae0
+[ 1546.000199]  x9  ffffffffffffffff x10 00000006d047f000 x11 00000000000003ff
+[ 1546.000231]  x12 0000000000000112 x13 00000006d0480120 x14 0000ffff83dd9740
+[ 1546.000261]  x15 000000022e1797e8 x16 00000001d4217328 x17 00000001c00802b4
+[ 1546.000292]  x18 0000000092402c00 x19 000000301c7c3010 x20 000000301c7c2ad0
+[ 1546.000323]  x21 0000ffff83e5b8e0 x22 0000ffff83e5b130 x23 00000006d4014000
+[ 1546.000354]  x24 00000006d40140b0 x25 0000000000000055 x26 0000ffff83dd9750
+[ 1546.000384]  x27 0000ffff83d4a000 x28 0000ffff83dd9020 x29 0000ffff83e5aed0
+[ 2021.833494] psi: inconsistent task state! task=8697:mldr cpu=0 psi_flags=0 clear=1 set=4

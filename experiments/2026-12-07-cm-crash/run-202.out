@@ -1,0 +1,110 @@
+[    0.013795] kwemu: features fp asimd aes pmull sha1 sha2 crc32 atomics cpuid sha3 sha512 (kwemu implements 0xff, enabled 0xff)
+[    0.015242] Memory: 4117392K/4194240K available (0K kernel code, 671K rwdata, 836K rodata, 24K init, 9529K bss, 76160K reserved, 0K cma-reserved)
+[    0.017720] devtmpfs: initialized
+[    0.018570] posixtimers hash table entries: 512 (order: 0, 4096 bytes, linear)
+[    0.018648] futex hash table entries: 256 (6144 bytes on 1 NUMA nodes, total 6 KiB, linear).
+[    0.019059] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.020536] usbcore: registered new interface driver usbfs
+[    0.020605] usbcore: registered new interface driver hub
+[    0.020643] usbcore: registered new device driver usb
+[    0.020710] videodev: Linux video capture interface: v2.00
+[    0.020763] Advanced Linux Sound Architecture Driver Initialized.
+[    0.022574] Bluetooth: Core ver 2.22
+[    0.022609] NET: Registered PF_BLUETOOTH protocol family
+[    0.022641] Bluetooth: HCI device and connection manager initialized
+[    0.022689] Bluetooth: HCI socket layer initialized
+[    0.022722] Bluetooth: L2CAP socket layer initialized
+[    0.022759] Bluetooth: SCO socket layer initialized
+[    0.022890] clocksource: Switched to clocksource wasm_clock
+[    0.024229] NET: Registered PF_INET protocol family
+[    0.024401] IP idents hash table entries: 65536 (order: 7, 524288 bytes, linear)
+[    0.026252] tcp_listen_portaddr_hash hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.026331] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.026381] TCP established hash table entries: 32768 (order: 6, 262144 bytes, linear)
+[    0.026497] TCP bind hash table entries: 32768 (order: 7, 524288 bytes, linear)
+[    0.026638] TCP: Hash tables configured (established 32768 bind 32768)
+[    0.026787] UDP hash table entries: 2048 (order: 5, 131072 bytes, linear)
+[    0.026963] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.027792] Unpacking initramfs...
+[    0.029586] workingset: timestamp_bits=62 (anon: 57) max_order=20 bucket_order=0 (anon: 0)
+[    0.030053] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+[    0.030206] fuse: init (API version 7.46)
+[    0.030277] 9p: Installing v9fs 9p2000 file system support
+[    0.030652] io scheduler mq-deadline registered
+[    0.030690] io scheduler kyber registered
+[    0.030788] kwfb: no host display
+[    0.035853] Freeing initrd memory: 1568K
+[    0.039161] kwblk: wda: 74 MiB, ro
+[    0.039491] kwblk: wdb: 4096 MiB, flush
+[    0.039604] loop: module loaded
+[    0.039675] kwshm: no host shm
+[    0.039809] kwnet: no host network
+[    0.039961] tun: Universal TUN/TAP device driver, 1.6
+[    0.040213] usbcore: registered new interface driver ch341
+[    0.040253] usbserial: USB Serial support registered for ch341-uart
+[    0.040315] usbcore: registered new interface driver cp210x
+[    0.040369] usbserial: USB Serial support registered for cp210x
+[    0.040430] usbcore: registered new interface driver ftdi_sio
+[    0.040477] usbserial: USB Serial support registered for FTDI USB Serial Device
+[    0.040533] usbcore: registered new interface driver pl2303
+[    0.040567] usbserial: USB Serial support registered for pl2303
+[    0.040646] kwinput: no host input
+[    0.041020] kwcam: no host camera
+[    0.041230] kwsnd: no host audio
+[    0.041801] NET: Registered PF_PACKET protocol family
+[    0.041977] 9pnet: Installing 9P2000 support
+[    0.042053] NET: Registered PF_VSOCK protocol family
+[    0.042152] kwvsock: host vsock, guest CID 3
+[    0.042836] registered taskstats version 1
+[    0.047203] ALSA device list:
+[    0.047244]   No soundcards found.
+[    0.047813] Freeing unused kernel image (initmem) memory: 24K
+[    0.047850] This architecture does not have kernel memory protection.
+[    0.047958] Run /init as init process
+[    0.102011] erofs (device wda): mounted with root inode @ nid 128.
+Welcome to Debian GNU/Linux 13 (trixie) on unkernel (aarch64)
+[?2004h]0;user@unkernel: ~[36m~ [35m⇒[0m [    1.736459] EXT4-fs (wdb): mounted filesystem 9732915d-bea7-4f39-8ea7-a5a6f9a6680f r/w with ordered data mode. Quota mode: disabled.
+[    1.994525] EXT4-fs (wdb): unmounting filesystem 9732915d-bea7-4f39-8ea7-a5a6f9a6680f.
+[    2.144487] EXT4-fs (wdb): mounted filesystem 9732915d-bea7-4f39-8ea7-a5a6f9a6680f ro with ordered data mode. Quota mode: disabled.
+[    8.909221] overlay: filesystem on /proc/self/fd/3 not supported as upperdir
+[    8.909463] overlay: filesystem on /proc/self/fd/3 not supported as upperdir
+[  981.743384] psi: inconsistent task state! task=5191:mldr cpu=0 psi_flags=0 clear=1 set=4
+[ 1264.675080] mldr: mldr: potentially unexpected fatal signal 11.
+[ 1264.676358] CPU: 0 UID: 0 PID: 8263 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 1264.676428] pc : 00000005bd044888 lr : 00000005bd044888 sp : 000000052500ba10 nzcv: 20000000
+[ 1264.676475]  x0  320810b34b8c9058 x1  000000052500bde0 x2  000000052500be60
+[ 1264.676506]  x3  0000000000000008 x4  0000000000000000 x5  0000000000000000
+[ 1264.676536]  x6  0000000000000087 x7  0000ffff9b139550 x8  320810b34b8c9058
+[ 1264.676566]  x9  00000000000000d5 x10 00000005bd47f000 x11 00000000000003ff
+[ 1264.676595]  x12 00000000000000d5 x13 00000005bd47fd50 x14 0000ffff9b0bc740
+[ 1264.676623]  x15 0000000000000000 x16 000000000000001b x17 000000300025579e
+[ 1264.676672]  x18 0000000092402c00 x19 000000052500be60 x20 000000052500bde0
+[ 1264.676714]  x21 000000000000000b x22 0000000025001004 x23 0000000525001000
+[ 1264.676745]  x24 00000001dd7f7a74 x25 0000000000000000 x26 0000000000000000
+[ 1264.676774]  x27 0000000000000013 x28 0000000000000001 x29 000000052500bdd0
+[ 1276.840726] mldr: mldr: potentially unexpected fatal signal 11.
+[ 1276.840983] CPU: 0 UID: 0 PID: 5191 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 1276.841029] pc : 00000006d00454d0 lr : 00000006d0044f08 sp : 00000006d00f3a10 nzcv: a0000000
+[ 1276.841075]  x0  0000000000000000 x1  00000000000001ec x2  000000000000000b
+[ 1276.841109]  x3  0000000000000000 x4  0000000000000000 x5  0000000000000000
+[ 1276.841140]  x6  0000000000000083 x7  00000006d00f3a30 x8  0000000000000083
+[ 1276.841171]  x9  0000000000000001 x10 00000006d00433ec x11 0000000030990000
+[ 1276.841202]  x12 0000000046508001 x13 0000000046508001 x14 0000000000000000
+[ 1276.841231]  x15 000000022e178f50 x16 000000000000001b x17 0000000000000000
+[ 1276.841261]  x18 0000000092402c00 x19 00000000000001ec x20 00000006d00f3de0
+[ 1276.841313]  x21 000000000000000b x22 000000000000000b x23 0000000008000100
+[ 1276.841349]  x24 0000000000000010 x25 0000000000000000 x26 0000000000000000
+[ 1276.841379]  x27 0000003004ad2590 x28 0000000000000000 x29 00000006d00f3dd0
+[ 1530.959586] mldr: mldr: potentially unexpected fatal signal 11.
+[ 1530.959754] CPU: 0 UID: 0 PID: 8550 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[ 1530.959799] pc : 00000006d00454d0 lr : 00000006d0044f08 sp : 00000006d00f3a10 nzcv: a0000000
+[ 1530.959843]  x0  0000000000000000 x1  00000000000003be x2  000000000000000b
+[ 1530.959873]  x3  0000000000000000 x4  0000000000000000 x5  0000000000000000
+[ 1530.959903]  x6  0000000000000083 x7  00000006d00f3a30 x8  0000000000000083
+[ 1530.959932]  x9  0000000000000001 x10 00000006d00433ec x11 0000000030990000
+[ 1530.959986]  x12 0000000046508001 x13 0000000046508001 x14 0000000000000000
+[ 1530.960014]  x15 000000022e178f50 x16 000000000000001b x17 0000000000000000
+[ 1530.960182]  x18 0000000092402c00 x19 00000000000003be x20 00000006d00f3de0
+[ 1530.960225]  x21 000000000000000b x22 000000000000000b x23 0000000008000100
+[ 1530.960266]  x24 0000000000000010 x25 0000000000000000 x26 0000000000000000
+[ 1530.960298]  x27 00000030050a7050 x28 0000000000000000 x29 00000006d00f3dd0

@@ -1,0 +1,13 @@
+--- a/include/corecrypto/cc_config.h
++++ b/include/corecrypto/cc_config.h
+@@ -424,7 +424,9 @@
+ #endif /* !__GNUC__ */
+ 
+ // detect endianness using information from https://sourceforge.net/p/predef/wiki/Endianness/
+-#if defined(__has_include)
++// Darwin targets already have __LITTLE_ENDIAN__/__BIG_ENDIAN__ from the compiler;
++// including a Linux host endian.h here pulls glibc into an Apple-targeted build.
++#if !defined(__APPLE__) && defined(__has_include)
+   #if __has_include(<endian.h>)
+     #include <endian.h>
+   #endif

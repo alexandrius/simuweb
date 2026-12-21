@@ -1,0 +1,15 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -420,9 +420,9 @@
+ add_subdirectory(shellspawn)
+ # hands the system preferences to darlingserver before shellspawn accepts commands
+ add_subdirectory(prefsd)
+-# imports the host's CA certificates into the guest's System keychain
+-# Security and build-security-certificates are available with the system component.
+-if (COMPONENT_system)
++# imports the host's CA certificates into the guest's System keychain.
++# hostcerts links Security, so only build it in components that provide Security.
++if (COMPONENT_system AND (COMPONENT_cli OR COMPONENT_dev_gui_common))
+ 	add_subdirectory(hostcerts)
+ endif()
+ 

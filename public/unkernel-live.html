@@ -1,0 +1,383 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>unkernel live simulator</title></head>
+<body>
+<pre id="log" style="white-space:pre-wrap;font:12px monospace"></pre>
+<canvas id="canvas" width="160" height="240" style="border:1px solid #444"></canvas>
+<script>
+  window.__live = { text: '', done: false, error: null, ring: null, tapMs: null };
+  const log = (s) => {
+    window.__live.text += s;
+    document.getElementById('log').textContent = window.__live.text;
+  };
+  window.addEventListener('error', (e) => { window.__live.error = String(e.message); log('\n[window error] ' + e.message + '\n'); });
+  window.addEventListener('unhandledrejection', (e) => { window.__live.error = String(e.reason); log('\n[unhandled] ' + e.reason + '\n'); });
+</script>
+<script type="module">
+  import { createKernel } from './unkernel/web.mjs';
+  const params = new URLSearchParams(location.search);
+  const secs = Number(params.get('secs') || 180);
+  const hold = Number(params.get('hold') || 0);
+  const embed = params.has('embed');
+  if (embed) {
+    document.getElementById('log').style.display = 'none';
+    document.body.style.margin = '0';
+    document.body.style.background = '#000';
+  }
+  const enc = encodeURIComponent;
+  const err = (code) => Object.assign(new Error(code), { code });
+
+  function makeHttpFs(rootName, writable, cache) {
+    const mem = new Map();
+    const dirs = new Set();
+    const deleted = new Set();
+    const fileCache = cache ? new Map() : null;
+    const statCache = cache ? new Map() : null;
+    const blockCache = cache ? new Map() : null;
+    let cachedBytes = 0;
+    let blockBytes = 0;
+    const CACHE_MAX = 512 * 1024 * 1024;
+    const BLOCK = 256 * 1024;
+    const BLOCK_MAX = 384 * 1024 * 1024;
+    const cacheBlock = (key, data) => {
+      blockCache.set(key, data);
+      blockBytes += data.length;
+      while (blockBytes > BLOCK_MAX && blockCache.size) {
+        const [k, v] = blockCache.entries().next().value;
+        blockCache.delete(k);
+        blockBytes -= v.length;
+      }
+    };
+    const j = async (u) => {
+      const r = await fetch(u);
+      if (!r.ok) throw err('EIO');
+      return r.json();
+    };
+    const serverStat = async (p) => {
+      const a = await j(`/fs/stat?root=${rootName}&path=${enc(p)}`);
+      if (a.error) throw err(a.error);
+      return a;
+    };
+    const attr = (p, data, type = 'file') => ({
+      type, size: type === 'dir' ? 4096 : data ? data.length : 0,
+      mode: type === 'dir' ? 0o755 : 0o644, uid: 0, gid: 0, nlink: 1,
+      ino: 1, atimeMs: Date.now(), mtimeMs: Date.now(), ctimeMs: Date.now(), version: 0,
+    });
+    const fs = {
+      mem,
+      async getattr(p) {
+        if (deleted.has(p)) throw err('ENOENT');
+        if (mem.has(p)) return attr(p, mem.get(p));
+        if (dirs.has(p)) return attr(p, null, 'dir');
+        if (statCache && statCache.has(p)) return { ...statCache.get(p) };
+        const a = await serverStat(p);
+        if (statCache) statCache.set(p, a);
+        return { ...a };
+      },
+      async readlink(p) {
+        const a = await j(`/fs/readlink?root=${rootName}&path=${enc(p)}`);
+        if (a.error) throw err(a.error);
+        return a.target;
+      },
+      async readdir(p) {
+        let entries = [];
+        try {
+          const a = await j(`/fs/list?root=${rootName}&path=${enc(p)}`);
+          if (!a.error) entries = a.entries;
+        } catch {}
+        const base = p === '/' ? '' : p.replace(/\/$/, '');
+        const seen = new Set(entries.map(e => e.name));
+        for (const [mp, data] of mem) {
+          if (mp.startsWith(base + '/')) {
+            const rest = mp.slice(base.length + 1);
+            const name = rest.split('/')[0];
+            if (name && !seen.has(name)) { seen.add(name); entries.push({ name, type: rest.includes('/') ? 'dir' : 'file', ino: 1 }); }
+          }
+        }
+        for (const dp of dirs) {
+          if (dp.startsWith(base + '/')) {
+            const rest = dp.slice(base.length + 1);
+            const name = rest.split('/')[0];
+            if (name && !seen.has(name)) { seen.add(name); entries.push({ name, type: 'dir', ino: 1 }); }
+          }
+        }
+        return entries.filter(e => !deleted.has((base + '/' + e.name).replace('//', '/')));
+      },
+      async open(p, flags) {
+        const write = !!(flags && (flags.write || flags.create || flags.truncate));
+        if (write && !writable) throw err('EROFS');
+        if (write) {
+          if (flags.create || flags.truncate || !mem.has(p)) mem.set(p, new Uint8Array(0));
+          const data = mem.get(p);
+          return {
+            getattr: async () => attr(p, mem.get(p)),
+            read: async (off, len) => mem.get(p).subarray(Math.min(off, mem.get(p).length), Math.min(off + len, mem.get(p).length)),
+            write: async (off, bytes) => {
+              let d = mem.get(p);
+              if (off + bytes.length > d.length) {
+                const n = new Uint8Array(off + bytes.length);
+                n.set(d); d = n; mem.set(p, d);
+              }
+              d.set(bytes, off);
+              return bytes.length;
+            },
+            setattr: async (a) => {
+              if (a.size !== undefined) {
+                const d = mem.get(p) || new Uint8Array(0);
+                const n = new Uint8Array(a.size); n.set(d.subarray(0, Math.min(d.length, a.size))); mem.set(p, n);
+              }
+            },
+          };
+        }
+        if (mem.has(p)) {
+          const d = mem.get(p);
+          return { getattr: async () => attr(p, d), read: async (o, l) => d.subarray(Math.min(o, d.length), Math.min(o + l, d.length)) };
+        }
+        const a = await serverStat(p);
+        const whole = fileCache && a.size <= 4 * 1024 * 1024 ? a.size : -1;
+        const fetchRange = async (offset, length) => {
+          const r = await fetch(`/fs/read?root=${rootName}&path=${enc(p)}&offset=${offset}&length=${length}`);
+          if (!r.ok) throw err('EIO');
+          return new Uint8Array(await r.arrayBuffer());
+        };
+        return {
+          getattr: () => fs.getattr(p),
+          read: async (offset, length) => {
+            if (whole >= 0) {
+              let d = fileCache.get(p);
+              if (!d) {
+                d = await fetchRange(0, whole);
+                if (cachedBytes + d.length <= CACHE_MAX) {
+                  fileCache.set(p, d);
+                  cachedBytes += d.length;
+                }
+              }
+              return d.subarray(Math.min(offset, d.length), Math.min(offset + length, d.length));
+            }
+            if (blockCache) {
+              const end = Math.min(offset + length, a.size);
+              const out = new Uint8Array(Math.max(0, end - offset));
+              const first = Math.floor(offset / BLOCK) * BLOCK;
+              for (let b = first; b < end; b += BLOCK) {
+                const key = `${p}@${b}`;
+                let blk = blockCache.get(key);
+                if (blk) {
+                  blockCache.delete(key);
+                  blockCache.set(key, blk);
+                } else {
+                  blk = await fetchRange(b, Math.min(BLOCK, a.size - b));
+                  if (blk.length) cacheBlock(key, blk);
+                }
+                const from = Math.max(offset, b);
+                const to = Math.min(end, b + blk.length);
+                if (to > from) out.set(blk.subarray(from - b, to - b), from - offset);
+              }
+              return out;
+            }
+            return fetchRange(offset, length);
+          },
+        };
+      },
+      async create(p, mode) {
+        if (!writable) throw err('EROFS');
+        mem.set(p, new Uint8Array(0));
+        return fs.open(p, { write: true });
+      },
+      async mkdir(p) { if (!writable) throw err('EROFS'); dirs.add(p); },
+      async unlink(p) { if (!writable) throw err('EROFS'); mem.delete(p); deleted.add(p); },
+      async rename(a, b) { if (!writable) throw err('EROFS'); const d = mem.get(a); if (d) { mem.set(b, d); mem.delete(a); } },
+      async setattr(p, a) { if (a && a.size !== undefined) { const d = mem.get(p) || new Uint8Array(0); const n = new Uint8Array(a.size); n.set(d.subarray(0, Math.min(d.length, a.size))); mem.set(p, n); } },
+    };
+    return fs;
+  }
+
+  let workFs = null;
+  function ringView() {
+    const ring = workFs && workFs.mem.get('/simfb.ring');
+    if (!ring || ring.length < 4096 + 4) return null;
+    const dv = new DataView(ring.buffer, ring.byteOffset, ring.byteLength);
+    return {
+      ring, dv,
+      nslots: dv.getUint32(8, true), slotBytes: dv.getUint32(12, true),
+      w: dv.getUint32(16, true), h: dv.getUint32(20, true), stride: dv.getUint32(24, true),
+      seq: Number(dv.getBigUint64(32, true)), latest: dv.getUint32(40, true),
+    };
+  }
+  function drawRing() {
+    const r = ringView();
+    if (!r) return;
+    const canvas = document.getElementById('canvas');
+    canvas.width = r.w; canvas.height = r.h;
+    const ctx = canvas.getContext('2d');
+    const img = ctx.createImageData(r.w, r.h);
+    const off = 4096 + r.latest * r.slotBytes;
+    let sum = 0;
+    for (let y = 0; y < r.h; y++) {
+      for (let x = 0; x < r.w; x++) {
+        const si = off + y * r.stride + x * 4, di = (y * r.w + x) * 4;
+        const b = r.ring[si], g = r.ring[si + 1], rr = r.ring[si + 2];
+        img.data[di] = rr; img.data[di + 1] = g; img.data[di + 2] = b; img.data[di + 3] = 255;
+        sum = (sum + rr * 3 + g * 5 + b * 7) >>> 0;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    window.__live.hash = sum;
+  }
+  window.__live.tap = () => {
+    const ring = workFs && workFs.mem.get('/simfb.ring');
+    if (ring && ring.length >= 32) new DataView(ring.buffer, ring.byteOffset, ring.byteLength).setUint32(28, 1, true);
+  };
+
+  (async () => {
+    try {
+      log('[page] loading kernel...\n');
+      const work = makeHttpFs('work', true);
+      workFs = work;
+      window.__work = work;
+      const runtime = makeHttpFs('runtime', false, true);
+      const vm = await createKernel({
+        distro: '/unkernel/debian.erofs',
+        memoryMiB: Number(params.get('mem') || 4096),
+        cpus: Number(params.get('cpus') || 4),
+        worker: params.get('worker') !== '0',
+        disks: [{ kind: 'http', url: '/cache.img', readOnly: true }],
+        mounts: { '/work': work, '/runtime': runtime },
+      });
+      window.__live.transport = vm.transport || 'inline';
+      window.__live.isolated = typeof crossOriginIsolated === 'boolean' ? crossOriginIsolated : null;
+      window.__live.cpus = vm.cpus || 1;
+      log(`[page] kernel created; mounts ready (isolated=${window.__live.isolated} transport=${window.__live.transport} cpus=${window.__live.cpus})\n`);
+      const dec = new TextDecoder();
+      vm.onOutput((bytes) => {
+        const t = dec.decode(bytes);
+        log(t);
+        if (t.includes('simfb: frame')) window.__live.frame = true;
+      });
+      const t0 = performance.now();
+      window.__live.samples = [];
+      window.__live.logSizes = {};
+      let consoleOff = 0;
+      const sample = setInterval(() => {
+        const consoleLog = work.mem.get('/live-console.log');
+        if (consoleLog && consoleLog.length > consoleOff) {
+          log(dec.decode(consoleLog.subarray(consoleOff)));
+          consoleOff = consoleLog.length;
+        }
+        for (const name of ['SpringBoard', 'backboardd', 'runningboardd', 'configd_sim', 'lsd']) {
+          const p = `/device-a64/data/var/log/com.apple.${name}.log`;
+          const d = work.mem.get(p);
+          const n = d ? d.length : 0;
+          if (window.__live.logSizes[name] !== n) {
+            window.__live.logSizes[name] = n;
+            log(`[sample log ${name}=${n} t=${Math.round(performance.now() - t0)}ms]\n`);
+          }
+        }
+        const ring = work.mem.get('/simfb.ring');
+        if (!ring) return;
+        const rv = ringView();
+        window.__live.ring = ring.length;
+        window.__live.ringSeq = rv ? rv.seq : 0;
+        window.__live.firstRingMs ??= performance.now() - t0;
+        const last = window.__live.samples[window.__live.samples.length - 1];
+        if (!last || last.seq !== (rv ? rv.seq : 0)) {
+          window.__live.samples.push({ ms: Math.round(performance.now() - t0), bytes: ring.length, seq: rv ? rv.seq : 0 });
+          log(`[sample ring bytes=${ring.length} seq=${rv ? rv.seq : 0} t=${Math.round(performance.now() - t0)}ms]\n`);
+        }
+      }, 500);
+      // The runtime's metalhostd only serves a Metal device when the Linux-side
+      // mtlvk Vulkan bridge is listening on the socket both namespaces share.
+      // Start it as soon as launchd_sim exists, then restart metalhostd once so
+      // it connects to the live socket (launchd KeepAlive brings it back).
+      const mtlvkStart = [
+        'exec >>/work/gpu/a64/mtlvk-start.log 2>&1',
+        'echo "MTLVK-START $(date)"',
+        'for i in $(seq 1 1200); do',
+        '  p=""; for q in $(pgrep -x mldr); do c=$(sudo -n cat /proc/$q/cmdline 2>/dev/null | tr "\\0" " "); case "$c" in /Volumes/SystemRoot/runtime/sbin/launchd_sim*) p=$q;; esac; done;',
+        '  [ -n "$p" ] && break;',
+        '  sleep 0.05;',
+        'done;',
+        'echo "MTLVK-PID=$p";',
+        '[ -n "$p" ] || exit 0;',
+        'sudo -n nsenter -t $p -m -- mkdir -p /work/scratch /Volumes/SystemRoot/work/scratch;',
+        'sudo -n nsenter -t $p -m -- mount --bind /dev/shm /work/scratch; echo "BIND-WORK=$?";',
+        'sudo -n nsenter -t $p -m -- mount --bind /dev/shm /Volumes/SystemRoot/work/scratch; echo "BIND-SR=$?";',
+        'sudo -n nsenter -t $p -m -- env MTLVK_BASE=/work/gpu/a64 MTLVK_SOCKET=/dev/shm/mtlvk.sock nice -n -20 /work/gpu/a64/start-mtlvk; echo "MTLVK-RC=$?";',
+        'for i in $(seq 1 900); do grep -q "listening" /work/gpu/a64/mtlvk.log 2>/dev/null && break; sleep 0.2; done;',
+        'echo "MTLVK-LISTENING";',
+        'mh=""; for i in $(seq 1 40); do mh=""; for q in $(pgrep -x mldr); do c=$(sudo -n cat /proc/$q/cmdline 2>/dev/null | tr "\\0" " "); case "$c" in */metalhostd*) mh=$q;; esac; done; [ -n "$mh" ] && break; sleep 1; done;',
+        'echo "MH-PID=$mh";',
+        'if [ -n "$mh" ]; then sudo -n kill $mh; echo "MH-KILLED=$mh"; sleep 12; fi;',
+        'echo MTLVK-START-DONE',
+      ].join('\n')
+      const cmMount = [
+        'for i in $(seq 1 400); do',
+        '  p=$(pgrep -f launchd_sim | head -1);',
+        '  [ -n "$p" ] && break;',
+        '  sleep 0.05;',
+        'done;',
+        'echo TMP-NS-PID=$p;',
+        '[ -n "$p" ] || exit 0;',
+        'D=/Volumes/SystemRoot/work/device-a64/data;',
+        'sudo -n nsenter -t $p -m -- mkdir -p $D/tmp;',
+        'sudo -n nsenter -t $p -m -- mount -t tmpfs -o size=128m,mode=0777 tmpfs $D/tmp; echo TMP-MOUNT=$?;',
+        'sudo -n nsenter -t $p -m -- mkdir -p $D/Library/FrontBoard;',
+        'sudo -n nsenter -t $p -m -- mount -t tmpfs -o size=64m,mode=0700 tmpfs $D/Library/FrontBoard; echo TMP-MOUNT-FRONTBOARD=$?;',
+        'sudo -n nsenter -t $p -m -- mkdir -p $D/hid;',
+        'sudo -n nsenter -t $p -m -- mount -t tmpfs -o size=1m,mode=0777 tmpfs $D/hid; echo TMP-MOUNT-HID=$?;',
+        'sudo -n nsenter -t $p -m -- rm -f $D/hid/simhid.sock;',
+      ].join('\n')
+      const script = [
+        'set -x',
+        'sudo -n rm -rf /root/.darling',
+        'sudo -n mkdir -p /opt',
+        'sudo -n ln -sfn /work/darling-x86sim /opt/darling-x86sim',
+        'ls -l /dev/wd* /dev/vd* 2>&1',
+        'sudo -n mkdir -p /mnt/simcache',
+        'sudo -n mount -t ext4 -o ro /dev/wdb /mnt/simcache || sudo -n mount -t ext4 -o ro /dev/vdb /mnt/simcache',
+        'sudo -n mount --bind /mnt/simcache /runtime/System/Library/Caches/com.apple.dyld',
+        `(${mtlvkStart}) & (${cmMount}) & sudo -n env DSERVER_KEEP_STDIO=1 timeout -s KILL ${secs} /opt/darling-x86sim/bin/darling shell /bin/bash /Volumes/SystemRoot/work/run-launchd-boot.sh > /work/live-console.log 2>&1 & LP=$!; wait $LP; echo LAUNCHD_RC=$?; ${hold > 0 ? `for i in $(seq 1 ${Math.ceil(hold/10)}); do printf 'HOLD t=%s size=%s ' "$i" "$(stat -c%s /work/simfb.ring 2>/dev/null || echo 0)"; if pgrep -f 'SpringBoard$' >/dev/null; then echo 'SpringBoard=1'; else echo 'SpringBoard=0'; fi; sleep 10; done` : ''}`,
+        'echo ===CONSOLE===',
+        'sudo -n cat /work/live-console.log',
+        'echo ===PROCS===',
+        'sudo -n ps -eo pid,stat,pcpu,comm,args | grep -E "launchd_sim|SpringBoard|backboardd|darlingserver|launchctl" | grep -v grep | cut -c1-180',
+        'echo ===RING===',
+        'sudo -n ls -l /work/simfb.ring /dev/shm/ 2>&1',
+        'echo ===DEVLOG===',
+        'for f in /work/device-a64/data/var/log/*.log; do [ -f "$f" ] || continue; echo "-- $f"; sudo -n tail -40 "$f"; done',
+        'echo ===DSERVERLOG===',
+        'for f in /root/.darling/var/log/*.log /root/.darling/private/var/log/*.log; do [ -f "$f" ] || continue; echo "-- $f"; sudo -n tail -40 "$f"; done',
+        'echo ===DSERVER===',
+        'for f in $(sudo -n find /root/.darling /private/var -name dserver.log 2>/dev/null); do echo "-- $f"; sudo -n tail -120 "$f"; done',
+        'echo ===DMESG===',
+        'sudo -n dmesg | tail -40',
+        'echo ===STACKS===',
+        'for p in $(sudo -n pgrep -f "SpringBoard$|backboardd$"); do echo "-- stack pid=$p"; sudo -n cat /proc/$p/stack 2>&1; done',
+        'echo ===FDS===',
+        'for p in $(sudo -n pgrep -f "SpringBoard$|backboardd$"); do echo "-- fds pid=$p"; sudo -n ls -l /proc/$p/fd 2>&1 | tail -25; done',
+        'echo ===THREADS===',
+        'for p in $(sudo -n pgrep -f "SpringBoard$|backboardd$"); do echo "-- pid=$p $(sudo -n cat /proc/$p/comm)"; for t in /proc/$p/task/*; do printf "  tid=%s state=%s wchan=%s syscall=%s\\n" "$(basename "$t")" "$(sudo -n awk "{print \\$3}" "$t/stat" 2>/dev/null)" "$(sudo -n cat "$t/wchan" 2>/dev/null)" "$(sudo -n cat "$t/syscall" 2>/dev/null | cut -c1-60)"; done; done',
+        'echo BROWSER_LIVE_DONE',
+      ].join('\n');
+      const out = await vm.exec('/bin/sh', ['-c', script]);
+      clearInterval(sample);
+      log(`\n[exec exit=${out.exitCode} signal=${out.signal}]\n${out.stdout}\n${out.stderr}\n`);
+      const ring = work.mem.get('/simfb.ring');
+      window.__live.ring = ring ? ring.length : 0;
+      const rv = ringView();
+      if (rv) {
+        window.__live.ringSeq = rv.seq;
+        drawRing();
+        log(`[ring magic=${String.fromCharCode(rv.ring[0], rv.ring[1], rv.ring[2], rv.ring[3])} ${rv.w}x${rv.h} stride=${rv.stride} nslots=${rv.nslots} slot=${rv.slotBytes} seq=${rv.seq} latest=${rv.latest}]\n`);
+      } else {
+        log('[ring missing]\n');
+      }
+      window.__live.done = true;
+    } catch (e) {
+      window.__live.error = String(e && e.stack || e);
+      log('\n[boot error] ' + (e && e.stack || e) + '\n');
+      window.__live.done = true;
+    }
+  })();
+</script>
+</body>
+</html>

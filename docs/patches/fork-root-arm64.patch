@@ -1,0 +1,249 @@
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index f3c20a3a..b68fb854 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -420,9 +420,9 @@ add_subdirectory(external/zlib)
+ add_subdirectory(shellspawn)
+ # hands the system preferences to darlingserver before shellspawn accepts commands
+ add_subdirectory(prefsd)
+-# imports the host's CA certificates into the guest's System keychain
+-# Security and build-security-certificates are available with the system component.
+-if (COMPONENT_system)
++# imports the host's CA certificates into the guest's System keychain.
++# hostcerts links Security, so only build it in components that provide Security.
++if (COMPONENT_system AND (COMPONENT_cli OR COMPONENT_dev_gui_common))
+ 	add_subdirectory(hostcerts)
+ endif()
+ 
+diff --git a/src/startup/mldr/loader.c b/src/startup/mldr/loader.c
+index 6cc874de..67c6dd86 100644
+--- a/src/startup/mldr/loader.c
++++ b/src/startup/mldr/loader.c
+@@ -332,7 +332,9 @@ void FUNCTION_NAME(int fd, bool expect_dylinker, struct load_results* lr)
+          * above) available. dyld reserves its actual cache span before mapping
+          * files, so an incompatible future layout fails without overwriting us. */
+ 		static uintptr_t next_low_addr = 0x1000000000ULL; /* 64 GiB; below the ObjC 47-bit ceiling */
+-		if (base == 0) {
++		// Apple dyld_sim has preferred base 0x100000000, the same as an iOS
++		// executable. Give every arm64 dylinker its own slot.
++		if (base == 0 || header.filetype == MH_DYLINKER) {
+ 			mmap_hint = (void*)next_low_addr;
+ 			managed_slot = 1;
+ 		}
+diff --git a/src/startup/mldr/mldr.c b/src/startup/mldr/mldr.c
+index 1f6f602f..7593edb2 100644
+--- a/src/startup/mldr/mldr.c
++++ b/src/startup/mldr/mldr.c
+@@ -113,6 +113,13 @@ static void maybe_disable_ptrauth(void) {}
+ 
+ static const char* dyld_path = INSTALL_PREFIX "/libexec/darling/usr/lib/dyld";
+ 
++#if defined(__aarch64__)
++// Native arm64 simulator processes do not need the x86_64 Dynarmic re-exec, but
++// they still need Apple's dyld_sim and x86Sim's foreign-libSystem compatibility.
++static bool native_arm64_simulator = false;
++static char native_arm64_exe[8192];
++#endif
++
+ struct sockaddr_un __dserver_socket_address_data = {
+ 	.sun_family = AF_UNIX,
+ 	.sun_path = "\0",
+@@ -376,6 +383,60 @@ static const char* arm64_host_setup(struct load_results* lr)
+ static unsigned int inherited_nofile[2];
+ static bool have_inherited_nofile = false;
+ 
++#if defined(__aarch64__)
++static void setup_native_arm64_simulator(const char* filename, struct load_results* lr)
++{
++	if (!native_arm64_simulator)
++		return;
++
++	// dyld_sim maps its shared cache with MAP_FIXED in this range. Keep it
++	// free before any libraries or the main stack are mapped.
++	if (getenv("DYLD_SHARED_CACHE_DIR") != NULL) {
++		void* p = mmap((void*) 0x1C0000000ULL, 0x100000000ULL, PROT_NONE,
++			MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED_NOREPLACE, -1, 0);
++		if (p == MAP_FAILED)
++			fprintf(stderr, "mldr: cannot reserve dyld_sim shared-cache range: %s\n", strerror(errno));
++	}
++
++	// The path guest code sees (also used by proc_pidpath and the simulator's
++	// libSystem compatibility checks).
++	if (strncmp(filename, "/Volumes/SystemRoot", sizeof("/Volumes/SystemRoot") - 1) == 0) {
++		snprintf(native_arm64_exe, sizeof(native_arm64_exe), "%s", filename);
++	} else if (lr->root_path && strncmp(filename, lr->root_path, lr->root_path_length) == 0) {
++		snprintf(native_arm64_exe, sizeof(native_arm64_exe), "%s", filename + lr->root_path_length);
++	} else if (lr->root_path) {
++		snprintf(native_arm64_exe, sizeof(native_arm64_exe), "/Volumes/SystemRoot%s", filename);
++	} else {
++		snprintf(native_arm64_exe, sizeof(native_arm64_exe), "%s", filename);
++	}
++
++	// mldr later compacts envp in place, so its strings must remain contiguous.
++	// Build a fresh contiguous block with the per-process marker appended.
++	size_t total = strlen("X86SIM_A64_EXE=") + strlen(native_arm64_exe) + 1;
++	for (size_t i = 0; i < lr->envc; i++)
++		total += strlen(lr->envp[i]) + 1;
++	char* strings = malloc(total);
++	char** envp = malloc((lr->envc + 2) * sizeof(char*));
++	if (!strings || !envp) {
++		fprintf(stderr, "mldr: out of memory setting up simulator environment\n");
++		exit(1);
++	}
++	char* out = strings;
++	for (size_t i = 0; i < lr->envc; i++) {
++		size_t len = strlen(lr->envp[i]) + 1;
++		memcpy(out, lr->envp[i], len);
++		envp[i] = out;
++		out += len;
++	}
++	int len = snprintf(out, total - (size_t) (out - strings), "X86SIM_A64_EXE=%s", native_arm64_exe);
++	envp[lr->envc] = out;
++	envp[lr->envc + 1] = NULL;
++	lr->envp = envp;
++	lr->envc += 1;
++	(void) len;
++}
++#endif
++
+ int main(int argc, char** argv, char** envp)
+ {
+ 	void** sp;
+@@ -437,6 +498,10 @@ int main(int argc, char** argv, char** envp)
+ 
+ 	process_special_env(&mldr_load_results);
+ 
++#if defined(__aarch64__)
++	setup_native_arm64_simulator(filename, &mldr_load_results);
++#endif
++
+ 	exec_path = filename;
+ #ifdef __x86_64__
+ 	arm64_reexec(filename, argv, envp, &mldr_load_results);
+@@ -509,6 +574,11 @@ int main(int argc, char** argv, char** envp)
+ 			ENV_VAR_MATCHES("__mldr_sockpath=") ||
+ 			ENV_VAR_MATCHES("__mldr_nofile=")   ||
+ 			ENV_VAR_MATCHES("__mldr_layout_retry=")
++#if defined(__aarch64__)
++			// A simulator process already has the runtime's DYLD_ROOT_PATH.
++			// Darlingserver's libexec root must not shadow it.
++			|| (native_arm64_simulator && ENV_VAR_MATCHES("__mldr_DYLD_ROOT_PATH="))
++#endif
+ 		) {
+ 			size_t len_after = 0;
+ 			const char* orig_envp_i_plus_one = mldr_load_results.envp[i + 1];
+@@ -556,6 +626,10 @@ int main(int argc, char** argv, char** envp)
+ #ifdef __x86_64__
+ 	if (arm64_exe != NULL)
+ 		filename = (char*) arm64_exe;
++#endif
++#if defined(__aarch64__)
++	if (native_arm64_simulator)
++		filename = native_arm64_exe;
+ #endif
+ 	if (dserver_rpc_set_executable_path(filename, strlen(filename)) < 0) {
+ 		fprintf(stderr, "Failed to tell darlingserver about our executable path\n");
+@@ -807,6 +881,18 @@ static void process_special_env(struct load_results* lr) {
+ 		lr->root_path = root_path;
+ 		lr->root_path_length = strlen(lr->root_path);
+ 	}
++
++#if defined(__aarch64__)
++	// A simulator process is marked by DYLD_ROOT_PATH. On native arm64 it
++	// runs Apple's dyld_sim directly; only x86_64 hosts re-exec through
++	// arm64host and the Dynarmic translator.
++	// SIMULATOR_ROOT is set for simulator processes by CoreSimulator/x86Sim;
++	// __mldr_DYLD_ROOT_PATH is set for every Darling process and is not a marker.
++	str = getenv("SIMULATOR_ROOT");
++	if (str == NULL || *str == '\0')
++		str = getenv("IPHONE_SIMULATOR_ROOT");
++	native_arm64_simulator = (str != NULL && *str != '\0');
++#endif
+ };
+ 
+ static void unset_special_env() {
+diff --git a/src/startup/mldr/stack.c b/src/startup/mldr/stack.c
+index e100c681..b1023768 100644
+--- a/src/startup/mldr/stack.c
++++ b/src/startup/mldr/stack.c
+@@ -65,7 +65,7 @@ void elfcalls_make(struct elf_calls* calls);
+ // C library has no registered rseq area. dyld uses it for the CPU number reads
+ // of a macOS shared cache.
+ #define MLDR_RSEQ_CPU_KEY "darling_rseq_cpu_offset="
+-#define MLDR_APPLEP_COUNT 7
++#define MLDR_APPLEP_COUNT 10
+ #define MLDR_TSD_SLOT_SIZE (sizeof(MLDR_TSD_SLOT_KEY) + 2 * sizeof(unsigned long))
+ #define MLDR_ELFCALLS_SIZE_SIZE (sizeof(MLDR_ELFCALLS_SIZE_KEY) + 2 * sizeof(size_t))
+ #define MLDR_RSEQ_CPU_SIZE (sizeof(MLDR_RSEQ_CPU_KEY) + 2 * sizeof(unsigned long))
+@@ -104,6 +104,12 @@ void FUNCTION_NAME(const char* filepath, struct load_results* lr)
+ 	char __user* rseq_cpu_user = NULL;
+ 	char rseq_cpu[MLDR_RSEQ_CPU_SIZE] = {0};
+ 	intptr_t rseq_cpu_offset = 0;
++	char __user* stack_guard_user;
++	char __user* malloc_entropy_user;
++	char __user* ptr_munge_user;
++	char stack_guard[48];
++	char malloc_entropy[72];
++	char ptr_munge[32];
+ #endif
+ 	char __user* applep_contents[MLDR_APPLEP_COUNT];
+ 
+@@ -153,7 +159,7 @@ void FUNCTION_NAME(const char* filepath, struct load_results* lr)
+ 	// `envc`-count pointers for env vars (+1 for NULL)
+ 	// `sizeof(applep_contents) / sizeof(*applep_contents)`-count pointers for applep arguments (already includes NULL)
+ 	// space for exepath, kernfd, and elfcalls
+-	sp -= 1 + 1 + (lr->argc + 1) + (lr->envc + 1) + (sizeof(applep_contents) / sizeof(*applep_contents)) + user_long_count(exepath_len + sizeof(EXECUTABLE_PATH) + sizeof(kernfd) + sizeof(elfcalls) + MLDR_TSD_SLOT_SIZE + MLDR_ELFCALLS_SIZE_SIZE + MLDR_RSEQ_CPU_SIZE);
++	sp -= 1 + 1 + (lr->argc + 1) + (lr->envc + 1) + (sizeof(applep_contents) / sizeof(*applep_contents)) + user_long_count(exepath_len + sizeof(EXECUTABLE_PATH) + sizeof(kernfd) + sizeof(elfcalls) + MLDR_TSD_SLOT_SIZE + MLDR_ELFCALLS_SIZE_SIZE + MLDR_RSEQ_CPU_SIZE + sizeof(stack_guard) + sizeof(malloc_entropy) + sizeof(ptr_munge));
+ 
+ 	exepath_user = (char __user*) lr->stack_top - exepath_len - sizeof(EXECUTABLE_PATH);
+ 	memcpy(exepath_user, EXECUTABLE_PATH, sizeof(EXECUTABLE_PATH)-1);
+@@ -189,6 +195,18 @@ void FUNCTION_NAME(const char* filepath, struct load_results* lr)
+ 		rseq_cpu_user = elfcalls_size_user - MLDR_RSEQ_CPU_SIZE;
+ 		memcpy(rseq_cpu_user, rseq_cpu, MLDR_RSEQ_CPU_SIZE);
+ 	}
++	char __user* tail = rseq_cpu_user ? rseq_cpu_user : elfcalls_size_user;
++	snprintf(stack_guard, sizeof(stack_guard), "stack_guard=0x%lx",
++		(unsigned long)((((unsigned long)random() << 32) | random()) & ~0xffUL));
++	stack_guard_user = tail - sizeof(stack_guard);
++	memcpy(stack_guard_user, stack_guard, sizeof(stack_guard));
++	snprintf(malloc_entropy, sizeof(malloc_entropy), "malloc_entropy=0x%lx,0x%lx",
++		(unsigned long)random(), (unsigned long)random());
++	malloc_entropy_user = stack_guard_user - sizeof(malloc_entropy);
++	memcpy(malloc_entropy_user, malloc_entropy, sizeof(malloc_entropy));
++	snprintf(ptr_munge, sizeof(ptr_munge), "ptr_munge=0x0");
++	ptr_munge_user = malloc_entropy_user - sizeof(ptr_munge);
++	memcpy(ptr_munge_user, ptr_munge, sizeof(ptr_munge));
+ #endif
+ 
+ 	applep_contents[0] = exepath_user;
+@@ -198,7 +216,10 @@ void FUNCTION_NAME(const char* filepath, struct load_results* lr)
+ 	applep_contents[3] = tsd_slot_user;
+ 	applep_contents[4] = elfcalls_size_user;
+ 	applep_contents[5] = rseq_cpu_user;
+-	applep_contents[6] = NULL;
++	applep_contents[6] = stack_guard_user;
++	applep_contents[7] = malloc_entropy_user;
++	applep_contents[8] = ptr_munge_user;
++	applep_contents[9] = NULL;
+ #else
+ 	applep_contents[3] = NULL;
+ #endif
+@@ -269,6 +290,18 @@ void FUNCTION_NAME(const char* filepath, struct load_results* lr)
+ 		}
+ 	}
+ 
++#if defined(__aarch64__)
++	// AArch64 requires SP to be 16-byte aligned. The KernelArgs block above
++	// starts at lr->stack_top and grows upward; move it down by one word when
++	// its start is only 8-byte aligned.
++	if (lr->stack_top & 0xF) {
++		uintptr_t old_top = lr->stack_top;
++		size_t block_len = (char*) applep - (char*) old_top;
++		memmove((void*)(old_top - sizeof(user_long_t)), (void*) old_top, block_len);
++		lr->stack_top = old_top - sizeof(user_long_t);
++	}
++#endif
++
+ 	// get_random_bytes(rand_bytes, sizeof(rand_bytes));
+ 
+ 	// TODO: produce stack_guard, e.g. stack_guard=0xcdd5c48c061b00fd (must contain 00 somewhere!)

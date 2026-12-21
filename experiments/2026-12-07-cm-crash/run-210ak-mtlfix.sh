@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Run-210ae: new14-metaloverlay shim (new9 code patch + 250us poll + dlopen interposer + NSBundle metallib fallback)
+set -euo pipefail
+cd /Users/alex/Development/SimuWeb
+RT="/tmp/opencode/iosruntime/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot"
+WORK=/tmp/opencode/simuweb-ls.30
+EXP=/Users/alex/Development/SimuWeb/experiments/2026-12-07-cm-crash
+LOG=$EXP/run-210ak.log
+OUT=$EXP/run-210ak.out
+
+rm -rf "$WORK/sb-snap" "$WORK/simfb.ring" "$WORK/display-ready" "$WORK/.springboard-loaded" "$WORK/.kill-sb-once" "$WORK/lsdb-captured"
+rm -f "$WORK"/loadspringboard.log "$WORK"/containermanagerd.stderr.*.log "$WORK"/containermanagerd_system.stderr.*.log \
+      "$WORK"/lsd.stderr.*.log "$WORK"/installd.stderr.*.log \
+      "$WORK"/springboard.stderr.*.log \
+      "$WORK"/com.apple.accountsd.log "$WORK"/gpu/a64/mtlvk.log "$WORK"/gpu/a64/mtlvk-start.log "$WORK"/launchd-full.log "$WORK"/mtlcompiler.log
+
+export SIMUWEB_RUNTIME_ROOT="$RT"
+export LIVE_WORK="$WORK"
+export LIVE_CPUS=1
+export LIVE_MEM=4096
+export LIVE_LS_TMPFS=1
+export LIVE_RT_HIDE=1
+export LIVE_CM_TMPFS=all
+export LIVE_SECS=7200
+export LIVE_DISPLAY_WAIT_SECS=900
+export LIVE_HOLD=0
+export LIVE_WATCH=1
+export LIVE_WATCH_SECS=10
+export LIVE_DIAG=0
+export LIVE_MTLVK_TEST=1
+export LIVE_TRACE_FAULTS=0
+export LIVE_CORE=1
+export LIVE_DSERVER_LOG=""
+export LIVE_DSERVER_LEVEL=Error
+export LIVE_MTLVK_SERVER=1
+export LIVE_STAGE_GPUCOMPILER=1
+export LIVE_CONSOLE=/dev/shm/live-console.log
+export LIVE_CACHE_IMG=/tmp/opencode/cache-ls210ak.img
+export LIVE_CACHE_RW=1
+export LIVE_CACHE_PATCH=1
+export LIVE_LOG="$LOG"
+
+exec /tmp/opencode/runner-a run -A scripts/live-node-a.mjs

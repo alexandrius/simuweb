@@ -1,0 +1,40 @@
+{
+  "name": "simuweb",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "QEMU compiled to WebAssembly, presented in an iPhone-style device shell.",
+  "scripts": {
+    "dev": "vite",
+    "sim": "node scripts/launch-simulator.mjs",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b",
+    "preview": "vite preview",
+    "test:smoke": "node test/smoke.mjs",
+    "fetch:qemu": "bash scripts/fetch-qemu-assets.sh",
+    "browser:fs": "node scripts/browser-fs-server.mjs",
+    "test:browser": "node test/browser-unkernel-loop.mjs",
+    "test:browser:boot": "node test/browser-unkernel-boot.mjs",
+    "test:browser:all": "bash scripts/run-browser-loop.sh",
+    "test:browser:ui": "node test/browser-ui.mjs",
+    "test:browser:ui:all": "bash scripts/run-browser-ui.sh",
+    "browser:serve": "node scripts/browser-fs-server.mjs",
+    "test:live": "bash scripts/run-live-node.sh",
+    "test:browser:live": "bash scripts/run-browser-live.sh"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.10.0",
+    "@xterm/xterm": "5.5.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "xterm-pty": "0.12.0"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.28",
+    "@types/react-dom": "18.3.7",
+    "@vitejs/plugin-react": "6.1.2",
+    "playwright": "1.64.1",
+    "typescript": "5.9.3",
+    "vite": "8.3.4"
+  }
+}

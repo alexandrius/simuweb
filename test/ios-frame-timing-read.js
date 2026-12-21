@@ -1,0 +1,1 @@
+window.__iosFrameTiming.stop()

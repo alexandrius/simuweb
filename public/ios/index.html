@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SimuWeb · iOS 26 experiment</title>
+<style>
+  body { margin: 24px; color: #e6e9ee; background: #12151b; font: 15px system-ui; }
+  main { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+  section { max-width: 620px; }
+  label { display: block; margin: 18px 0; }
+  input { display: block; margin-top: 8px; max-width: 100%; }
+  button { padding: 9px 14px; margin: 4px; cursor: pointer; }
+  canvas { width: 331px; height: 717px; background: black; border: 1px solid #4b5260; touch-action: none; user-select: none; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow: auto; font-size: 11px; }
+  a { color: #91bfff; } #status { max-width: 620px; }
+</style>
+<h1>iOS 26 browser experiment</h1>
+<p><a href="../">Stage 1 Linux</a> · iPhone12,1 / A13 · 6 CPUs · <span id="ram-profile">2 GiB guest RAM</span></p>
+<main>
+  <canvas id="display" width="828" height="1792" aria-label="Guest framebuffer"></canvas>
+  <section>
+    <p>Choose your prepared local firmware and NAND image. Disk changes stay in this browser session.</p>
+    <label>Firmware files: kernelcache, patched DeviceTree, .prefs trustcache, root_hash, nvram, nvme.2/3/4/6/7
+      <input id="firmware" type="file" multiple>
+    </label>
+    <label>Prepared NAND image <input id="nand" type="file" accept=".img,.raw,.1"></label>
+    <button id="boot">Boot iOS</button>
+    <div><button data-button="1" disabled>Side button</button><button data-button="2" disabled>Volume +</button><button data-button="3" disabled>Volume −</button></div>
+    <p id="status">Experimental. The 4 GiB browser profile has rendered the real iOS upgrade screen.</p>
+    <p id="touch-help" hidden>Once iOS appears, drag upward from the very bottom edge with one finger or the mouse. iOS screen updates can take several minutes.</p>
+    <pre id="log"></pre>
+  </section>
+</main>
+<script type="module" src="./page.js"></script>
+</html>

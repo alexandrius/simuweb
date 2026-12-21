@@ -1,0 +1,115 @@
+[    0.010924] kwemu: features fp asimd aes pmull sha1 sha2 crc32 atomics cpuid sha3 sha512 (kwemu implements 0xff, enabled 0xff)
+[    0.012106] Memory: 4117392K/4194240K available (0K kernel code, 671K rwdata, 836K rodata, 24K init, 9529K bss, 76160K reserved, 0K cma-reserved)
+[    0.014049] devtmpfs: initialized
+[    0.014742] posixtimers hash table entries: 512 (order: 0, 4096 bytes, linear)
+[    0.014802] futex hash table entries: 256 (6144 bytes on 1 NUMA nodes, total 6 KiB, linear).
+[    0.015128] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.016310] usbcore: registered new interface driver usbfs
+[    0.016365] usbcore: registered new interface driver hub
+[    0.016396] usbcore: registered new device driver usb
+[    0.016447] videodev: Linux video capture interface: v2.00
+[    0.016489] Advanced Linux Sound Architecture Driver Initialized.
+[    0.017950] Bluetooth: Core ver 2.22
+[    0.017989] NET: Registered PF_BLUETOOTH protocol family
+[    0.018015] Bluetooth: HCI device and connection manager initialized
+[    0.018056] Bluetooth: HCI socket layer initialized
+[    0.018083] Bluetooth: L2CAP socket layer initialized
+[    0.018115] Bluetooth: SCO socket layer initialized
+[    0.018226] clocksource: Switched to clocksource wasm_clock
+[    0.019325] NET: Registered PF_INET protocol family
+[    0.019475] IP idents hash table entries: 65536 (order: 7, 524288 bytes, linear)
+[    0.020960] tcp_listen_portaddr_hash hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.021024] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.021062] TCP established hash table entries: 32768 (order: 6, 262144 bytes, linear)
+[    0.021144] TCP bind hash table entries: 32768 (order: 7, 524288 bytes, linear)
+[    0.021249] TCP: Hash tables configured (established 32768 bind 32768)
+[    0.021368] UDP hash table entries: 2048 (order: 5, 131072 bytes, linear)
+[    0.021508] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.022180] Unpacking initramfs...
+[    0.023569] workingset: timestamp_bits=62 (anon: 57) max_order=20 bucket_order=0 (anon: 0)
+[    0.023957] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+[    0.024088] fuse: init (API version 7.46)
+[    0.024158] 9p: Installing v9fs 9p2000 file system support
+[    0.024456] io scheduler mq-deadline registered
+[    0.024485] io scheduler kyber registered
+[    0.024571] kwfb: no host display
+[    0.026117] Freeing initrd memory: 1568K
+[    0.029863] kwblk: wda: 74 MiB, ro
+[    0.030166] kwblk: wdb: 4096 MiB, flush
+[    0.030220] loop: module loaded
+[    0.030263] kwshm: no host shm
+[    0.030356] kwnet: no host network
+[    0.030492] tun: Universal TUN/TAP device driver, 1.6
+[    0.030756] usbcore: registered new interface driver ch341
+[    0.030795] usbserial: USB Serial support registered for ch341-uart
+[    0.030836] usbcore: registered new interface driver cp210x
+[    0.030884] usbserial: USB Serial support registered for cp210x
+[    0.030938] usbcore: registered new interface driver ftdi_sio
+[    0.030972] usbserial: USB Serial support registered for FTDI USB Serial Device
+[    0.031032] usbcore: registered new interface driver pl2303
+[    0.031061] usbserial: USB Serial support registered for pl2303
+[    0.031126] kwinput: no host input
+[    0.031418] kwcam: no host camera
+[    0.031588] kwsnd: no host audio
+[    0.032046] NET: Registered PF_PACKET protocol family
+[    0.032186] 9pnet: Installing 9P2000 support
+[    0.032249] NET: Registered PF_VSOCK protocol family
+[    0.032334] kwvsock: host vsock, guest CID 3
+[    0.032884] registered taskstats version 1
+[    0.036163] ALSA device list:
+[    0.036196]   No soundcards found.
+[    0.036762] Freeing unused kernel image (initmem) memory: 24K
+[    0.036799] This architecture does not have kernel memory protection.
+[    0.037063] Run /init as init process
+[    0.078339] erofs (device wda): mounted with root inode @ nid 128.
+Welcome to Debian GNU/Linux 13 (trixie) on unkernel (aarch64)
+[?2004h]0;user@unkernel: ~[36m~ [35m⇒[0m [    1.600576] EXT4-fs (wdb): mounted filesystem 9732915d-bea7-4f39-8ea7-a5a6f9a6680f r/w with ordered data mode. Quota mode: disabled.
+[    1.797460] EXT4-fs (wdb): unmounting filesystem 9732915d-bea7-4f39-8ea7-a5a6f9a6680f.
+[    1.908209] EXT4-fs (wdb): mounted filesystem 9732915d-bea7-4f39-8ea7-a5a6f9a6680f ro with ordered data mode. Quota mode: disabled.
+[    9.975271] overlay: filesystem on /proc/self/fd/3 not supported as upperdir
+[    9.975533] overlay: filesystem on /proc/self/fd/3 not supported as upperdir
+[  245.137913] psi: inconsistent task state! task=3070:mldr cpu=0 psi_flags=0 clear=1 set=4
+[  625.183216] mldr: page allocation failure: order:8, mode:0x40dc0(GFP_KERNEL|__GFP_ZERO|__GFP_COMP), nodemask=(null)
+[  625.184825] CPU: 0 UID: 0 PID: 3070 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[  625.190026] Call trace (host):
+[  625.190026] Error
+[  625.190026]     at wasm_dump_stacktrace (file:///Users/alex/Development/SimuWeb/public/unkernel/_chunks/core.mjs:22841:57)
+[  625.190026]     at show_stack (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x17604)
+[  625.190026]     at __dump_stack (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x60e236)
+[  625.190026]     at dump_stack_lvl (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x60e216)
+[  625.190026]     at __alloc_frozen_pages_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0xff5a9)
+[  625.190026]     at ___kmalloc_large_node (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x107c9d)
+[  625.190026]     at __kmalloc_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x107fef)
+[  625.190026]     at __kvmalloc_node_noprof (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x10a9a9)
+[  625.190026]     at v9fs_dir_readdir_dotl (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x2a0c11)
+[  625.190026]     at iterate_dir (wasm://wasm/vmlinux.unstripped-0306a88e:wasm-function[0]:0x13c59c)
+[  625.190601] Mem-Info:
+[  625.190619] active_anon:62324 inactive_anon:662486 isolated_anon:0
+[  625.190619]  active_file:143748 inactive_file:115336 isolated_file:0
+[  625.190619]  unevictable:0 dirty:0 writeback:0
+[  625.190619]  slab_reclaimable:9241 slab_unreclaimable:6681
+[  625.190619]  mapped:263811 shmem:204947 pagetables:25152
+[  625.190619]  sec_pagetables:0 bounce:0
+[  625.190619]  kernel_misc_reclaimable:0
+[  625.190619]  free:3627 free_pcp:0 free_cma:0
+[  625.190785] Node 0 active_anon:249296kB inactive_anon:2649944kB active_file:574992kB inactive_file:461344kB unevictable:0kB isolated(anon):0kB isolated(file):0kB mapped:1055244kB dirty:0kB writeback:0kB shmem:819788kB kernel_stack:2976kB pagetables:100608kB sec_pagetables:0kB all_unreclaimable? no Balloon:0kB gpu_active:0kB gpu_reclaim:0kB
+[  625.190903] Normal free:14508kB boost:0kB min:8116kB low:12232kB high:16348kB reserved_highatomic:0kB free_highatomic:0kB active_anon:249296kB inactive_anon:2649944kB active_file:574992kB inactive_file:461344kB unevictable:0kB writepending:0kB zspages:0kB present:4194240kB managed:4119672kB mlocked:0kB bounce:0kB free_pcp:0kB local_pcp:0kB free_cma:0kB
+[  625.191020] lowmem_reserve[]: 0 0
+[  625.191049] Normal: 5*4kB (UM) 3*8kB (UM) 42*16kB (UM) 91*32kB (UM) 94*64kB (UM) 22*128kB (UM) 4*256kB (UM) 2*512kB (UM) 0*1024kB 0*2048kB 0*4096kB = 14508kB
+[  625.191112] 464031 total pagecache pages
+[  625.191131] 1048560 pages RAM
+[  625.191161] 0 pages HighMem/MovableOnly
+[  625.191178] 18642 pages reserved
+[  744.801810] mldr: mldr: potentially unexpected fatal signal 11.
+[  744.802040] CPU: 0 UID: 0 PID: 3070 Comm: mldr Not tainted 7.3.4+ #603f80190af8 NONE 
+[  744.802076] pc : 00000006d00454d0 lr : 00000006d0044f08 sp : 00000006d00f3a10 nzcv: a0000000
+[  744.802112]  x0  0000000000000000 x1  0000000000000171 x2  000000000000000b
+[  744.802136]  x3  0000000000000000 x4  0000000000000000 x5  0000000000000000
+[  744.802159]  x6  0000000000000083 x7  00000006d00f3a30 x8  0000000000000083
+[  744.802183]  x9  0000000000000001 x10 00000006d00433ec x11 0000000030990000
+[  744.802212]  x12 0000000046508001 x13 0000000046508001 x14 0000000000000000
+[  744.802233]  x15 000000022edafea0 x16 000000000000001b x17 0000000100000003
+[  744.802253]  x18 0000000092402c00 x19 0000000000000171 x20 00000006d00f3de0
+[  744.802273]  x21 000000000000000b x22 000000000000000b x23 0000003011b230d0
+[  744.802293]  x24 0000003011b230a0 x25 0000000000000000 x26 0000000000000000
+[  744.802313]  x27 0000000224dad638 x28 0000003011b25a40 x29 00000006d00f3dd0

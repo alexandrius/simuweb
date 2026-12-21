@@ -1,0 +1,603 @@
+[    0.013024] kwemu: features fp asimd aes pmull sha1 sha2 crc32 atomics cpuid sha3 sha512 (kwemu implements 0xff, enabled 0xff)
+[    0.014903] Memory: 4117392K/4194240K available (0K kernel code, 671K rwdata, 836K rodata, 24K init, 9529K bss, 76160K reserved, 0K cma-reserved)
+[    0.016884] devtmpfs: initialized
+[    0.017555] posixtimers hash table entries: 512 (order: 0, 4096 bytes, linear)
+[    0.017616] futex hash table entries: 256 (6144 bytes on 1 NUMA nodes, total 6 KiB, linear).
+[    0.017950] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.019128] usbcore: registered new interface driver usbfs
+[    0.019184] usbcore: registered new interface driver hub
+[    0.019214] usbcore: registered new device driver usb
+[    0.019266] videodev: Linux video capture interface: v2.00
+[    0.019311] Advanced Linux Sound Architecture Driver Initialized.
+[    0.020785] Bluetooth: Core ver 2.22
+[    0.020814] NET: Registered PF_BLUETOOTH protocol family
+[    0.020840] Bluetooth: HCI device and connection manager initialized
+[    0.020880] Bluetooth: HCI socket layer initialized
+[    0.020905] Bluetooth: L2CAP socket layer initialized
+[    0.020936] Bluetooth: SCO socket layer initialized
+[    0.021045] clocksource: Switched to clocksource wasm_clock
+[    0.022129] NET: Registered PF_INET protocol family
+[    0.022270] IP idents hash table entries: 65536 (order: 7, 524288 bytes, linear)
+[    0.023756] tcp_listen_portaddr_hash hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.023811] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.023852] TCP established hash table entries: 32768 (order: 6, 262144 bytes, linear)
+[    0.023941] TCP bind hash table entries: 32768 (order: 7, 524288 bytes, linear)
+[    0.024054] TCP: Hash tables configured (established 32768 bind 32768)
+[    0.024173] UDP hash table entries: 2048 (order: 5, 131072 bytes, linear)
+[    0.024315] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    0.024990] Unpacking initramfs...
+[    0.026431] workingset: timestamp_bits=62 (anon: 57) max_order=20 bucket_order=0 (anon: 0)
+[    0.026825] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+[    0.026953] fuse: init (API version 7.46)
+[    0.027012] 9p: Installing v9fs 9p2000 file system support
+[    0.027321] io scheduler mq-deadline registered
+[    0.027355] io scheduler kyber registered
+[    0.027445] kwfb: no host display
+[    0.029236] Freeing initrd memory: 1568K
+[    0.033336] kwblk: wda: 74 MiB, ro
+[    0.033829] kwblk: wdb: 4096 MiB, ro, flush
+[    0.033926] loop: module loaded
+[    0.033987] kwshm: no host shm
+[    0.034113] kwnet: no host network
+[    0.034260] tun: Universal TUN/TAP device driver, 1.6
+[    0.034625] usbcore: registered new interface driver ch341
+[    0.034682] usbserial: USB Serial support registered for ch341-uart
+[    0.034726] usbcore: registered new interface driver cp210x
+[    0.034867] usbserial: USB Serial support registered for cp210x
+[    0.034927] usbcore: registered new interface driver ftdi_sio
+[    0.035016] usbserial: USB Serial support registered for FTDI USB Serial Device
+[    0.035067] usbcore: registered new interface driver pl2303
+[    0.035097] usbserial: USB Serial support registered for pl2303
+[    0.035169] kwinput: no host input
+[    0.035470] kwcam: no host camera
+[    0.035648] kwsnd: no host audio
+[    0.036156] NET: Registered PF_PACKET protocol family
+[    0.036299] 9pnet: Installing 9P2000 support
+[    0.036374] NET: Registered PF_VSOCK protocol family
+[    0.036457] kwvsock: host vsock, guest CID 3
+[    0.037000] registered taskstats version 1
+[    0.040860] ALSA device list:
+[    0.040897]   No soundcards found.
+[    0.041478] Freeing unused kernel image (initmem) memory: 24K
+[    0.041509] This architecture does not have kernel memory protection.
+[    0.041593] Run /init as init process
+[    0.086249] erofs (device wda): mounted with root inode @ nid 128.
+Welcome to Debian GNU/Linux 13 (trixie) on unkernel (aarch64)
+[?2004h]0;user@unkernel: ~[36m~ [35m⇒[0m [    1.615307] EXT4-fs (wdb): mounted filesystem 9732915d-bea7-4f39-8ea7-a5a6f9a6680f ro with ordered data mode. Quota mode: disabled.
+[    7.902143] overlay: filesystem on /proc/self/fd/3 not supported as upperdir
+[    7.902383] overlay: filesystem on /proc/self/fd/3 not supported as upperdir
+
+[exec exit=0 signal=null elapsed=20.3s]
+LIVE_LAUNCHD_NOFILE=4096
+ls: cannot access '/dev/vd*': No such file or directory
+brw------- 1 root root 254,  0 Dec 13 21:31 /dev/wda
+brw------- 1 root root 254, 16 Dec 13 21:31 /dev/wdb
+total 3567724
+-rw-r--r-- 1 root root 2039136256 Dec  7 07:59 dyld_sim_shared_cache_arm64
+-rwxr-xr-x 1  501 user 1724612608 Dec  3 14:16 dyld_sim_shared_cache_arm64.01
+-rwxr-xr-x 1  501 user     612544 Dec  3 14:16 dyld_sim_shared_cache_arm64.atlas
+-rwxr-xr-x 1  501 user     449419 Dec  3 14:16 dyld_sim_shared_cache_arm64.map
+drwx------ 2 root root      16384 Dec  3 14:16 lost+found
+===CACHEMOUNT===
+TARGET                                        SOURCE   FSTYPE OPTIONS
+/runtime/System/Library/Caches/com.apple.dyld /dev/wdb ext4   ro,relatime
+65040 13 2039136256 /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64
+65040 13 2039136256 /mnt/simcache/dyld_sim_shared_cache_arm64
+===MTLVK-TEST===
+MTLVK-LIST-RC=0
+[{"index":0,"id":"6d657361-3235-2e30-2e37-2d322b646500,10005:0000","uuid":"6d657361-3235-2e30-2e37-2d322b646500","pci":"10005:0000","name":"llvmpipe (LLVM 19.1.7, 128 bits)","type":"cpu","driver":"llvmpipe Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)","usable":true,"auto":true}]
+===MTLVK-TEST-DONE===
+===STAGE-GPUCOMPILER===
+GPU-STAGE-OK
+TARGET                                                                                   SOURCE FSTYPE OPTIONS
+/runtime/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries tmpfs  tmpfs  rw,relatime,size=393216k,mode=755
+===STAGE-GPUCOMPILER-DONE===
+TMP-NS-PID=102
+CM-SEED=0
+TMP-MOUNT=0
+CM-MOUNT-DB=0
+TMP-MOUNT-FRONTBOARD=0
+LS-SEED=0
+TMP-MOUNT-HID=0
+LS-MOUNT=0
+TARGET                    SOURCE FSTYPE OPTIONS
+/work/device-a64/data/tmp tmpfs  tmpfs  rw,relatime,size=131072k,mode=777
+LOADER-BIN-TMPFS=0
+CM-RESTORE=0
+LOADER-LC=0
+CM-MOUNT-CONTAINERS=0
+LOADER-H=0
+LOADER-BIN-BIND=0
+LS-RESTORE=0
+LS-READY=0
+LAUNCHD_RC=127
+===CONSOLE===
+Setting up a new Darling prefix at /root/.darling
+Cannot mount overlay: Invalid argument
+Cannot mount an overlay onto /root/.darling
+
+Darling could not set up the prefix /root/.darling with the current filesystem mode.
+The kernel's overlayfs cannot be used if the prefix is on a network or similar filesystem, such as NFS.
+Trying the 'copy' mode instead (recorded in /root/.darling/.darling-fsmode).
+
+mldr: rewrite seg=__TEXT nsects=5 cmdsize=472 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffaacf6740 var=0xffffe8e398f0)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffb96b5740 var=0xffffcc183920)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff965cc740 var=0xfffff617f8e0)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff931c1740 var=0xffffdaeb18a0)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff988ad740 var=0xfffff877f8e0)
+mldr: TSD slot offset = 0x168 (tp=0xffffb195c740 var=0xffffd78488c0)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff84a9c740 var=0xfffff08318c0)
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffffa7546740 var=0xffffddc818e0)
+Unimplemented syscall (293)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff9885f740 var=0xffffc1a14810)
+mldr: rewrite seg=__TEXT nsects=6 cmdsize=552 addr=0x100000000 prot=5
+mldr: rewrite seg=__TEXT nsects=7 cmdsize=632 addr=0x1000000000 prot=5
+mldr: TSD slot offset = 0x168 (tp=0xffff8cd15740 var=0xffffcc4537f0)
+/bin/bash: /Volumes/SystemRoot/work/run-launchd-boot.sh: No such file or directory
+-- console snapshot
+Setting up a new Darling prefix at /root/.darling
+===CORES===
+ls: cannot access '/work/core.*': No such file or directory
+ls: cannot access '/work/core': No such file or directory
+===PROCS===
+  397 S<s  13.2 darlingserver   darlingserver /root/.darling 0 0 4 1
+  574 Ss    5.2 mldr            /bin/launchctl bootstrap -S System
+  581 Ssl   9.3 mldr            /usr/sbin/syslogd
+  592 Ssl   6.4 mldr            /usr/sbin/notifyd
+===RING===
+ls: cannot access '/work/simfb.ring': No such file or directory
+/dev/shm/:
+total 4
+-rw-r--r-- 1 user user 2612 Dec 13 21:32 live-console.log
+===DEVLOG===
+-- /work/device-a64/data/var/log/com.apple.backboardd.log
+MALLOCSHIM-WQ-NEW tid=0x0000000000000139
+MALLOCSHIM-WQ-NEW old=0x0000000000000ffb
+MALLOCSHIM-WQ-NEW fd=0x0000000000000ff8
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW tid=0x000000000000013e
+MALLOCSHIM-WQ-NEW tid=0x000000000000013f
+MALLOCSHIM-WQ-NEW old=0x0000000000000ff6
+MALLOCSHIM-WQ-NEW old=0x0000000000000fee
+MALLOCSHIM-WQ-NEW fd=0x0000000000000ff5
+MALLOCSHIM-WQ-NEW fd=0x0000000000000fed
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW tid=0x0000000000000140
+MALLOCSHIM-WQ-NEW old=0x0000000000000fec
+MALLOCSHIM-WQ-NEW fd=0x0000000000000feb
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW tid=0x000000000000017d
+MALLOCSHIM-WQ-NEW old=0x0000000000000ff5
+MALLOCSHIM-WQ-NEW fd=0x0000000000000fed
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW tid=0x00000000000001de
+MALLOCSHIM-WQ-NEW old=0x0000000000000ff8
+MALLOCSHIM-WQ-NEW fd=0x0000000000000feb
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW tid=0x00000000000001df
+MALLOCSHIM-WQ-NEW old=0x0000000000000fea
+MALLOCSHIM-WQ-NEW fd=0x0000000000000fe9
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+SIMUWEB-XPC-TRACE-SYNC name=com.apple.lsd.mapdb
+simshim: hooked IFConcreteImage ICRIconLayer
+-- /work/device-a64/data/var/log/com.apple.configd_sim.log
+MALLOCSHIM-WQ-NEW tid=0x00000000000000ba
+MALLOCSHIM-WQ-NEW old=0x0000000000000ffe
+MALLOCSHIM-WQ-NEW fd=0x0000000000000ff9
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW tid=ry/Preferences/SystemConfiguration/resolver", could not resolve directory path
+0x00000000000000bb
+MALLOCSHIM-WQ-NEW old=0x0000000000000ff8
+MALLOCSHIM-WQ-NEW fd=0x0000000000000ff7
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+prime_notifications: no keys
+MALLOCSHIM-WQ-NEW tid=0x00000000000000da
+MALLOCSHIM-WQ-NEW old=0x0000000000000ffa
+MALLOCSHIM-WQ-NEW fd=0x0000000000000ff9
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW tid=0x00000000000000e0
+MALLOCSHIM-WQ-NEW old=0x0000000000000ff7
+MALLOCSHIM-WQ-NEW fd=0x0000000000000ff6
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW tid=0x0000000000000255
+MALLOCSHIM-WQ-NEW old=0x0000000000000ff9
+MALLOCSHIM-WQ-NEW fd=0x0000000000000ff6
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW tid=0x0000000000000258
+MALLOCSHIM-WQ-NEW tid=0x0000000000000259
+MALLOCSHIM-WQ-NEW old=0x0000000000000ff5
+MALLOCSHIM-WQ-NEW old=0x0000000000000ff3
+MALLOCSHIM-WQ-NEW fd=0x0000000000000ff4
+MALLOCSHIM-WQ-NEW fd=0x0000000000000ff2
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+-- /work/device-a64/data/var/log/com.apple.iconservices.iconservicesagent.log
+MALLOCSHIM-CSGF-ORIG 0x00000002127acf54
+MALLOCSHIM-PORTSETATTR-ORIG 0x000000056f02a5d8
+MALLOCSHIM-ABORT-PATCHED 0x00000001c821e9b4
+MALLOCSHIM-ABORTPAYLOAD-PATCHED 0x000000056f02c254
+MALLOCSHIM-EXIT-ORIG 0x00000001c81ff7f8
+MALLOCSHIM-_EXIT-ORIG 0x000000056f02cedc
+MALLOCSHIM-SIGACTION-ORIG 0x00000001c81bcf34
+MALLOCSHIM-PTHREADKILL-ORIG 0x0000000573007184
+MALLOCSHIM-LDAPR-PC 0x00000001d424f220
+MALLOCSHIM-LDAPR-EMU
+MALLOCSHIM-LDAPR-PC 0x00000001d424dab8
+MALLOCSHIM-LDAPR-EMU
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+MALLOCSHIM-LDAPR-PC 0x00000001d424fb1c
+simshim: hooked IFConcreteImage ICRIconLayer
+simshim: hooked NSDictionary fileOwnerAccountName
+simshim: hooked NSFileAttributes fileOwnerAccountName
+MALLOCSHIM-CSGF local id=systemgroup.com.apple.lsd.iconscache path=/Volumes/SystemRoot/work/device-a64/data/Containers/Shared/SystemGroup/systemgroup.com.apple.lsd.iconscache
+SIMUWEB-XPC-TRACE-SYNC name=com.apple.cfprefsd.daemon
+MALLOCSHIM-WQ-NEW tid=0x00000000000003df
+MALLOCSHIM-WQ-NEW old=0x0000000000000ffc
+MALLOCSHIM-WQ-NEW fd=0x0000000000000ffb
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW tid=0x00000000000003e8
+MALLOCSHIM-WQ-NEW old=0x0000000000000fff
+MALLOCSHIM-WQ-NEW fd=0x0000000000000ff9
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+-- /work/device-a64/data/var/log/com.apple.syslogd.log
+MALLOCSHIM-LDAPR-PC 0x00000001c0060a40
+MALLOCSHIM-CONTAINER-METADATA 0x0000000000000005
+MALLOCSHIM-CSGF-ORIG 0x00000002127acf54
+MALLOCSHIM-PORTSETATTR-ORIG 0x000000055002a5d8
+MALLOCSHIM-ABORT-PATCHED 0x00000001c821e9b4
+MALLOCSHIM-ABORTPAYLOAD-PATCHED 0x000000055002c254
+MALLOCSHIM-EXIT-ORIG 0x00000001c81ff7f8
+MALLOCSHIM-_EXIT-ORIG 0x000000055002cedc
+MALLOCSHIM-SIGACTION-ORIG 0x00000001c81bcf34
+MALLOCSHIM-PTHREADKILL-ORIG 0x0000000554007184
+MALLOCSHIM-ICON-GIVEUP
+MALLOCSHIM-WQ-NEW tid=SIMUWEB-XPC-TRACE-SYNC name=com.apple.aslmanager
+0x000000000000009d
+MALLOCSHIM-WQ-NEW old=SIMUWEB-XPC-FAILFAST name=com.apple.aslmanager -> connection invalid
+0x0000000000000ffc
+MALLOCSHIM-WQ-NEW fd=MALLOCSHIM-WQ-NEW tid=0x000000000000009e
+MALLOCSHIM-WQ-NEW tid=0x000000000000009f
+MALLOCSHIM-WQ-NEW tid=0x00000000000000a0
+0x0000000000000ffb
+MALLOCSHIM-WQ-NEW rc=MALLOCSHIM-WQ-NEW old=0x0000000000000ffa
+MALLOCSHIM-WQ-NEW old=0x0000000000000ff9
+MALLOCSHIM-WQ-NEW old=0x0000000000000ff6
+0x0000000000000000
+MALLOCSHIM-WQ-NEW fd=0x0000000000000ff8
+MALLOCSHIM-WQ-NEW fd=0x0000000000000ff7
+MALLOCSHIM-WQ-NEW fd=0x0000000000000ff5
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+SIMUWEB-XPC-FAILFAST name=com.apple.aslmanager -> connection invalid
+-- /work/device-a64/data/var/log/com.x86sim.metalhostd.log
+MALLOCSHIM-PTHREADKILL-ORIG 0x0000000576007184
+metalhostd: 1 device entry points rebound
+metalhostd: 1 connection handler guards
+vkmtl: device "llvmpipe (LLVM 19.1.7, 128 bits) (Vulkan, x86Sim)" registryID 0x1000500000000 featureProfile 10001
+metalhostd: serving com.apple.metal.simulator (device "llvmpipe (LLVM 19.1.7, 128 bits) (Vulkan, x86Sim)", registryID 0x1000500000000)
+metalhostd: serving com.apple.metal.simulator.backboardd (device "llvmpipe (LLVM 19.1.7, 128 bits) (Vulkan, x86Sim)", registryID 0x1000500000000)
+metalhostd: serving com.apple.metal.simulator.SpringBoard (device "llvmpipe (LLVM 19.1.7, 128 bits) (Vulkan, x86Sim)", registryID 0x1000500000000)
+metalhostd: serving com.apple.metal.simulator.iconservicesagent (device "llvmpipe (LLVM 19.1.7, 128 bits) (Vulkan, x86Sim)", registryID 0x1000500000000)
+metalhostd: CFRunLoopRun
+MALLOCSHIM-ICON-GIVEUP
+MALLOCSHIM-WQ-NEW tid=0x00000000000000ed
+MALLOCSHIM-WQ-NEW old=0x0000000000000ffe
+MALLOCSHIM-WQ-NEW fd=0x0000000000000ffa
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW tid=0x00000000000001d8
+MALLOCSHIM-WQ-NEW old=0x0000000000000ffa
+MALLOCSHIM-WQ-NEW fd=0x0000000000000ff9
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW tid=0x0000000000000370
+MALLOCSHIM-WQ-NEW old=MALLOCSHIM-WQ-NEW tid=0x0000000000000373
+MALLOCSHIM-WQ-NEW tid=0x000000000000037d
+0x0000000000000ff9
+MALLOCSHIM-WQ-NEW fd=MALLOCSHIM-WQ-NEW old=0x0000000000000ff7
+MALLOCSHIM-WQ-NEW old=0x0000000000000ff5
+0x0000000000000ff8
+MALLOCSHIM-WQ-NEW rc=MALLOCSHIM-WQ-NEW fd=0x0000000000000ff6
+MALLOCSHIM-WQ-NEW fd=0x0000000000000ff4
+0x0000000000000000
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+MALLOCSHIM-WQ-NEW rc=0x0000000000000000
+===SPRINGBOARDTAIL===
+tail: cannot open '/Volumes/SystemRoot/work/logs/com.apple.SpringBoard.log' for reading: No such file or directory
+tail: cannot open '/dev/shm/com.apple.SpringBoard.log' for reading: No such file or directory
+===SBWATCH===
+cat: /work/sb-snap/pid: No such file or directory
+cat: /work/sb-snap/progress: No such file or directory
+total 2
+-rw-r--r-- 1 user user   0 Dec 13 21:31 backboardd.log
+-rw-r--r-- 1 user user 377 Dec 13 21:31 compiler.log
+-rw-r--r-- 1 user user  50 Dec 13 21:31 console.log
+-rw-r--r-- 1 user user   0 Dec 13 21:31 loadspringboard.log
+-rw-r--r-- 1 user user   0 Dec 13 21:31 loaduser.log
+-rw-r--r-- 1 user user   0 Dec 13 21:31 procs
+-rw-r--r-- 1 user user   0 Dec 13 21:31 sb-root.log
+-rw-r--r-- 1 user user   2 Dec 13 21:31 vm-tick
+-rw-r--r-- 1 user user   0 Dec 13 21:31 vm-tuned
+cat: /work/sb-snap/syscall: No such file or directory
+cat: /work/sb-snap/stack: No such file or directory
+-- sb-root.log
+-- sb-fd1.log
+tail: cannot open '/work/sb-snap/sb-fd1.log' for reading: No such file or directory
+-- backboardd
+-- startspringboard
+tail: cannot open '/work/sb-snap/startspringboard.log' for reading: No such file or directory
+-- last-stat
+cat: /work/sb-snap/last-stat: No such file or directory
+-- last-status
+cat: /work/sb-snap/last-status: No such file or directory
+===LAUNCHDLOG===
+===DSERVER===
+-- /root/.darling/private/var/log/dserver.log
+===DSERVEREXE===
+pid=397 exe=/work/darling-x86sim/bin/darlingserver
+f831338bb087783c3b096a87f0e2e925  /work/darling-x86sim/bin/darlingserver
+===STACKS===
+sh: 0: cannot open /work/dump-live-tasks.sh: No such file
+===FDS===
+===DMESG===
+[    0.027321] io scheduler mq-deadline registered
+[    0.027355] io scheduler kyber registered
+[    0.027445] kwfb: no host display
+[    0.029236] Freeing initrd memory: 1568K
+[    0.033336] kwblk: wda: 74 MiB, ro
+[    0.033829] kwblk: wdb: 4096 MiB, ro, flush
+[    0.033926] loop: module loaded
+[    0.033987] kwshm: no host shm
+[    0.034113] kwnet: no host network
+[    0.034260] tun: Universal TUN/TAP device driver, 1.6
+[    0.034625] usbcore: registered new interface driver ch341
+[    0.034682] usbserial: USB Serial support registered for ch341-uart
+[    0.034726] usbcore: registered new interface driver cp210x
+[    0.034867] usbserial: USB Serial support registered for cp210x
+[    0.034927] usbcore: registered new interface driver ftdi_sio
+[    0.035016] usbserial: USB Serial support registered for FTDI USB Serial Device
+[    0.035067] usbcore: registered new interface driver pl2303
+[    0.035097] usbserial: USB Serial support registered for pl2303
+[    0.035169] kwinput: no host input
+[    0.035470] kwcam: no host camera
+[    0.035648] kwsnd: no host audio
+[    0.036156] NET: Registered PF_PACKET protocol family
+[    0.036299] 9pnet: Installing 9P2000 support
+[    0.036374] NET: Registered PF_VSOCK protocol family
+[    0.036457] kwvsock: host vsock, guest CID 3
+[    0.037000] registered taskstats version 1
+[    0.040860] ALSA device list:
+[    0.040897]   No soundcards found.
+[    0.041478] Freeing unused kernel image (initmem) memory: 24K
+[    0.041509] This architecture does not have kernel memory protection.
+[    0.041593] Run /init as init process
+[    0.041612]   with arguments:
+[    0.041612]     /init
+[    0.041613]   with environment:
+[    0.041614]     HOME=/
+[    0.041614]     TERM=linux
+[    0.086249] erofs (device wda): mounted with root inode @ nid 128.
+[    1.615307] EXT4-fs (wdb): mounted filesystem 9732915d-bea7-4f39-8ea7-a5a6f9a6680f ro with ordered data mode. Quota mode: disabled.
+[    7.902143] overlay: filesystem on /proc/self/fd/3 not supported as upperdir
+[    7.902383] overlay: filesystem on /proc/self/fd/3 not supported as upperdir
+LIVE_NODE_DONE
+
++ ulimit -Sn
++ limit=1024
++ [ 1024 = unlimited ]
++ [ 1024 -lt 4096 ]
++ ulimit -Sn 4096
++ ulimit -Sn
++ printf LIVE_LAUNCHD_NOFILE=%s\n 4096
++ sudo -n rm -rf /root/.darling
++ sudo -n rm -f /work/display-ready /work/.springboard-loaded
++ sudo -n mkdir -p /opt
++ sudo -n ln -sfn /work/darling-x86sim /opt/darling-x86sim
++ sleep 1
++ ls -l /dev/wda /dev/wdb /dev/vd*
++ sudo -n mkdir -p /mnt/simcache
++ sudo -n mount -t ext4 -o ro /dev/wdb /mnt/simcache
++ sudo -n mount --bind /mnt/simcache /runtime/System/Library/Caches/com.apple.dyld
++ sudo+  -n lshead -l
+ /runtime/System/Library/Caches/com.apple.dyld
++ echo ===CACHEMOUNT===
++ sudo -n findmnt -T /runtime/System/Library/Caches/com.apple.dyld
++ sudo -n stat -c %d %i %s %n /runtime/System/Library/Caches/com.apple.dyld/dyld_sim_shared_cache_arm64 /mnt/simcache/dyld_sim_shared_cache_arm64
++ sudo -n mkdir -p /Volumes/SystemRoot/work/logs
++ sudo -n mount -t tmpfs -o size=32m tmpfs /Volumes/SystemRoot/work/logs
++ echo ===MTLVK-TEST===
++ sudo -n nsenter -t 1 -m -- env LD_LIBRARY_PATH=/work/gpu/a64/lavapipe VK_ICD_FILENAMES=/work/gpu/a64/lavapipe/lvp_icd.work.json VK_LOADER_DEBUG=error,warn /work/gpu/a64/mtlvk --list-gpus
++ echo MTLVK-LIST-RC=0
++ sudo -n cat /work/gpu/a64/list_ns.out
++ head -50
++ echo ===MTLVK-TEST-DONE===
++ :
++ :
++ echo ===STAGE-GPUCOMPILER===
++ GP=/runtime/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries
++ sudo -n mkdir -p /mnt/gpucompiler
++ sudo -n mount -t tmpfs -o size=384m,mode=0755 tmpfs /mnt/gpucompiler
++ sudo -n cp -a /runtime/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/. /mnt/gpucompiler/
++ sudo -n mount --bind /mnt/gpucompiler /runtime/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries
++ echo GPU-STAGE-OK
++ sudo -n findmnt -T /runtime/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries
++ tail -2
++ echo ===STAGE-GPUCOMPILER-DONE===
++ :
++ seq 1 1100
++ LP=174
++ sleep 8
++ :+ :+ 
+
+sudo -n sh -c ulimit -c unlimited; echo /work/core.%e.%p > /proc/sys/kernel/core_pattern; exec env DSERVER_KEEP_STDIO=1 timeout -s KILL 2400 /opt/darling-x86sim/bin/darling shell /bin/bash /Volumes/SystemRoot/work/run-launchd-boot.sh
++ seq 1 400
++ seq 1 400
++ seq 1 400
++ + pgrep -f launchd_sim
++ head -1
++ pgrep -f launchd_sim
++ head -1
+sudo -n sh /work/sb-snap.sh
++ pgrep -f launchd_sim
++ head -1
++ p=102
++ [ -n 102 ]
++ break
++ [ -n 102 ]
++ D=/work/device-a64/data
++ sudo -n nsenter -t 102 -m -- mkdir -p /work/device-a64/data/Library/MobileContainerManager /work/cm-db-seed
++ exec
++ p=102
++ [ -n 102 ]
++ break
++ echo TMP-NS-PID=102
++ [ -n 102 ]
++ D=/work/device-a64/data
++ D2=/Volumes/SystemRoot/work/device-a64/data
++ sudo -n nsenter -t 102 -m -- mkdir -p /work/device-a64/data/tmp /work/device-a64/data/Library/FrontBoard /work/device-a64/data/hid
++ p=102
++ [ -n 102 ]
++ break
++ [ -n 102 ]
++ D=/work/device-a64/data
++ sudo -n rm -f /work/ls-tmpfs-ready
++ sudo -n nsenter -t 102 -m -- mkdir -p /work/device-a64/data/var/db/lsd /work/lsd-db-seed
++ sudo -n nsenter -t 102 -m -- cp -a /work/device-a64/data/Library/MobileContainerManager/. /work/cm-db-seed/
++ sudo -n nsenter -t 102 -m -- mkdir -p /Volumes/SystemRoot/work/device-a64/data/tmp /Volumes/SystemRoot/work/device-a64/data/Library/FrontBoard /Volumes/SystemRoot/work/device-a64/data/hid
++ sudo -n nsenter -t 102 -m -- mount -t tmpfs -o size=128m,mode=0777 tmpfs /work/device-a64/data/tmp
++ sudo -n nsenter -t 102 -m -- cp -a /work/device-a64/data/var/db/lsd/. /work/lsd-db-seed/
++ echo CM-SEED=0
++ sudo -n nsenter -t 102 -m -- mount -t tmpfs -o size=64m,mode=0700 tmpfs /work/device-a64/data/Library/MobileContainerManager
++ echo TMP-MOUNT=0
++ sudo -n nsenter -t 102 -m -- mount -t tmpfs -o size=64m,mode=0700 tmpfs /work/device-a64/data/Library/FrontBoard
++ echo CM-MOUNT-DB=0
++ sudo -n nsenter -t 102 -m -- cp -a /work/cm-db-seed/. /work/device-a64/data/Library/MobileContainerManager/
++ echo TMP-MOUNT-FRONTBOARD=0
++ sudo -n nsenter -t 102 -m -- mount -t tmpfs -o size=1m,mode=0777 tmpfs /work/device-a64/data/hid
++ echo LS-SEED=0
++ sudo -n nsenter -t 102 -m -- mount -t tmpfs -o size=256m,mode=0755 tmpfs /work/device-a64/data/var/db/lsd
++ echo TMP-MOUNT-HID=0
++ sudo -n nsenter -t 102 -m -- rm -f /work/device-a64/data/hid/simhid.sock
++ echo LS-MOUNT=0
++ sudo -n nsenter -t 102 -m -- cp -a /work/lsd-db-seed/. /work/device-a64/data/var/db/lsd/
++ sudo -n nsenter -t 102 -m -- findmnt -T /work/device-a64/data/tmp
++ sudo -n nsenter -t 102 -m -- mkdir -p /mnt/loaderbin
++ sudo -n nsenter -t 102 -m -- mount -t tmpfs -o size=4m,mode=0755 tmpfs /mnt/loaderbin
++ echo LOADER-BIN-TMPFS=0
++ sudo -n nsenter -t 102 -m -- cp /runtime/bin/launchctl /mnt/loaderbin/launchctl
++ echo CM-RESTORE=0
++ sudo -n nsenter -t 102 -m -- rm -f /work/device-a64/data/Library/MobileContainerManager/references.sqlite3-shm
++ sudo -n nsenter -t 102 -m -- mkdir -p /work/device-a64/data/Containers
++ sudo -n nsenter -t 102 -m -- mount -t tmpfs -o size=512m,mode=0700 tmpfs /work/device-a64/data/Containers
++ echo LOADER-LC=0
++ sudo -n nsenter -t 102 -m -- cp /work/loadspringboard /mnt/loaderbin/loadspringboard
++ echo CM-MOUNT-CONTAINERS=0
++ echo LOADER-H=0
++ sudo -n nsenter -t 102 -m -- chmod 755 /mnt/loaderbin/launchctl /mnt/loaderbin/loadspringboard
++ sudo -n nsenter -t 102 -m -- mount --bind /mnt/loaderbin /runtime/bin
++ echo LOADER-BIN-BIND=0
++ [ 1 = 0 ]
++ sleep 15
++ echo LS-RESTORE=0
++ sudo -n nsenter -t 102 -m -- touch /work/ls-tmpfs-ready
++ echo LS-READY=0
++ pgrep -x mldr
++ wait 174
++ echo LAUNCHD_RC=127
++ echo ===CONSOLE===
++ sudo -n cat /dev/shm/live-console.log
++ echo -- console snapshot
++ sudo -n tail -400 /work/sb-snap/console.log
++ echo ===CORES===
++ sudo -n ls -l /work/core.* /work/core
++ echo ===PROCS===
++ sudo -n ps -eo pid,stat,pcpu,comm,args
++ grep -E launchd_sim|SpringBoard|backboardd|iconservices|darlingserver|launchctl|runningboardd|configd|lsd|metalhostd|cfprefsd|notifyd|logd|mtlvk
++ grep -v grep
++ cut -c1-200
++ echo ===RING===
++ sudo -n ls -l /work/simfb.ring /dev/shm/
++ echo ===DEVLOG===
++ [ -f /work/device-a64/data/var/log/com.apple.backboardd.log ]
++ echo -- /work/device-a64/data/var/log/com.apple.backboardd.log
++ sudo -n tail -30 /work/device-a64/data/var/log/com.apple.backboardd.log
++ [ -f /work/device-a64/data/var/log/com.apple.configd_sim.log ]
++ echo -- /work/device-a64/data/var/log/com.apple.configd_sim.log
++ sudo -n tail -30 /work/device-a64/data/var/log/com.apple.configd_sim.log
++ [ -f /work/device-a64/data/var/log/com.apple.iconservices.iconservicesagent.log ]
++ echo -- /work/device-a64/data/var/log/com.apple.iconservices.iconservicesagent.log
++ sudo -n tail -30 /work/device-a64/data/var/log/com.apple.iconservices.iconservicesagent.log
++ [ -f /work/device-a64/data/var/log/com.apple.syslogd.log ]
++ echo -- /work/device-a64/data/var/log/com.apple.syslogd.log
++ sudo -n tail -30 /work/device-a64/data/var/log/com.apple.syslogd.log
++ [ -f /work/device-a64/data/var/log/com.x86sim.metalhostd.log ]
++ echo -- /work/device-a64/data/var/log/com.x86sim.metalhostd.log
++ sudo -n tail -30 /work/device-a64/data/var/log/com.x86sim.metalhostd.log
++ [ -f /Volumes/SystemRoot/work/logs/*.log ]
++ continue
++ [ -f /dev/shm/com.apple.*.log ]
++ continue
++ [ -f /dev/shm/com.simuweb.*.log ]
++ continue
++ echo ===SPRINGBOARDTAIL===
++ sudo -n tail -500 /Volumes/SystemRoot/work/logs/com.apple.SpringBoard.log
++ sudo -n tail -500 /dev/shm/com.apple.SpringBoard.log
++ echo ===SBWATCH===
++ sudo -n cat /work/sb-snap/pid
++ sudo -n cat /work/sb-snap/progress
++ tail -30
++ sudo -n ls -l /work/sb-snap
++ sudo -n cat /work/sb-snap/syscall /work/sb-snap/stack
++ echo -- sb-root.log
++ sudo -n tail -200 /work/sb-snap/sb-root.log
++ echo -- sb-fd1.log
++ sudo -n tail -200 /work/sb-snap/sb-fd1.log
++ echo -- backboardd
++ sudo -n tail -100 /work/sb-snap/backboardd.log
++ echo -- startspringboard
++ sudo -n tail -50 /work/sb-snap/startspringboard.log
++ echo -- last-stat
++ sudo -n cat /work/sb-snap/last-stat
++ echo -- last-status
++ sudo -n cat /work/sb-snap/last-status
++ echo ===LAUNCHDLOG===
++ sudo -n find /root/.darling -name launchd.log
++ echo ===DSERVER===
++ sudo -n find /root/.darling /private/var -name dserver.log
++ echo -- /root/.darling/private/var/log/dserver.log
++ sudo -n tail -200 /root/.darling/private/var/log/dserver.log
++ echo ===DSERVEREXE===
++ sudo -n pgrep darlingserver
++ sudo -n readlink /proc/397/exe
++ echo pid=397 exe=/work/darling-x86sim/bin/darlingserver
++ sudo -n md5sum /work/darling-x86sim/bin/darlingserver
++ echo ===STACKS===
++ sudo -n sh /work/dump-live-tasks.sh
++ echo ===FDS===
++ sudo -n pgrep -f SpringBoard$|backboardd$
++ echo ===DMESG===
++ + sudo -n dmesgtail
+ -40
++ echo LIVE_NODE_DONE
+

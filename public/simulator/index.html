@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>SimuWeb · iOS Simulator lab</title>
+    <style>
+      :root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; color: #edf1fa; background: #12151d; }
+      body { margin: 0; background: radial-gradient(ellipse at top left, #222940, transparent 50%); min-height: 100vh; }
+      main { width: min(calc(100% - 36px), 680px); margin: auto; padding: 42px 0; }
+      a { color: #b7c4ff; }
+      h1 { font-size: clamp(28px, 6vw, 38px); margin: 14px 0 6px; }
+      p { margin: 6px 0 20px; color: #bbc2d2; }
+      section { border: 1px solid #394158; border-radius: 14px; background: #171b27; padding: 18px; }
+      .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+      button { color: #141727; background: #b7c4ff; padding: 8px 14px; border: 0; border-radius: 7px; font: inherit; font-weight: 650; cursor: pointer; }
+      button:disabled { opacity: .55; cursor: default; }
+      button:focus-visible, a:focus-visible { outline: 2px solid #d6deff; outline-offset: 4px; }
+      #status { color: #d2d8e7; }
+      #metadata { margin: 12px 0 0; font-size: 13px; }
+      pre { padding: 12px; margin: 12px 0 0; border-radius: 7px; background: #0e1119; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
+    </style>
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <main>
+      <a href="../">SimuWeb</a>
+      <h1>iOS Simulator lab</h1>
+      <p>Run a freestanding iOS Simulator executable with ARM64 QEMU in this browser. The sample exercises the loader, console output, and process exit.</p>
+      <section aria-label="Simulator sample">
+        <div class="controls">
+          <button id="run" type="button">Run sample</button>
+          <button id="stop" type="button" disabled>Stop</button>
+          <span id="status" role="status">Ready</span>
+        </div>
+        <p id="metadata" hidden></p>
+        <pre id="output" role="log" aria-label="Program output" hidden></pre>
+      </section>
+      <p><a href="./host.html">Open x86 Linux host</a></p>
+    </main>
+  </body>
+</html>

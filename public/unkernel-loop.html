@@ -1,0 +1,265 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>unkernel browser UIKit loop</title></head>
+<body>
+<pre id="log" style="white-space:pre-wrap;font:12px monospace"></pre>
+<canvas id="canvas" width="160" height="240" style="border:1px solid #444"></canvas>
+<script>
+  window.__l = { text: '', done: false, error: null, ring: null };
+  const log = (s) => {
+    window.__l.text += s;
+    document.getElementById('log').textContent = window.__l.text;
+  };
+  window.addEventListener('error', (e) => { window.__l.error = String(e.message); log('\n[window error] ' + e.message + '\n'); });
+  window.addEventListener('unhandledrejection', (e) => { window.__l.error = String(e.reason); log('\n[unhandled] ' + e.reason + '\n'); });
+</script>
+<script type="module">
+  import { createKernel } from './unkernel/web.mjs';
+  const embed = new URLSearchParams(location.search).has('embed');
+  if (embed) {
+    const pre = document.getElementById('log');
+    if (pre) pre.style.display = 'none';
+    document.body.style.margin = '0';
+    document.body.style.background = '#000';
+    const c = document.getElementById('canvas');
+    if (c) {
+      c.style.width = '320px';
+      c.style.height = '480px';
+      c.style.border = '0';
+      c.style.borderRadius = '0';
+    }
+  }
+  const enc = encodeURIComponent;
+  const err = (code) => Object.assign(new Error(code), { code });
+
+  function makeHttpFs(rootName, writable) {
+    const mem = new Map();       // path -> Uint8Array
+    const dirs = new Set();      // created dirs
+    const deleted = new Set();
+    const j = async (u) => {
+      const r = await fetch(u);
+      if (!r.ok) throw err('EIO');
+      return r.json();
+    };
+    const serverStat = async (p) => {
+      const a = await j(`/fs/stat?root=${rootName}&path=${enc(p)}`);
+      if (a.error) throw err(a.error);
+      return a;
+    };
+    const attr = (p, data, type = 'file') => ({
+      type, size: type === 'dir' ? 4096 : data ? data.length : 0,
+      mode: type === 'dir' ? 0o755 : 0o644, uid: 0, gid: 0, nlink: 1,
+      ino: 1, atimeMs: Date.now(), mtimeMs: Date.now(), ctimeMs: Date.now(), version: 0,
+    });
+    const fs = {
+      mem,
+      async getattr(p) {
+        if (deleted.has(p)) throw err('ENOENT');
+        if (mem.has(p)) return attr(p, mem.get(p));
+        if (dirs.has(p)) return attr(p, null, 'dir');
+        const a = await serverStat(p);
+        return { ...a };
+      },
+      async readlink(p) {
+        const a = await j(`/fs/readlink?root=${rootName}&path=${enc(p)}`);
+        if (a.error) throw err(a.error);
+        return a.target;
+      },
+      async readdir(p) {
+        let entries = [];
+        try {
+          const a = await j(`/fs/list?root=${rootName}&path=${enc(p)}`);
+          if (!a.error) entries = a.entries;
+        } catch {}
+        const base = p === '/' ? '' : p.replace(/\/$/, '');
+        const seen = new Set(entries.map(e => e.name));
+        for (const [mp, data] of mem) {
+          if (mp.startsWith(base + '/')) {
+            const rest = mp.slice(base.length + 1);
+            const name = rest.split('/')[0];
+            if (name && !seen.has(name)) { seen.add(name); entries.push({ name, type: rest.includes('/') ? 'dir' : 'file', ino: 1 }); }
+          }
+        }
+        for (const dp of dirs) {
+          if (dp.startsWith(base + '/')) {
+            const rest = dp.slice(base.length + 1);
+            const name = rest.split('/')[0];
+            if (name && !seen.has(name)) { seen.add(name); entries.push({ name, type: 'dir', ino: 1 }); }
+          }
+        }
+        return entries.filter(e => !deleted.has((base + '/' + e.name).replace('//', '/')));
+      },
+      async open(p, flags) {
+        const write = !!(flags && (flags.write || flags.create || flags.truncate));
+        if (write && !writable) throw err('EROFS');
+        if (write) {
+          if (flags.create || flags.truncate || !mem.has(p)) mem.set(p, new Uint8Array(0));
+          const data = mem.get(p);
+          return {
+            getattr: async () => attr(p, mem.get(p)),
+            read: async (off, len) => mem.get(p).subarray(Math.min(off, mem.get(p).length), Math.min(off + len, mem.get(p).length)),
+            write: async (off, bytes) => {
+              let d = mem.get(p);
+              if (off + bytes.length > d.length) {
+                const n = new Uint8Array(off + bytes.length);
+                n.set(d); d = n; mem.set(p, d);
+              }
+              d.set(bytes, off);
+              return bytes.length;
+            },
+            setattr: async (a) => {
+              if (a.size !== undefined) {
+                const d = mem.get(p) || new Uint8Array(0);
+                const n = new Uint8Array(a.size); n.set(d.subarray(0, Math.min(d.length, a.size))); mem.set(p, n);
+              }
+            },
+          };
+        }
+        if (mem.has(p)) {
+          const d = mem.get(p);
+          return { getattr: async () => attr(p, d), read: async (o, l) => d.subarray(Math.min(o, d.length), Math.min(o + l, d.length)) };
+        }
+        await serverStat(p);
+        return {
+          getattr: () => fs.getattr(p),
+          read: async (offset, length) => {
+            const r = await fetch(`/fs/read?root=${rootName}&path=${enc(p)}&offset=${offset}&length=${length}`);
+            if (!r.ok) throw err('EIO');
+            return new Uint8Array(await r.arrayBuffer());
+          },
+        };
+      },
+      async create(p, mode) {
+        if (!writable) throw err('EROFS');
+        mem.set(p, new Uint8Array(0));
+        return fs.open(p, { write: true });
+      },
+      async mkdir(p) { if (!writable) throw err('EROFS'); dirs.add(p); },
+      async unlink(p) { if (!writable) throw err('EROFS'); mem.delete(p); deleted.add(p); },
+      async rename(a, b) { if (!writable) throw err('EROFS'); const d = mem.get(a); if (d) { mem.set(b, d); mem.delete(a); } },
+      async setattr(p, a) { if (a && a.size !== undefined) { const d = mem.get(p) || new Uint8Array(0); const n = new Uint8Array(a.size); n.set(d.subarray(0, Math.min(d.length, a.size))); mem.set(p, n); } },
+    };
+    return fs;
+  }
+
+  let workFs = null;
+  let clickT = 0, clickSeq = 0;
+  function ringView() {
+    const ring = workFs && workFs.mem.get('/simfb.ring');
+    if (!ring || ring.length < 4096 + 4) return null;
+    const dv = new DataView(ring.buffer, ring.byteOffset, ring.byteLength);
+    return {
+      ring, dv,
+      nslots: dv.getUint32(8, true), slotBytes: dv.getUint32(12, true),
+      w: dv.getUint32(16, true), h: dv.getUint32(20, true), stride: dv.getUint32(24, true),
+      seq: Number(dv.getBigUint64(32, true)), latest: dv.getUint32(40, true),
+    };
+  }
+  function drawRing() {
+    const r = ringView();
+    if (!r) return;
+    const canvas = document.getElementById('canvas');
+    canvas.width = r.w; canvas.height = r.h;
+    const ctx = canvas.getContext('2d');
+    const img = ctx.createImageData(r.w, r.h);
+    const off = 4096 + r.latest * r.slotBytes;
+    let sum = 0;
+    for (let y = 0; y < r.h; y++) {
+      for (let x = 0; x < r.w; x++) {
+        const si = off + y * r.stride + x * 4, di = (y * r.w + x) * 4;
+        const b = r.ring[si], g = r.ring[si + 1], rr = r.ring[si + 2];
+        img.data[di] = rr; img.data[di + 1] = g; img.data[di + 2] = b; img.data[di + 3] = 255;
+        sum = (sum + rr * 3 + g * 5 + b * 7) >>> 0;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    window.__l.hash = sum;
+  }
+  function startTap() {
+    if (clickT || !workFs) return;
+    const r0 = ringView();
+    clickT = performance.now();
+    clickSeq = r0 ? r0.seq : 0;
+    const ring = workFs.mem.get('/simfb.ring');
+    if (ring && ring.length >= 32) new DataView(ring.buffer, ring.byteOffset, ring.byteLength).setUint32(28, 1, true);
+    log('[browser] tap trigger sent\n');
+    const iv = setInterval(() => {
+      const r = ringView();
+      if (!r || r.seq <= clickSeq) return;
+      const off = 4096 + r.latest * r.slotBytes;
+      const si = off + 2 * r.stride + 2 * 4; // pixel (2,2)
+      const rr = r.ring[si + 2], g = r.ring[si + 1], b = r.ring[si];
+      if (g > 100 && rr < 60) {
+        clearInterval(iv);
+        const ms = performance.now() - clickT;
+        window.__l.browserTapMs = ms;
+        drawRing();
+        log(`[browser tap click->frame ${ms.toFixed(1)} ms seq=${r.seq} rgb=${rr},${g},${b}]\n`);
+        const r2 = workFs.mem.get('/simfb.ring');
+        if (r2 && r2.length >= 32) new DataView(r2.buffer, r2.byteOffset, r2.byteLength).setUint32(28, 0, true);
+      }
+    }, 10);
+  }
+  document.getElementById('canvas').addEventListener('click', startTap);
+  window.__frame = { tap: startTap };
+
+  (async () => {
+    try {
+      log('[page] loading kernel...\n');
+      const work = makeHttpFs('work', true);
+      work.mem.set('/loop.started', new Uint8Array([48]));
+      work.mem.set('/tap.trigger', new Uint8Array([48]));
+      work.mem.set('/tap.response', new Uint8Array(0));
+      workFs = work;
+      window.__work = work;
+      const runtime = makeHttpFs('runtime', false);
+      const vm = await createKernel({
+        distro: '/unkernel/debian.erofs',
+        mounts: { '/work': work, '/runtime': runtime },
+      });
+      log('[page] kernel created; mounts ready\n');
+      const dec = new TextDecoder();
+      vm.onOutput((bytes) => {
+        const t = dec.decode(bytes);
+        log(t);
+        if (t.includes('SIMUWEB_FRAME')) window.__l.loopStarted = true;
+      });
+      const script = [
+        'set -x',
+        'sudo -n rm -rf /root/.darling',
+        'sudo -n mkdir -p /opt',
+        'sudo -n ln -sfn /work/darling-x86sim /opt/darling-x86sim',
+        'sudo -n timeout 120 /opt/darling-x86sim/bin/darling shell /bin/bash /Volumes/SystemRoot/work/run-loop-browser.sh 2>&1; echo LOOP_RC=$?',
+        'echo BROWSER_LOOP_DONE',
+      ].join('\n');
+      const waitStart = setInterval(() => {
+        const v = work.mem.get('/loop.started');
+        if (v && v[0] === 49) { window.__l.loopStarted = true; clearInterval(waitStart); }
+      }, 50);
+      const out = await vm.exec('/bin/sh', ['-c', script]);
+      log(`\n[exec exit=${out.exitCode} signal=${out.signal}]\n${out.stdout}\n${out.stderr}\n`);
+      const ring = work.mem.get('/simfb.ring');
+      window.__l.ring = ring ? ring.length : 0;
+      log(`\n[ring bytes=${window.__l.ring}]\n`);
+      const rv = ringView();
+      if (rv) {
+        window.__l.ringSeq = rv.seq;
+        drawRing();
+        log(`[ring magic=${String.fromCharCode(rv.ring[0], rv.ring[1], rv.ring[2], rv.ring[3])} ${rv.w}x${rv.h} stride=${rv.stride} nslots=${rv.nslots} slot=${rv.slotBytes} seq=${rv.seq} latest=${rv.latest}]\n`);
+        let bin = '';
+        const CH = 0x8000;
+        for (let i = 0; i < rv.ring.length; i += CH)
+          bin += String.fromCharCode.apply(null, rv.ring.subarray(i, i + CH));
+        window.__l.ringB64 = btoa(bin);
+        log(`[canvas ${rv.w}x${rv.h} hash=${window.__l.hash}]\n`);
+      }
+      window.__l.done = true;
+    } catch (e) {
+      window.__l.error = String(e && e.stack || e);
+      log('\n[boot error] ' + (e && e.stack || e) + '\n');
+      window.__l.done = true;
+    }
+  })();
+</script>
+</body>
+</html>

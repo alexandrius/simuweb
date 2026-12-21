@@ -1,0 +1,466 @@
+# Browser-native lean iOS app runner (updated 2026-12-22)
+
+Each browser tab restores the warm **lean-host** snapshot in its own
+`WorkerKernel` (4 vCPUs, 4 GiB, shared transport, HTTP-backed `/work` +
+`/runtime` 9p mounts) and draws the **real SimFramebuffer ring** from guest RAM.
+No server VM, no controller and no screenshot pipeline are involved in the
+normal path.
+
+The guest does not run SpringBoard. A single small process (`SimuWebHost`,
+built from attrapp's `homescreen.m`) is the SpringBoard job: it owns the
+display, draws the status bar, creates FrontBoard scenes for real `.app`
+bundles and hosts them in the display root view. The home screen is rendered by
+the browser as HTML/CSS (`public/live.html`); its icons launch real Xcode-built
+sample apps through the host's control socket.
+
+## Run
+
+```sh
+# Serve the prepared snapshot pair on http://127.0.0.1:5192/live.html
+node scripts/live-browser-server.mjs
+
+# Verify the prepared image with Playwright
+node test/lean-app-runner.mjs
+```
+
+To build a separate snapshot from the base guest, choose separate output files
+and point the browser server at both:
+
+```sh
+# Build the Xcode sample apps and their slot Info.plists
+scripts/build-demo-apps.sh artifacts/demo-apps
+
+OUT_SNAPSHOT=/tmp/simuweb-dev.snap OUT_CACHE=/tmp/simuweb-dev.img \
+  node scripts/create-lean-snapshot.mjs
+
+LIVE_SNAPSHOT=/tmp/simuweb-dev.snap LIVE_CACHE_IMG=/tmp/simuweb-dev.img \
+  PORT=5194 node scripts/live-browser-server.mjs
+```
+
+Environment overrides: `LIVE_SNAPSHOT`, `LIVE_CACHE_IMG`, `LIVE_WORK`,
+`SIMUWEB_RUNTIME_ROOT`, `PORT` (server); `LIVE_URL`, `OUT_DIR` (test);
+`LIVE_DEMO_SRC`, `PRELOAD_APPS`, `PRELOAD_HOME` (snapshot creation).
+`UIKIT_BINARY=artifacts/demo-apps/UIKitDemo.app/UIKitDemo` installs the newly
+built UIKit demo into the current guest for a single test run. The test tab uses
+its own writable filesystem overlay; this path exercises a cold UIKit launch.
+
+## Snapshots
+
+| snapshot | what it is |
+|---|---|
+| `/tmp/opencode/warm-lean-snapshot-smp4v19.snap` + `cache-smp4v19.img` | cold-boot lean-host base (old preloaded Maps/UIKitDemo, host control socket working). Used as input by `create-lean-snapshot.mjs`. |
+| `/tmp/opencode/warm-lean-snapshot-smp4v20.snap` + `cache-smp4v20.img` | Previous warm app runner snapshot (3,411,474,733 bytes): clean home, both demo apps preloaded, ~1.25 GiB of guest memory available at save. Kept as fallback. |
+| `/tmp/opencode/warm-lean-snapshot-smp4v21.snap` + `cache-smp4v21.img` | Previous default (3,399,548,039 bytes, 804x1748 @2x): both apps preloaded; compositor memory grew ~70–300 MB per composite, so long sessions OOM'd and partial updates lost text. Kept as fallback. |
+| `/tmp/opencode/warm-lean-snapshot-smp4v22-base.snap` + `cache-smp4v22-base.img` | Clean cold-boot 402x874 @1x lean-host base (2,694,860,370 bytes): streaming-sync `metalhostd`, synced-surface `SimFramebuffer`, `loadspringboard` retry, home idle; input for `create-lean-snapshot.mjs`. |
+| `/tmp/opencode/warm-lean-snapshot-smp4v22.snap` + `cache-smp4v22.img` | **Current default** (2,484,086,453 bytes, 37,900 chunks): 402x874 @1x, both Xcode sample apps preloaded and painted, fontservicesd kept alive, ~2.5 GiB guest memory available; compositor memory is flat during interactions. |
+| `/tmp/opencode/warm-lean-snapshot-smp4v18.snap` | failed early attempt (saved before the display ring was live; do not use). |
+| `/tmp/opencode/warm-lean-snapshot-smp4v17.snap` | older SpringBoard-based lean snapshot (no host control socket; do not use). |
+
+`cache-smp4v20.img` is cloned from `cache-smp4v19.img` with copy-on-write
+(`cp -c`) and written by the snapshot save.
+
+## Lean host (`SimuWebHost`)
+
+- Source: `scripts/lean-homescreen.m` (attrapp `device/homescreen.m` + local
+  changes), built by `scripts/build-lean-host.sh` into
+  `$WORK/leanhost` (~304 KB) with embedded clean `scripts/lean-host-Info.plist`
+  and `scripts/lean-host-entitlements.plist`.
+- It runs as the SpringBoard launchd job from cold boot:
+  `ProgramArguments = /System/Library/CoreServices/SpringBoard.app/SimuWebHost`.
+  The SpringBoard.app directory is a tmpfs mount containing `SimuWebHost` and
+  the clean Info.plist (`CFBundleExecutable=SimuWebHost`, no
+  `FBDisplayManagerTransformer`).
+- `-[BKSSystemShellService waitForDataMigration]` is forced to `NO` (same hook
+  as `port/simshel/simshel.c`); otherwise `FBSystemShellInitialize` blocks on
+  DataMigration.
+- App holders are added directly to `_display.rootViewController.view` (not
+  nested inside the hosted `_window` CALayerHost) and flushed. The host runs
+  with `HOMESCREEN_ONE_APP=1` (one front app; launching another backgrounds
+  the previous one).
+- Control socket: `/Volumes/SystemRoot/work/device-a64/data/tmp/simuweb-home.sock`
+  (host path `/tmp/opencode/simuweb-smp4/device-a64/data/tmp/simuweb-home.sock`).
+  Line-delimited JSON requests, one JSON answer per connection:
+  - `{"ask":"state"}` → `{home, apps:[{bundle,pid,front,presented,active,layers}], front}`
+  - `{"ask":"launch"|"open","bundle":"com.apple.mobileslideshow"}` → launches a
+    cold process via `RBSProcessIdentity` / `FBMutableProcessExecutionContext` /
+    `FBProcessManager`, or brings an existing background process's scene forward
+    (`{"pid":N,"resumed":true}`)
+  - `{"ask":"goHome"|"background"}` → backgrounds the front app, keeps its scene
+    for fast resume
+  - `{"ask":"picture","pid":N,"path":"/Volumes/SystemRoot/work/x.png"}` → FBScene
+    snapshot (clean, bypasses the display compositor)
+  - plus the original attrapp requests (`apps`, `front`, `stream`, `appearance`,
+    `url`, `screen`, `home`, …).
+- App launch env is the host env minus `XPC_SERVICE_NAME`, `XPC_FLAGS`,
+  `CA_ASSERT_MAIN_THREAD_TRANSACTIONS`, `OS_ACTIVITY_MODE`, `HOMESCREEN_CONTROL`,
+  `HOMESCREEN_ONE_APP`, `HOMESCREEN_PAGE`, plus
+  `SIMUWEB_NSXPC_NIL=com.apple.iconservices`. App stdout/stderr go to
+  `/work/appout.log` / `/work/apperr.log`.
+
+### Cold boot requirements (base snapshots)
+
+The lean host must be the SpringBoard job from the **first** boot of the
+snapshot. Killing/restarting SpringBoard inside a restored snapshot leaves
+backboardd bound to the old SpringBoard scene (stale home screen, app frames
+never appear).
+
+- **v19 base**: cold boot used `/tmp/opencode/run-smp4v19.sh` +
+  `/tmp/opencode/run-smp4v19-watch.mjs` (patched `sb-snap.sh` with early tmpfs
+  SpringBoard.app + clean Info.plist + leanhost, then probe/cleanup/CONT and
+  snapshot save).
+- **v22 base**: `/tmp/opencode/run-smp4v22.sh` +
+  `/tmp/opencode/run-smp4v22-watch.mjs`, with the 1x display env in
+  `device-a64/data/var/run/launchd_bootstrap.plist`
+  (`SIMULATOR_MAINSCREEN_WIDTH=402`, `HEIGHT=874`, `SCALE=1.0`; same 402x874 pt
+  logical layout as v21, 4x fewer pixels per composite).
+  - `LaunchDaemons/com.simuweb.loadspringboard.plist` has `RunAtLoad=true` and
+    `StartInterval=20`: slow cold boots can take longer than the loader's 20 s
+    display-ready wait, so the one-shot loader is retried every 20 s instead of
+    dying before `display-ready`.
+  - `x86sim-payload/host/metalhostd/arm64/metalhostd` is the streaming-sync
+    build (`docs/patches/x86sim-metalhostd-stream-sync.patch`); rebuild both
+    patched shims with `scripts/build-x86sim-host-shims.sh`.
+  - `x86sim-payload/host/simfb/arm64/SimFramebuffer.framework/SimFramebuffer` is
+    the synced-surface/accumulating build
+    (`docs/patches/x86sim-simfb-sync-surfaces.patch`).
+  - `gpu/a64/start-mtlvk` keeps mtlvk's default `MTLVK_VRAM_MIN_PIXELS`
+    (1,000,000). Do **not** lower it to 300,000 to VRAM-proxy the 1x screen:
+    that path made app frames hang (a 31-pass launch CB took ~168 s and
+    subsequent luma compute frames stalled for minutes).
+  - The watch probe only checks `ctl state` (does not launch an app), waits for
+    the compositor to be quiet, then cleanup/CONT and saves `v22-base`.
+    The base snapshot is taken at the home screen with no app-launch CB in
+    flight.
+  - Originals of all modified workdir files are in
+    `/tmp/opencode/backup-lean/v22/`.
+
+## Xcode sample apps (`samples/`)
+
+Real Xcode projects built with `xcodebuild` (iOS Simulator SDK, Release,
+`ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO`):
+
+| project | app | runtime slot | bundle id | home icon |
+|---|---|---|---|---|
+| `samples/UIKitDemo` | UIKit Demo (Swift UIKit, programmatic `SceneDelegate`, tap counter, Push Page) | `Batteries.app` (bound at runtime) | `com.apple.Batteries` | UIKit Demo |
+| `samples/SwiftUIDemo` | SwiftUI Demo (counter, Increment, Open Detail) | `Photos.app` (bound in v19 mount table) | `com.apple.mobileslideshow` | SwiftUI Demo |
+| `samples/Playground` | Playground (SwiftUI cards/toggle/tiles; optional extra sample) | unused (was tested on MobileSafari slot) | — | not on home |
+
+`scripts/build-demo-apps.sh` writes `UIKitDemo.app`, `SwiftUIDemo.app`,
+`Playground.app` and the slot Info.plists `slot-Batteries.plist`,
+`slot-Photos.plist`, `slot-MobileSafari.plist` into the output directory.
+`create-lean-snapshot.mjs` copies the binaries into the work tree's
+`demo-apps/` and binds the slot Info.plists over the runtime app Info.plists in
+launchd_sim's mount namespace before preloading.
+
+- The UIKit app's Info.plist needs an explicit
+  `UIApplicationSceneManifest → UISceneConfigurations` entry with
+  `UISceneDelegateClassName = UIKitDemo.SceneDelegate` (the Xcode target module
+  name) and `UISceneClassName = UIWindowScene`.
+- SwiftUI apps only need `UIApplicationSceneManifest = {UIApplicationSupportsMultipleScenes: false}`.
+- The runtime `Maps.app` slot is **unused**: launching `com.apple.Maps` through
+  the control socket creates an invalid process (`app<com.apple.Maps>:<invalid>`)
+  and then crashes the host in `didRemoveProcess:`. The old preloaded Maps
+  process in v19 runs the legacy ObjC UIKitDemo with an infinite spin animation;
+  if backgrounded instead of killed it crashes the guest. `create-lean-snapshot`
+  kills it before preloading and never launches Maps.
+- `com.apple.Batteries` is a free slot: binding `UIKitDemo` over
+  `Batteries.app/Batteries` plus `slot-Batteries.plist` over its Info.plist at
+  runtime works and persists in the snapshot.
+
+## v22 display/compositor fixes (why v21 was slow, glitchy and OOM'd)
+
+Three separate problems in the software Metal/display stack were fixed at the
+source; the app-side nudges below are now only a belt-and-braces fallback.
+
+1. **`metalhostd` grew ~10 MB per command buffer and OOM'd the 4 GiB guest.**
+   `vkmtl.m` synced every copied buffer (IOSurfaces + plain buffers whose pages
+   could not be imported via memfd) before every commit and after every
+   completion. `pushToGPU` built a ~2x-sized `wbuf` with `realloc` and
+   `pullFromGPU` malloc'd the whole `BUF_READ` reply; under Darling's allocator
+   this leaked roughly the copied bytes per frame (5.3 MB copied → ~10 MB RSS
+   per CB). At 1x the boot's home-screen strip updated continuously and grew
+   `metalhostd` to ~2.7 GB in ~40 s, OOM-killing the guest.
+   **Fix** (`docs/patches/x86sim-metalhostd-stream-sync.patch`): `pushToGPU`
+   writes the header, prefix and buffer bytes directly to the socket under
+   `g_send_lock` (no `wbuf`/`realloc`), and `pullFromGPU` uses
+   `vk_call_read_into`: the reader thread reads the reply's 8-byte status and
+   payload straight into the destination buffer, with no malloc at all.
+   `metalhostd` RSS is now ~145–170 MB and grows by only a few MB over
+   thousands of frames.
+2. **Partial updates lost unchanged text/buttons.** CoreAnimation allocates
+   three display IOSurfaces (the swapchain's rotating surfaces) and renders
+   only each surface's dirty bounds into it, relying on the surface's previous
+   pixels. A surface that missed an earlier full-screen damage stayed blank in
+   the unchanged regions; when a later tap damaged a region on that surface,
+   only the changed layer (e.g. the Increment button's label) was drawn over
+   blank, so titles, other text or even the button's own shape vanished.
+   The host's `SFBDisplayCreateSwapchain` path could not be intercepted via
+   QuartzCore's GOT (its `IOSurfaceCreate` call is resolved through
+   backboardd / lazy binding; patching backboardd's GOT crashed the host).
+   **Fix** (`docs/patches/x86sim-simfb-sync-surfaces.patch`): `SimFramebuffer`
+   tracks the three rotating display surfaces and, in `SwapSubmit` (on CA's
+   render thread, before CA starts the next frame), waits for the GPU work
+   committed so far and copies the present's dirty rect from the presented
+   surface into the other two. Every surface therefore has the complete UI;
+   partial updates on any surface are correct. `dump` additionally accumulates
+   each present's dirty rect onto a persistent frame before publishing it to
+   the ring, so ring slots always receive a complete frame. The ring slot is
+   copied from the accumulated frame.
+3. **Wrong/fallback fonts on first render after restore.** The snapshot
+   cleanup killed `fontservicesd` to save memory; after restore the first app
+   render raced its cold start and used fallback fonts. v22 keeps
+   `fontservicesd` alive in the snapshot (~140 MB; affordable at 1x) and
+   preloads both apps, so fonts resolve immediately.
+
+### App-side workaround for the software display compositor (retained as backup)
+
+`FBScene createSnapshot` (host `picture`) is always clean, but the on-screen
+display compositor (backboardd → metalhostd → mtlvk/llvmpipe → SimFramebuffer
+ring) can still drop unchanged pixels if the surface-sync path is skipped
+(e.g. a GPU wait times out). Both sample apps also force a full-screen damage
+rect by toggling a nearly invisible full-screen layer:
+
+- **SwiftUIDemo**: `ZStack` with `Color.white.opacity(0.001 + 0.001 * ((count + nudge + (showDetail ? 1 : 0)) % 2))`
+  ignoring safe area and `allowsHitTesting(false)`. Every state change dirties
+  the whole screen; `onAppear` / `scenePhase == .active` schedule one nudge at
+  1.2 s, Increment schedules one at 0.4 s, and Open Detail / Back swap the page
+  conditionally (no `NavigationLink` transition) with nudges at 0.08 s and
+  0.45 s. The detail page has its own Back button.
+- **UIKitDemo**: `UIView.setAnimationsEnabled(false)`, custom buttons, immediate
+  Push/Back transitions, and a full-screen white `damageView` above the
+  navigation controller (alpha 0.001/0.002, non-interactive). Taps and
+  `navigationController(_:didShow:)` toggle it synchronously plus one follow-up
+  composite 0.3 s later; `sceneWillEnterForeground` / `sceneDidBecomeActive`
+  schedule the same pair 1.2 s after attach. Pending work is cancelled on
+  `sceneWillResignActive`.
+
+Do not use host `picture` snapshots as a per-interaction repair loop: each
+snapshot allocates surfaces in the host and repeated calls exhausted guest RAM
+(~8 snapshots → OOM). Do not use long periodic nudge bursts either. With the
+streaming sync the per-composite memory growth is gone, but the nudges still
+add extra full-screen composites and latency; the real correctness fix is the
+synced display surfaces in `simfb.c`.
+
+## Browser app runner (`public/live.html`)
+
+- Fake home screen: CSS wallpaper, live clock/date widget, two real app icons
+  (`UIKit Demo` → `com.apple.Batteries`, `SwiftUI Demo` →
+  `com.apple.mobileslideshow`), launch overlay, Home indicator, collapsible
+  Logs panel.
+- **Browser-drawn status bar over apps.** The host's status bar sometimes
+  leaves the clock as a white box or drops it after partial updates, so the
+  page draws its own crisp status bar (`#app-status`, matching the app's
+  background colour `#f2f2f7` / `#ffffff`, live clock, signal/wifi/battery)
+  over the top 54 pt of the app canvas while an app is shown. It is
+  `pointer-events: none`, so touches pass through to the canvas.
+- **Home is a pure browser overlay.** `goHome()` does not send the host's
+  `goHome` command; it hides the app canvas behind the HTML home screen and
+  remembers `guestFront = {bundle,pid}`. Returning to the same app confirms
+  `state` and reveals its already-rendered frame instantly (no guest scene
+  transition, no extra full-screen composite). Clicking the other app goes
+  through `ctl launch`, and the host backgrounds the previous app as part of
+  presenting the new one. This saves several hundred MB of compositor memory
+  and makes Home/return effectively instant.
+- Guest control: `startCtlDaemon` runs one `perl` daemon inside launchd_sim's
+  mount namespace connected to `simuweb-home.sock`; requests are queued with
+  ids, responses matched in order. After the ring address is found, the daemon
+  can refresh the page map without starting another guest shell.
+  `startTouchDaemon` runs the simhid touch
+  daemon (`/work/device-a64/data/hid/simhid.sock`); canvas pointer events send
+  normalized touch down/move/up.
+- `launchApp`: `ctl launch` (20 s timeout) then polls `ctl state` (up to 15 s
+  per poll). It waits for a front scene with layers and a recent frame with
+  visible content below the navigation bar. A launch that stays stuck times
+  out and offers a return to Home.
+- Ring reader: scans guest RAM for `SFBR` v2 (`public/live-runtime.mjs`),
+  resolves backboardd's ring vaddr → PFNs via `/proc/<bbPid>/pagemap` (base64
+  `dd`), copies the latest slot (stride-aware) and draws BGRA to canvas via
+  `requestAnimationFrame`.
+  - A frame after an idle gap can use reallocated pages. The reader refreshes
+    the page map (via the ctl daemon's `readPagemap` fast path), validates the
+    slot's dimensions and sequence, and rechecks the slot after copying before
+    drawing it. A uniform-colour frame (ignoring the top status-bar strip) is
+    skipped while an app is visible so host-only/blank frames cannot blank it.
+- Warm detection uses the initial guest process list to identify SimuWebHost.
+  `setup=0` also skips the older SpringBoard setup recipe.
+
+## Creating the warm snapshot (`scripts/create-lean-snapshot.mjs`)
+
+Inputs: the v22-base snapshot/cache + `artifacts/demo-apps` (from
+`scripts/build-demo-apps.sh`). Outputs: the v22 snapshot/cache by default
+(overwrites; override with `LIVE_SNAPSHOT`/`LIVE_CACHE_IMG` and
+`OUT_SNAPSHOT`/`OUT_CACHE`). Build from the clean **base** snapshot, never by
+restoring the previous app snapshot and preloading again: the previous apps
+are already resident and preloading again accumulates compositor state.
+For a different base, pass its snapshot/cache explicitly (the v19 base still
+works with the legacy slot mounts, but v22 is the 1x/streaming/synced base).
+
+1. Deploy `UIKitDemo.app/UIKitDemo`, `SwiftUIDemo.app/SwiftUIDemo`,
+   `slot-Batteries.plist`, `slot-Photos.plist` into `$WORK/demo-apps/`, and
+   remove stale `preload-*.png`.
+2. Clone `cache-smp4v22-base.img` → `cache-smp4v22.img` (APFS `cp -c`, copy
+   `.kwsnap`), remove stale logs/flags.
+3. Restore the base under Deno `scripts/run-live-node.mjs` with
+   `LIVE_SNAPSHOT_SAVE=OUT_SNAPSHOT`,
+   `LIVE_SNAPSHOT_TRIGGER=$WORK/snapshot-trigger`, `LIVE_GUEST_WATCH=0`,
+   port 5220.
+4. Bind `UIKitDemo` + `slot-Batteries.plist` over `Batteries.app`, and
+   `slot-Photos.plist` over `Photos.app/Info.plist` in launchd_sim's namespace
+   (targets that are already bind-mounted in the base are left as-is; their
+   source files in `/work/demo-apps` were updated in step 1).
+5. Kill the old preloaded apps/orphans (`lean_kill_old.sh`); wait for host
+   `state.home == 1`.
+6. Preclean `DataMigration`/`datamigrator`/`migrationpluginwrapper`/`profiled`/
+   `ManagedSettingsAgent`/`carkitd` (3 rounds) so app launches are not starved.
+7. Preload `com.apple.Batteries` then `com.apple.mobileslideshow` via
+   `ctl launch`, polling `state` until front+layers. First launches can block
+   the host main thread for minutes in software pipeline compilation (a 15/31
+   pass launch CB took ~150–170 s on lavapipe; an 18-draw luma frame took
+   ~10 s). The script therefore polls `state` with a short timeout, logs
+   `host busy` instead of queueing `picture` requests while the host is
+   blocked, and only calls `picture` once the host is responsive. At 1x a
+   painted 402x874 PNG is ~18 KB while a blank one is a few KB; the script
+   removes any old file, requires a fresh mtime and size > 8 KB before moving
+   on. `preload-*.png` in the work tree are the verification images
+   (18,234 B UIKit; 18,168 B SwiftUI).
+8. `goHome` (retry while the host is busy; both apps stay running in the
+   background with `presented:0`, `layers:0`).
+9. Cleanup: kill crash-loopers + `MTLCompilerService` + watch loops
+   (`memguard.sh`, `sb-snap.sh`, …), run `/work/quiesce.sh`, lower OOM score
+   of host/backboardd/metalhostd/mtlvk/launchd_sim, `sync`, resume all stopped
+   (`T`) tasks with `kill -CONT` (without this, snapshot save fails with
+   `errno 16, mldr[pid]:T did not park`). **Keep `fontservicesd` alive** (v22).
+10. Wait for the compositor to be quiet: no unresolved `mtlvk hang:` report in
+    `$WORK/gpu/a64/mtlvk.log` for 2 s (`COMPOSITOR_IDLE true`), then write
+    `snapshot-trigger`; wait for `OUT_SNAPSHOT` (no `.tmp`) and log the KWSNAP
+    header. Do not save while a heavy CB is in flight (see trap 9).
+
+## Traps and lessons (all verified in this stack)
+
+1. **Two apps max in 4 GiB.** Three preloaded apps (UIKit + SwiftUI + Playground)
+   still exceed the guest's memory budget under load. v22 leaves ~2.5 GiB
+   available at home and ~2.5 GiB after the full interaction flow (v21 ended
+   with 41 MiB free); still avoid launching a third app in the same 4 GiB guest.
+2. **Build thin arm64 binaries.** Default `xcodebuild` for the simulator made
+   universal `x86_64+arm64` binaries; in the guest the fat Swift binary crashed
+   at `_main` (SIGILL) and ObjC binaries failed with `Invalid selref`. Use
+   `ARCHS=arm64 ONLY_ACTIVE_ARCH=YES`.
+3. **Never SIGSTOP tasks when saving.** Resume every `T` task with `kill -CONT`
+   right before the trigger. Never kill/restart `backboardd`/`metalhostd` on a
+   working snapshot, and never `drop_caches` after 9p-backed code is mapped
+   (restored mappings lose their 9p fids → EIO/SIGBUS).
+4. **Clean SpringBoard.app Info.plist.** Runtime SpringBoard Info.plist's
+   `FBDisplayManagerTransformer=SBFBSDisplayTransformer` crashes
+   `FBDisplayManager sharedInstance` in the lean host (no SpringBoard.framework).
+5. **Kill the old Maps process before it backgrounds.** The v19 snapshot
+   preloaded the legacy ObjC UIKitDemo on `com.apple.Maps` with an infinite
+   rotation animation. Left running it burns CPU; backgrounded it crashed the
+   guest (SIGBUS/SIGSEGV). `create-lean-snapshot` kills it first.
+6. **`DataMigration` spins forever after restore** (datamigrator ~95 % CPU and
+   respawns). Kill it in loops before preloading and in cleanup before save;
+   otherwise app launch takes 60–90 s and `ctl state` times out.
+7. **Continuous animations starve the guest.** The software compositor
+   (`mtlvk`/`metalhostd`) plus a 60 fps CABasicAnimation saturates the 4 vCPUs
+   and starves `kwtty`/the host. The home-screen 246x4 strip still updates at
+   ~8 fps (cheap now); avoid long full-screen animations.
+8. **Partial display updates corrupt frames if display surfaces diverge.**
+   Fixed in v22 by syncing the three rotating swapchain surfaces in
+   `simfb.c` (`SwapSubmit` copies each present's dirty rect to the other two
+   after the GPU finishes) plus dirty-rect accumulation into the ring. The
+   app-side nudges are kept as a fallback but are no longer the primary fix.
+   - Do **not** lower `MTLVK_VRAM_MIN_PIXELS` to 300,000 to VRAM-proxy the 1x
+     screen: that made app launch frames hang (~168 s) and subsequent luma
+     compute frames stall for minutes. Keep mtlvk's default 1,000,000.
+   - Do **not** try to alias the surfaces by patching `IOSurfaceCreate` in
+     QuartzCore/backboardd: QuartzCore's call is not a plain resolved GOT
+     entry and patching backboardd's GOT crashed `SimuWebHost` during boot.
+9. **Never snapshot while a heavy CB is in flight.** A 15/31-pass home-screen
+   icon or app-launch CB paused in the base snapshot resumed in the restored
+   VM and blocked the host main thread for ~168 s (all `ctl` calls timed out).
+   The watch and create scripts check `mtlvk.log` for unresolved `mtlvk hang:`
+   entries before triggering the snapshot. The continuous 246x4 strip can keep
+   the ring seq changing, so the idle check looks at mtlvk hang state rather
+   than ring stability.
+10. **SwiftUI first frame is slow; first app frames can compile for minutes.**
+    `layers > 0` appears 20–30 s before the first painted frame on a cold/
+    preloaded launch. On a fresh base the first UIKit launch can also spend
+    ~170 s compiling its launch-frame pipelines and ~10 s on the luma compute
+    frame, blocking the host. The create script waits patiently (short-timeout
+    `state` polling, fresh `picture` check > 8 KB) instead of treating a ctl
+    timeout as failure. The final snapshot captures the compiled pipelines, so
+    browser launches are fast.
+11. **`loadspringboard` needs retries on slow boots.** Its one-shot loader
+    waits only ~20 s for `/work/display-ready`; v22's plist sets
+    `RunAtLoad=true` and `StartInterval=20` so it retries instead of exiting
+    before a slow cold boot's display is ready.
+12. **`com.apple.Maps` control launch is broken** (`app<com.apple.Maps>:<invalid>`
+    → host crash in `didRemoveProcess:`); `MobileSafari`/other slots can host
+    apps, but only `Batteries` (runtime-bound) and `Photos` (v19 mount) are used.
+13. **Legacy touch bridge vs simhid.** `run-live-node` `/touch` writes the old
+    `/work/applog` mailbox unless `app-focus` exists; the browser page uses its
+    own perl daemon on `/work/device-a64/data/hid/simhid.sock` (simhid touch),
+    which is what reaches apps launched by the lean host.
+
+## Files
+
+- `scripts/lean-homescreen.m`, `scripts/build-lean-host.sh`,
+  `scripts/lean-host-Info.plist`, `scripts/lean-host-entitlements.plist` — lean
+  host source/build.
+- `samples/{UIKitDemo,SwiftUIDemo,Playground}/` — Xcode projects and sources.
+- `scripts/build-demo-apps.sh` — xcodebuild + slot Info.plist generation.
+- `scripts/create-lean-snapshot.mjs` — v22-base → v22 preload/save pipeline.
+- `public/live.html`, `public/live-fs.mjs`, `public/live-runtime.mjs`,
+  `public/live-guest.mjs`, `unkernel/live-worker.js` — browser runner/runtime.
+- `scripts/live-browser-server.mjs` — static + ranged snapshot/cache + `/fs/*` +
+  `/live/manifest` + `/live/stats` (prefers v22, then v21/v20; versioned cache
+  URL keeps already-open older tabs working).
+- `test/lean-app-runner.mjs` — end-to-end Playwright verification.
+- `docs/patches/x86sim-metalhostd-stream-sync.patch` — streaming `vkmtl` buffer
+  sync (no per-frame malloc/realloc).
+- `docs/patches/x86sim-simfb-sync-surfaces.patch` — synced display surfaces +
+  dirty-rect accumulation in `SimFramebuffer`.
+- `scripts/build-x86sim-host-shims.sh` — applies both patches to the original
+  host shim sources in `$WORK/x86sim-payload/host/` and compiles them with the
+  iPhoneSimulator SDK (`xcrun --sdk iphonesimulator clang`).
+- `/tmp/opencode/backup-lean/v22/` — originals (`metalhostd.orig`,
+  `SimFramebuffer.orig`, `start-mtlvk.orig`, `loadspringboard.plist.orig`,
+  `launchd_bootstrap.plist.orig`, `SpringBoard.plist.orig`, …) and the patched
+  sources/binaries (`patched/vkmtl.m`, `patched/metalhostd`,
+  `patched/simfb.c`, `patched/SimFramebuffer`).
+- `$WORK = /tmp/opencode/simuweb-smp4` — work tree (`leanhost`, `demo-apps/`,
+  `preload-*.png`, `appout.log`, `apperr.log`, `leanhost.log`, `slot-*.plist`,
+  `gpu/a64/mtlvk.log`, `simfb.ring`).
+- `/tmp/opencode/attrapp/` — reference attrapp clone.
+
+## Evidence (final v22 run)
+
+From `/tmp/opencode/runner-v22-final.log` and `/tmp/opencode/runner-*.png`
+(`node test/lean-app-runner.mjs`, exit 0, all assertions passed; a second
+consecutive run `/tmp/opencode/runner-v22-final2.log` also passed exit 0):
+
+- Browser restore: `restoreMs = 1958–2058 ms`, page live in 3.25–3.42 s; guest
+  at home ~1.42–1.43 GiB used / ~2.55 GiB available (v21: ~2.69 GiB used).
+- UIKit Demo front in 2.03–2.23 s; Tap +1 visible in 1.19–1.20 s; Push Page
+  visible in 1.41–1.51 s; Back returns cleanly; Home overlay 0 ms; return to
+  UIKit 202 ms.
+- SwiftUI Demo switch 1.82–2.02 s; Increment → new ring frame in 612–614 ms;
+  Open Detail → clean orange detail page in 690–692 ms; Back returns cleanly.
+- End of flow: ~1.45–1.48 GiB used / ~2.51–2.53 GiB available (v21: 3.95 GiB
+  used / 41 MiB available); `metalhostd` RSS ~168–172 MB (v21: ~2.4 GB); no
+  page errors.
+- Stress flow (`/tmp/opencode/stress.log`, screenshots `stress-*.png`):
+  SwiftUI Increment ×6 at 450 ms intervals → full UI (`title`/`demo`/`count`
+  ink present, blue button present), Open Detail clean, Back clean, then three
+  UIKit↔SwiftUI switch cycles: memory stayed 1.45–1.48 GiB used, all text and
+  controls present on every frame.
+- Screenshots: `runner-uikit.png`, `runner-uikit-tap.png`,
+  `runner-uikit-push.png`, `runner-uikit-back.png`, `runner-uikit-resume.png`,
+  `runner-swiftui.png`, `runner-swiftui-tap.png`,
+  `runner-swiftui-detail.png`, `runner-swiftui-back.png`,
+  `final2-swiftui-inc1/3/5.png`, `final2-uikit-tap3.png`, `stress-*.png`.
+- Snapshot save: `COMPOSITOR_IDLE true`; cleanup memory 1.44 GiB used / 1.98
+  GiB free / 2.55 GiB available; final snapshot 2,484,086,453 bytes, 37,900
+  chunks (base snapshot 2,694,860,370 bytes).
+- Workdir patches compiled with the iPhoneSimulator SDK (clang
+  `-target arm64-apple-ios17.0-simulator`, `-dynamiclib`/Mach-O executable);
+  patched binaries are the ones running in the v22 snapshot.

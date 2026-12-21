@@ -1,0 +1,957 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>SimuWeb — iOS App Runner</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #07090c; color: #e7e9ee; font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; overflow: hidden; }
+  #app { display: flex; height: 100%; }
+  #stage { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; padding: 22px 18px 18px; min-width: 0; background: radial-gradient(circle at 50% 32%, #1a2334 0%, #0b0e13 58%, #07090c 100%); }
+  #brand { position: absolute; left: 22px; top: 16px; display: flex; align-items: baseline; gap: 8px; font: 600 14px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; color: #e9edf5; letter-spacing: .01em; z-index: 4; }
+  #brand .mark { width: 20px; height: 20px; border-radius: 6px; display: inline-grid; place-items: center; background: linear-gradient(150deg, #5ac8fa, #0a84ff 55%, #5e5ce6); color: #fff; font-size: 12px; font-weight: 800; box-shadow: 0 4px 14px rgba(10,132,255,.35); align-self: center; }
+  #brand span { color: #8b93a7; font-weight: 500; font-size: 12px; }
+  #device { position: relative; height: 100%; max-height: 100%; aspect-ratio: 804 / 1748; max-width: 100%; border-radius: 46px; padding: 10px; background: linear-gradient(145deg, #3a3f4b, #15171c 45%, #2a2e37); box-shadow: 0 30px 80px rgba(0,0,0,.65), inset 0 0 0 1px rgba(255,255,255,.08); }
+  #viewport { position: relative; width: 100%; height: 100%; border-radius: 36px; overflow: hidden; background: #000; container-type: size; isolation: isolate; }
+  #screen { position: absolute; inset: 0; display: block; width: 100%; height: 100%; background: #000; touch-action: none; cursor: default; }
+  .hidden { display: none !important; }
+  #status { position: absolute; left: 14px; top: 14px; z-index: 5; max-width: 460px; padding: 7px 10px; border-radius: 9px; background: rgba(10,12,16,.78); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(8px); font-size: 12px; white-space: pre-wrap; pointer-events: none; }
+  #panel-toggle { position: absolute; right: 18px; top: 14px; z-index: 8; padding: 7px 12px; border-radius: 9px; background: rgba(18,22,30,.82); color: #cfd6e6; border: 1px solid rgba(255,255,255,.12); font: 600 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; cursor: pointer; backdrop-filter: blur(8px); }
+  #panel-toggle:hover { background: rgba(32,40,56,.9); }
+  #panel { position: fixed; right: 0; top: 0; bottom: 0; width: 410px; max-width: 92vw; display: flex; flex-direction: column; border-left: 1px solid #1f242e; background: #0d1015; z-index: 30; transform: translateX(102%); transition: transform .22s ease; box-shadow: -20px 0 50px rgba(0,0,0,.45); }
+  body.logs-open #panel { transform: none; }
+  #panel header { padding: 12px 14px; border-bottom: 1px solid #1f242e; display: flex; align-items: center; gap: 8px; }
+  #panel header b { font-size: 14px; }
+  #panel header span { color: #8b93a7; font-size: 11px; }
+  #panel header button { background: #1b2130; color: #cfd6e6; border: 1px solid #2b3447; border-radius: 6px; padding: 4px 9px; font: inherit; font-size: 11px; cursor: pointer; }
+  #panel header button:hover { background: #253047; }
+  #log { flex: 1; margin: 0; padding: 12px 14px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: 11.5px; line-height: 1.5; color: #b7bfd0; }
+  #log .err { color: #ff7b72; }
+  #log .ok { color: #7ee787; }
+  #stats { border-top: 1px solid #1f242e; padding: 10px 14px; font-size: 11.5px; color: #8b93a7; white-space: pre-wrap; }
+  #overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 50; padding: 24px; }
+  #overlay .card { padding: 14px 18px; border-radius: 14px; background: rgba(8,10,14,.86); border: 1px solid rgba(255,255,255,.12); font-size: 13px; text-align: center; max-width: 86%; white-space: pre-wrap; backdrop-filter: blur(10px); }
+
+  /* crisp browser-drawn status bar over the app canvas (covers host bar glitches) */
+  .app-status { position: absolute; top: 0; left: 0; right: 0; height: 13.4cqw; z-index: 6; display: flex; align-items: center; justify-content: space-between; padding: 3.2cqw 7.2cqw 0 8.4cqw; background: #fff; color: #000; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif; font-weight: 650; -webkit-font-smoothing: antialiased; pointer-events: none; user-select: none; }
+  .app-status .clock { font-size: 4.35cqw; letter-spacing: .015em; font-variant-numeric: tabular-nums; }
+  .app-status .icons { display: flex; align-items: center; gap: 1.5cqw; }
+  .app-status svg { display: block; fill: currentColor; }
+  .app-status .s-signal { width: 4.6cqw; height: 3.2cqw; }
+  .app-status .s-wifi { width: 4.4cqw; height: 3.2cqw; }
+  .app-status .s-battery { width: 6.6cqw; height: 3.2cqw; }
+
+  /* ---------- fake home screen (browser-rendered) ---------- */
+  .home { position: absolute; inset: 0; z-index: 10; overflow: hidden; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; user-select: none; display: flex; flex-direction: column; }
+  .home .wallpaper { position: absolute; inset: -12%; background:
+      radial-gradient(58% 44% at 82% 10%, rgba(255, 214, 10, .95) 0%, rgba(255, 159, 10, .52) 38%, transparent 72%),
+      radial-gradient(62% 48% at 10% 30%, rgba(255, 55, 95, .86) 0%, rgba(191, 90, 242, .48) 42%, transparent 74%),
+      radial-gradient(66% 50% at 88% 66%, rgba(94, 92, 230, .88) 0%, rgba(10, 132, 255, .52) 45%, transparent 76%),
+      radial-gradient(72% 54% at 12% 92%, rgba(255, 120, 40, .92) 0%, rgba(255, 45, 85, .5) 42%, transparent 76%),
+      linear-gradient(160deg, #1c1a4a 0%, #32186a 36%, #14357a 70%, #2b123e 100%);
+    filter: saturate(1.18); }
+  .home .wallpaper::after { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 80% at 50% 0%, transparent 46%, rgba(0,0,0,.2) 100%); }
+  .home-status { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; padding: 3.2cqw 7.2cqw 0 8.4cqw; height: 12.5cqw; font-weight: 650; }
+  .home-status .clock { font-size: 4.35cqw; letter-spacing: .015em; text-shadow: 0 .2cqw .8cqw rgba(0,0,0,.35); }
+  .home-status .icons { display: flex; align-items: center; gap: 1.5cqw; }
+  .home-status svg { display: block; fill: #fff; filter: drop-shadow(0 .2cqw .5cqw rgba(0,0,0,.3)); }
+  .home-status .s-signal { width: 4.6cqw; height: 3.2cqw; }
+  .home-status .s-wifi { width: 4.4cqw; height: 3.2cqw; }
+  .home-status .s-battery { width: 6.6cqw; height: 3.2cqw; }
+  .home-content { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; padding: 0 6.5cqw; min-height: 0; }
+  .home-widget { margin-top: 6.5cqw; padding: 5.2cqw 5.8cqw 5.4cqw; border-radius: 6.2cqw; background: linear-gradient(155deg, rgba(255,255,255,.20), rgba(255,255,255,.08)); border: .25cqw solid rgba(255,255,255,.18); box-shadow: 0 3cqw 9cqw rgba(0,0,0,.28), inset 0 .2cqw 0 rgba(255,255,255,.18); backdrop-filter: blur(22px) saturate(1.3); }
+  .home-widget .widget-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2.4cqw; }
+  .home-widget .widget-brand { font-size: 3.3cqw; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.82); }
+  .home-widget .widget-pill { font-size: 2.8cqw; font-weight: 600; padding: .9cqw 2.4cqw; border-radius: 999px; background: rgba(255,255,255,.16); color: rgba(255,255,255,.9); border: .2cqw solid rgba(255,255,255,.16); }
+  .home-widget .widget-time { font-size: 15.5cqw; font-weight: 700; line-height: .96; letter-spacing: -.025em; text-shadow: 0 .5cqw 2cqw rgba(0,0,0,.25); font-variant-numeric: tabular-nums; }
+  .home-widget .widget-date { margin-top: 1.8cqw; font-size: 3.5cqw; font-weight: 550; color: rgba(255,255,255,.86); }
+  .home-grid { margin-top: 8.2cqw; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4.2cqw 2.8cqw; }
+  .home-app { appearance: none; border: 0; padding: 0; margin: 0; background: none; color: inherit; font: inherit; display: flex; flex-direction: column; align-items: center; gap: 1.9cqw; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s ease; }
+  .home-app:active { transform: scale(.92); }
+  .home-icon { width: 15.3cqw; height: 15.3cqw; border-radius: 4.3cqw; display: grid; place-items: center; overflow: hidden; box-shadow: 0 2.2cqw 4.6cqw rgba(0,0,0,.38), inset 0 .2cqw 0 rgba(255,255,255,.22), inset 0 0 0 .2cqw rgba(255,255,255,.12); }
+  .home-icon svg { width: 63%; height: 63%; display: block; }
+  .icon-uikit { background: linear-gradient(155deg, #64d2ff 0%, #0a84ff 52%, #0040c8 100%); }
+  .icon-swiftui { background: linear-gradient(155deg, #ffd60a 0%, #ff9f0a 42%, #ff375f 100%); }
+  .icon-playground { background: linear-gradient(155deg, #5e5ce6 0%, #bf5af2 46%, #ff375f 100%); }
+  .home-label { font-size: 3.25cqw; font-weight: 500; line-height: 1.15; letter-spacing: .005em; text-shadow: 0 .3cqw 1cqw rgba(0,0,0,.6); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .home-spacer { flex: 1; }
+  .home-dots { display: flex; justify-content: center; gap: 1.7cqw; margin-bottom: 2.8cqw; }
+  .home-dots i { width: 1.65cqw; height: 1.65cqw; border-radius: 50%; background: rgba(255,255,255,.34); }
+  .home-dots i.on { background: #fff; }
+  .home-search { align-self: center; display: flex; align-items: center; gap: 1.3cqw; padding: 1.75cqw 3.6cqw; margin-bottom: 3.4cqw; border-radius: 999px; background: rgba(16,16,26,.42); border: .22cqw solid rgba(255,255,255,.16); backdrop-filter: blur(20px) saturate(1.3); font-size: 3.25cqw; font-weight: 550; color: rgba(255,255,255,.86); }
+  .home-search svg { width: 3.3cqw; height: 3.3cqw; stroke: rgba(255,255,255,.8); fill: none; stroke-width: 2.4; stroke-linecap: round; }
+  .home-bar { width: 34%; height: 1.05cqw; border-radius: 999px; background: rgba(255,255,255,.82); margin: 0 auto 2.1cqw; box-shadow: 0 .2cqw .6cqw rgba(0,0,0,.3); }
+
+  /* ---------- launch screen (between home tap and first app frame) ---------- */
+  .launch { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3.2cqw; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif; background: radial-gradient(130% 85% at 50% 18%, color-mix(in srgb, var(--tint, #0a84ff) 42%, #0b0d10) 0%, #0a0c10 68%); user-select: none; }
+  .launch-icon { width: 26cqw; height: 26cqw; border-radius: 7cqw; display: grid; place-items: center; overflow: hidden; box-shadow: 0 6cqw 16cqw rgba(0,0,0,.5), inset 0 .35cqw 0 rgba(255,255,255,.22), inset 0 0 0 .3cqw rgba(255,255,255,.12); animation: launch-pulse 1.9s ease-in-out infinite; }
+  .launch-icon svg { width: 63%; height: 63%; display: block; }
+  .launch-name { font-size: 5.1cqw; font-weight: 650; letter-spacing: .01em; }
+  .launch-status { display: flex; align-items: center; gap: 2cqw; font-size: 3.35cqw; font-weight: 500; color: rgba(255,255,255,.68); min-height: 4.5cqw; }
+  .launch-spinner { width: 4cqw; height: 4cqw; border-radius: 50%; border: .5cqw solid rgba(255,255,255,.2); border-top-color: #fff; animation: spin 1s linear infinite; }
+  .launch-home { margin-top: 4cqw; padding: 2.1cqw 6.4cqw; border-radius: 999px; background: rgba(255,255,255,.12); border: .22cqw solid rgba(255,255,255,.2); color: #fff; font: inherit; font-size: 3.35cqw; font-weight: 550; cursor: pointer; }
+  .launch-home:active { background: rgba(255,255,255,.2); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes launch-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.045); } }
+
+  /* home indicator shown while an app is in front */
+  #home-indicator { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 46%; height: 7.4cqw; z-index: 25; border: 0; background: transparent; cursor: pointer; display: flex; align-items: flex-end; justify-content: center; padding: 0 0 1.9cqw; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  #home-indicator.visible { opacity: 1; pointer-events: auto; }
+  #home-indicator::before { content: ""; width: 34%; height: 1.15cqw; border-radius: 999px; background: rgba(255,255,255,.86); box-shadow: 0 .2cqw .7cqw rgba(0,0,0,.4); }
+  #home-indicator:hover::before { background: #fff; }
+
+  @media (max-width: 760px) { #brand span { display: none; } #panel { width: 100%; max-width: 100%; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div id="brand"><span class="mark">S</span><b>SimuWeb</b><span>iOS App Runner · lean host · live compositor</span></div>
+    <div id="device">
+      <div id="viewport">
+        <canvas id="screen" width="804" height="1748"></canvas>
+
+        <div id="app-status" class="app-status hidden" aria-hidden="true">
+          <span class="clock" id="app-clock">9:41</span>
+          <span class="icons">
+            <svg class="s-signal" viewBox="0 0 20 14" aria-hidden="true"><rect x="0" y="9" width="3" height="5" rx="1"/><rect x="5.2" y="6.2" width="3" height="7.8" rx="1"/><rect x="10.4" y="3.2" width="3" height="10.8" rx="1"/><rect x="15.6" y="0" width="3" height="14" rx="1" opacity=".35"/></svg>
+            <svg class="s-wifi" viewBox="0 0 18 13" aria-hidden="true"><path d="M9 12.6 6.6 10a3.4 3.4 0 0 1 4.8 0L9 12.6Zm-4.3-4.2a7 7 0 0 1 8.6 0l1.4-1.5a9.1 9.1 0 0 0-11.4 0l1.4 1.5ZM1.5 5a11.6 11.6 0 0 1 15 0L18 3.5a13.7 13.7 0 0 0-18 0L1.5 5Z"/></svg>
+            <svg class="s-battery" viewBox="0 0 27 14" aria-hidden="true"><rect x=".7" y=".7" width="22.6" height="12.6" rx="3.6" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".4"/><rect x="2.4" y="2.4" width="17.6" height="9.2" rx="2.2"/><path d="M24.9 4.6v4.8a2.4 2.4 0 0 0 0-4.8Z" opacity=".5"/></svg>
+          </span>
+        </div>
+
+        <div id="home" class="home hidden">
+          <div class="wallpaper"></div>
+          <div class="home-status">
+            <span class="clock" id="home-clock">9:41</span>
+            <span class="icons">
+              <svg class="s-signal" viewBox="0 0 20 14" aria-hidden="true"><rect x="0" y="9" width="3" height="5" rx="1"/><rect x="5.2" y="6.2" width="3" height="7.8" rx="1"/><rect x="10.4" y="3.2" width="3" height="10.8" rx="1"/><rect x="15.6" y="0" width="3" height="14" rx="1" opacity=".45"/></svg>
+              <svg class="s-wifi" viewBox="0 0 18 13" aria-hidden="true"><path d="M9 12.6 6.6 10a3.4 3.4 0 0 1 4.8 0L9 12.6Zm-4.3-4.2a7 7 0 0 1 8.6 0l1.4-1.5a9.1 9.1 0 0 0-11.4 0l1.4 1.5ZM1.5 5a11.6 11.6 0 0 1 15 0L18 3.5a13.7 13.7 0 0 0-18 0L1.5 5Z"/></svg>
+              <svg class="s-battery" viewBox="0 0 27 14" aria-hidden="true"><rect x=".7" y=".7" width="22.6" height="12.6" rx="3.6" fill="none" stroke="#fff" stroke-width="1.2" opacity=".5"/><rect x="2.4" y="2.4" width="17.6" height="9.2" rx="2.2"/><path d="M24.9 4.6v4.8a2.4 2.4 0 0 0 0-4.8Z" opacity=".55"/></svg>
+            </span>
+          </div>
+          <div class="home-content">
+            <div class="home-widget">
+              <div class="widget-top"><span class="widget-brand">SimuWeb</span><span class="widget-pill">iOS App Runner</span></div>
+              <div class="widget-time" id="widget-time">9:41</div>
+              <div class="widget-date" id="widget-date">Monday, December 21</div>
+            </div>
+            <div class="home-grid">
+              <button class="home-app" data-bundle="com.apple.Batteries" data-name="UIKit Demo" data-tint="#0a84ff">
+                <span class="home-icon icon-uikit"><svg viewBox="0 0 60 60" aria-hidden="true"><rect x="9" y="11" width="42" height="38" rx="7" fill="none" stroke="#fff" stroke-width="3.4"/><rect x="15.5" y="18" width="29" height="8.5" rx="3" fill="#fff"/><rect x="15.5" y="30" width="13" height="12" rx="3" fill="#fff" opacity=".9"/><rect x="31.5" y="30" width="13" height="5" rx="2.5" fill="#fff" opacity=".9"/><rect x="31.5" y="37" width="13" height="5" rx="2.5" fill="#fff" opacity=".62"/></svg></span>
+                <span class="home-label">UIKit Demo</span>
+              </button>
+              <button class="home-app" data-bundle="com.apple.mobileslideshow" data-name="SwiftUI Demo" data-tint="#ff9500">
+                <span class="home-icon icon-swiftui"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M11.5 37.5c8.2-1 15.2-5 20-11.2-3 6-7.8 10.8-13.6 14 7-.2 13.2-2.6 18-6.6-3.6 7.8-10.2 12.8-18.4 14.8 3.7.8 7.6.7 11.5-.3-5.6 3.8-13 4.8-20.6 2.7 2.9-1.8 5.1-4.3 6.4-7.5-2.9 1.5-6 2.4-9.3 2.6 2.2-1.7 4.3-4.1 6-7.8Z" fill="#fff"/><path d="M37.8 20.2c3.4 3 5.3 6.7 5.6 10.7-2.6-1.2-5.6-1.9-8.7-1.9-2.9 0-5.8.7-8.4 2 4.4-2.6 8.3-6.2 11.5-10.8Z" fill="#fff" opacity=".82"/></svg></span>
+                <span class="home-label">SwiftUI Demo</span>
+              </button>
+            </div>
+            <div class="home-spacer"></div>
+            <div class="home-dots"><i class="on"></i><i></i></div>
+            <div class="home-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.6" cy="8.6" r="5.6"/><path d="m13 13 4.2 4.2"/></svg>Search</div>
+            <div class="home-bar"></div>
+          </div>
+        </div>
+
+        <div id="launch" class="launch hidden">
+          <div class="launch-icon" id="launch-icon"></div>
+          <div class="launch-name" id="launch-name">App</div>
+          <div class="launch-status"><span class="launch-spinner"></span><span id="launch-status">Opening…</span></div>
+          <button class="launch-home" id="launch-home">Home</button>
+        </div>
+
+        <button id="home-indicator" title="Home" aria-label="Home"></button>
+        <div id="overlay"><div class="card" id="overlay-text">starting browser-native simulator…</div></div>
+      </div>
+    </div>
+    <div id="status">booting…</div>
+    <button id="panel-toggle" title="Toggle logs">Logs</button>
+  </div>
+  <aside id="panel">
+    <header><b>Session</b><span>per-tab snapshot · lean host</span>
+      <span style="margin-left:auto;display:flex;gap:6px">
+        <button id="btn-home" title="Home">Home</button>
+        <button id="btn-lock" title="Lock">Lock</button>
+      </span>
+    </header>
+    <pre id="log"></pre>
+    <div id="stats"></div>
+  </aside>
+</div>
+<script type="module">
+  import { makeHttpFs } from './live-fs.mjs'
+  import { createLiveKernel, findSimfbRing } from './live-runtime.mjs'
+  import { setupGuest } from './live-guest.mjs'
+
+  const state = window.__live = {
+    stage: 'starting', text: '', error: null, frames: 0, draws: 0, fps: 0,
+    ring: null, seq: 0, webgpu: !!navigator.gpu, adapter: null, isolated: crossOriginIsolated,
+    stats: null, bbPid: null, ldPid: null, pagemapAt: 0, pagemapFetches: 0,
+    view: 'booting', host: false, ctlReady: false, frontBundle: null, frontPid: null,
+    log: (s) => log(s),
+  }
+  const $ = (id) => document.getElementById(id)
+  const logEl = $('log'), statusEl = $('status'), overlayEl = $('overlay-text'), statsEl = $('stats'), canvas = $('screen')
+  const homeEl = $('home'), launchEl = $('launch'), launchIconEl = $('launch-icon'), launchNameEl = $('launch-name'),
+    launchStatusEl = $('launch-status'), homeIndicatorEl = $('home-indicator'), appStatusEl = $('app-status')
+  const startedAt = performance.now()
+  function log(s, cls) {
+    const line = String(s)
+    state.text += line.endsWith('\n') ? line : line + '\n'
+    const span = document.createElement('span')
+    if (cls) span.className = cls
+    span.textContent = line.endsWith('\n') ? line : line + '\n'
+    logEl.appendChild(span)
+    logEl.scrollTop = logEl.scrollHeight
+  }
+  const t = () => ((performance.now() - startedAt) / 1000).toFixed(2)
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+  function setStage(stage, detail) {
+    state.stage = stage
+    state.detail = detail
+    statusEl.textContent = `${stage}${detail ? ' — ' + detail : ''} (${t()}s)`
+    statusEl.style.display = stage === 'live' ? 'none' : 'block'
+    overlayEl.textContent = `${stage}${detail ? '\n' + detail : ''}`
+    overlayEl.parentElement.style.display = stage === 'live' ? 'none' : 'flex'
+  }
+  window.addEventListener('error', (e) => { state.error = String(e.message); log('[window error] ' + e.message, 'err') })
+  window.addEventListener('unhandledrejection', (e) => { state.error = String(e.reason); log('[unhandled] ' + (e.reason?.stack || e.reason), 'err') })
+
+  // ---------- fake home screen clock ----------
+  function updateHomeClock() {
+    const now = new Date()
+    const hhmm = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
+    const c = $('home-clock'), wt = $('widget-time'), wd = $('widget-date'), ac = $('app-clock')
+    if (c) c.textContent = hhmm
+    if (wt) wt.textContent = hhmm
+    if (ac) ac.textContent = hhmm
+    if (wd) wd.textContent = now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })
+  }
+  updateHomeClock()
+  setInterval(updateHomeClock, 1000)
+
+  // ---------- real SimFramebuffer ring -> canvas (via guest page tables) ----------
+  let memory = null, memU8 = null
+  let ring = null, ringCtl = null, ringSize = 0
+  let imageData = null, slotBuf = null, ctx = null
+  let lastSeq = -1, lastSeqAt = 0, drawCount = 0, fpsWindow = []
+  let ringPfn = null, ringVaddr = null, pagemapBusy = false, pagemapFetches = 0, nextPagemapAt = 0, idleRefreshDone = false
+  let bbPid = null, ldPid = null
+  let vm = null, workFs = null, runtimeFs = null
+
+  const b64ToBytes = (b64) => {
+    const bin = atob(b64)
+    const out = new Uint8Array(bin.length)
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
+    return out
+  }
+
+  function scanRing() {
+    if (!memory) return false
+    const t0 = performance.now()
+    const found = findSimfbRing(memory)
+    const ms = performance.now() - t0
+    if (!found) return false
+    ring = found
+    ringSize = 4096 + found.nslots * found.slotBytes
+    ringCtl = new Int32Array(memory, found.offset, 1024)
+    slotBuf = new Uint8Array(found.slotBytes)
+    state.ring = { ...found }
+    log(`[ring] found SFBR @0x${found.offset.toString(16)} ${found.width}x${found.height} stride=${found.stride} slots=${found.nslots} slotBytes=${found.slotBytes} seq=${found.seq} valid=${found.valid} (scan ${ms.toFixed(0)} ms)`, 'ok')
+    canvas.width = found.width
+    canvas.height = found.height
+    ctx = canvas.getContext('2d', { alpha: false, desynchronized: true })
+    imageData = ctx.createImageData(found.width, found.height)
+    return true
+  }
+
+  function pagemapCommand(pid, size) {
+    const findVaddr = ringVaddr ? `v=${ringVaddr}` : `
+v=$(sudo -n cat /proc/${pid}/maps | while read range perms rest; do
+  s=\${range%%-*}; e=\${range#*-}
+  if [ "$perms" = "rw-s" ] && [ $((0x$e - 0x$s)) -eq ${size} ]; then echo "$s"; break; fi
+done)`
+    return `
+${findVaddr}
+[ -n "$v" ] || exit 1
+echo VADDR=$v
+start=$((0x$v / 4096 * 8))
+sudo -n dd if=/proc/${pid}/pagemap bs=64K iflag=skip_bytes,count_bytes skip=$start count=${size / 512} 2>/dev/null | base64 -w0
+`
+  }
+
+  async function refreshPagemap(reason) {
+    if (pagemapBusy || !vm || !ring || !bbPid) return false
+    pagemapBusy = true
+    nextPagemapAt = performance.now() + 250
+    try {
+      const pages = ringSize / 4096
+      let vaddr = ringVaddr
+      let bytes
+      if (vaddr && ctlWriter) {
+        const reply = await ctl({ ask: 'readPagemap', vaddr, bytes: pages * 8 }, 2000)
+        const hex = reply.pagemap
+        if (typeof hex === 'string' && hex.length === pages * 16 && /^[0-9a-f]+$/.test(hex)) {
+          bytes = new Uint8Array(pages * 8)
+          for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16)
+        }
+      }
+      if (!bytes) {
+        const r = await vm.exec('/bin/sh', ['-c', pagemapCommand(bbPid, ringSize)], { timeout: 12000 })
+        const out = r.stdout || ''
+        vaddr = /VADDR=([0-9a-f]+)/.exec(out)?.[1]
+        const encoded = out.split('\n').find((line) => /^[A-Za-z0-9+/=]{100,}$/.test(line.trim()))?.trim()
+        if (!vaddr || !encoded) { log('[pagemap] no ring mapping found (' + (reason || '') + '): ' + out.slice(0, 160), 'err'); return false }
+        bytes = b64ToBytes(encoded)
+      }
+      if (bytes.byteLength !== pages * 8) return false
+      const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+      const pfns = new Uint32Array(pages)
+      const mask = (1n << 55n) - 1n
+      let present = 0
+      for (let i = 0; i < pages; i++) {
+        const e = dv.getBigUint64(i * 8, true)
+        if (!(e & (1n << 63n))) continue
+        present++
+        pfns[i] = Number(e & mask)
+      }
+      if (pfns[0] * 4096 !== ring.offset) {
+        log(`[pagemap] header PFN mismatch: vaddr=${vaddr} pfn0=${pfns[0]} phys=0x${(pfns[0] * 4096).toString(16)} ring=0x${ring.offset.toString(16)}`, 'err')
+        ringVaddr = null
+        return false
+      }
+      ringPfn = pfns
+      ringVaddr = vaddr
+      pagemapFetches++
+      state.pagemapFetches = pagemapFetches
+      state.pagemapAt = Date.now()
+      state.ringVaddr = vaddr
+      if (pagemapFetches === 1) log(`[pagemap] ring vaddr=0x${vaddr} pages=${pages} present=${present} pfn0=${pfns[0]} (${reason || ''})`, 'ok')
+      return true
+    } catch (e) {
+      log('[pagemap] failed: ' + (e?.message || e), 'err')
+      return false
+    } finally {
+      pagemapBusy = false
+    }
+  }
+
+  function drawRing() {
+    if (!ring || !memory || !ctx || pagemapBusy) return
+    const now = performance.now()
+    if (!ringPfn) {
+      if (bbPid && now >= nextPagemapAt) void refreshPagemap('initial')
+      return
+    }
+    const seq = Atomics.load(ringCtl, 8) >>> 0
+    const latest = Atomics.load(ringCtl, 10) >>> 0
+    if (!seq || latest >= ring.nslots || seq === lastSeq) return
+    const slotHeader = 16 + latest * 8
+    if ((Atomics.load(ringCtl, slotHeader) >>> 0) !== seq ||
+        ringCtl[slotHeader + 4] !== ring.width || ringCtl[slotHeader + 5] !== ring.height ||
+        ringCtl[slotHeader + 6] !== ring.stride) return
+    // SimFramebuffer releases idle ring slots (MADV_REMOVE) after ~1.1 s. When a
+    // new frame arrives after an idle gap its slot may have been reallocated at
+    // a different PFN, so refresh the pagemap before trusting cached PFNs.
+    const idleGap = lastSeqAt && now - lastSeqAt > 800
+    if (idleGap && !idleRefreshDone) {
+      if (now >= nextPagemapAt) {
+        refreshPagemap('idle-gap').then((ok) => { idleRefreshDone = ok })
+      }
+      return
+    }
+    const slotPages = ring.slotBytes / 4096
+    const startPage = 1 + latest * slotPages
+    if (startPage + slotPages > ringPfn.length) return
+    let missing = false
+    for (let i = 0; i < slotPages; i++) {
+      const pfn = ringPfn[startPage + i]
+      if (!pfn || pfn * 4096 >= memU8.length) { missing = true; break }
+    }
+    if (missing) {
+      if (now >= nextPagemapAt) void refreshPagemap('missing-pfn')
+      return
+    }
+    for (let i = 0; i < slotPages; i++) {
+      const pfn = ringPfn[startPage + i]
+      const src = pfn * 4096
+      slotBuf.set(memU8.subarray(src, src + 4096), i * 4096)
+    }
+    // The old slot can be trimmed once a different slot becomes latest.
+    if ((Atomics.load(ringCtl, slotHeader) >>> 0) !== seq ||
+        (Atomics.load(ringCtl, 10) >>> 0) !== latest) return
+    const src32 = new Uint32Array(slotBuf.buffer)
+    const dst32 = new Uint32Array(imageData.data.buffer)
+    const width = ring.width, height = ring.height, sw = ring.stride >>> 2
+    for (let y = 0; y < height; y++) {
+      const so = y * sw, d = y * width
+      for (let x = 0; x < width; x++) {
+        const v = src32[so + x]
+        dst32[d + x] = 0xff000000 | ((v & 0xff) << 16) | (v & 0xff00) | ((v >>> 16) & 0xff)
+      }
+    }
+    lastSeq = seq
+    lastSeqAt = now
+    idleRefreshDone = false
+    // A host-only / unpainted scene frame can arrive after the app's first
+    // frame (e.g. while switching apps) and would blank the visible app. Keep
+    // the last real frame when the new one is a single uniform colour.
+    if (view === 'app' && drawCount > 0 && isUniformFrame(dst32, width, height)) return
+    ctx.putImageData(imageData, 0, 0)
+    drawCount++
+    state.draws = drawCount
+    state.seq = seq
+    if (state.lastDrawAt) fpsWindow.push(now - state.lastDrawAt)
+    state.lastDrawAt = now
+    if (fpsWindow.length > 30) fpsWindow.shift()
+  }
+  function isUniformFrame(pixels, width, height) {
+    // Ignore the top status-bar strip (the host paints its bar there).
+    const y0 = Math.floor(height * 0.09)
+    const first = pixels[y0 * width]
+    let total = 0, same = 0
+    for (let y = y0; y < height; y += 8) {
+      for (let x = 0; x < width; x += 8) {
+        total++
+        if (pixels[y * width + x] === first) same++
+      }
+    }
+    return same / total > 0.997
+  }
+  function frameLoop() {
+    try { drawRing() } catch (e) { log('[draw] ' + (e?.stack || e), 'err') }
+    requestAnimationFrame(frameLoop)
+  }
+  requestAnimationFrame(frameLoop)
+
+  // ---------- guest touch daemon (simhid.sock inside launchd_sim's namespace) ----------
+  const PERL_TOUCH = `use strict; use IO::Socket::UNIX; $|=1;
+my $sock = shift @ARGV;
+print STDERR "[touch-daemon] ready sock=$sock\\n";
+while (defined(my $line = <STDIN>)) {
+  $line =~ s/\\r?\\n$//;
+  next unless length $line;
+  if ($line =~ /^applog (.*)$/) {
+    my $t = $1;
+    if (open(my $af, ">>", "/work/device-a64/data/tmp/simuweb-app-touch.log")) {
+      print $af "$t\\n";
+      close $af;
+    } else {
+      print STDERR "[touch-daemon] applog open failed: $!\\n";
+    }
+    next;
+  }
+  my $s = IO::Socket::UNIX->new(Type => SOCK_STREAM, Peer => $sock);
+  if (!$s) { print STDERR "[touch-daemon] connect failed: $!\\n"; next; }
+  print $s "$line\\n";
+  close $s;
+}
+`
+  const TOUCH_SOCKET = '/work/device-a64/data/hid/simhid.sock'
+  const HOME_SOCKET = '/work/device-a64/data/tmp/simuweb-home.sock'
+  let touchWriter = null, touchQueue = Promise.resolve(), touchCount = 0, appFocused = false
+  async function refreshFocus() {
+    try { await workFs.getattr('/app-focus'); appFocused = true } catch { appFocused = false }
+    state.appFocused = appFocused
+    return appFocused
+  }
+  function sendRaw(line) {
+    touchQueue = touchQueue.then(async () => {
+      if (!touchWriter) return
+      try { await touchWriter.write(new TextEncoder().encode(line + '\n')) } catch (e) { log('[touch] write failed: ' + (e?.message || e), 'err') }
+    })
+  }
+  async function startTouchDaemon(pid) {
+    const sub = await vm.spawn('/usr/bin/nsenter', ['-t', String(pid), '-m', '--', '/usr/bin/perl', '-e', PERL_TOUCH, TOUCH_SOCKET], { pty: false, user: 'root' })
+    touchWriter = sub.stdin.getWriter()
+    const dec = new TextDecoder()
+    ;(async () => {
+      let buf = ''
+      try {
+        const rd = sub.stderr.getReader()
+        for (;;) {
+          const { value, done } = await rd.read()
+          if (done) break
+          buf += dec.decode(value, { stream: true })
+          let nl
+          while ((nl = buf.indexOf('\n')) >= 0) {
+            const line = buf.slice(0, nl).trim()
+            buf = buf.slice(nl + 1)
+            if (line) log('[touch] ' + line)
+          }
+        }
+      } catch {}
+    })()
+    ;(async () => { try { const rd = sub.stdout.getReader(); for (;;) { const { done } = await rd.read(); if (done) break } } catch {} })()
+    sub.ended.catch(() => {})
+    log(`[touch] daemon started guestPid=${sub.pid} launchdPid=${pid}`, 'ok')
+    state.touchReady = true
+  }
+  function sendTouch(phase, x, y) {
+    const line = `touch ${phase} ${x.toFixed(5)} ${y.toFixed(5)}`
+    touchCount++
+    state.touchCount = touchCount
+    sendRaw(line)
+  }
+  function pressButton(name) {
+    sendRaw(`button ${name} down`)
+    setTimeout(() => sendRaw(`button ${name} up`), 80)
+  }
+
+  // ---------- lean host control daemon (unix socket in launchd_sim's tmpfs) ----------
+  const PERL_CTL = `use strict; use IO::Socket::UNIX; use IO::Select; $|=1;
+my ($sock, $bb) = @ARGV;
+print STDERR "[ctl-daemon] ready sock=$sock\\n";
+while (defined(my $line = <STDIN>)) {
+  $line =~ s/\\r?\\n$//;
+  next unless length $line;
+  my ($id) = $line =~ /"id":(\\d+)/;
+  $id = 0 unless defined $id;
+  if ($line =~ /"ask":"readPagemap"/) {
+    my ($vaddr) = $line =~ /"vaddr":"([0-9a-f]+)"/;
+    my ($bytes) = $line =~ /"bytes":(\\d+)/;
+    my $result = '{}';
+    if ($bb && $vaddr && $bytes && $bytes <= 1048576 &&
+        open(my $map, '<:raw', "/proc/$bb/pagemap")) {
+      my $data;
+      if (sysseek($map, hex($vaddr) / 512, 0) && (sysread($map, $data, $bytes) // 0) == $bytes) {
+        $result = '{"pagemap":"' . unpack('H*', $data) . '"}';
+      }
+      close $map;
+    }
+    print STDOUT "$id\\t$result\\n";
+    next;
+  }
+  my $s = IO::Socket::UNIX->new(Type => SOCK_STREAM, Peer => $sock);
+  if (!$s) { print STDOUT "$id\\t{\\"error\\":\\"ctl connect failed\\"}\\n"; next; }
+  print $s "$line\\n";
+  my $sel = IO::Select->new($s);
+  my $reply;
+  if ($sel->can_read(20)) { $reply = <$s>; }
+  else { print STDOUT "$id\\t{\\"error\\":\\"ctl timeout waiting for host\\"}\\n"; close $s; next; }
+  close $s;
+  $reply =~ s/\\r?\\n$// if defined $reply;
+  print STDOUT "$id\\t" . (defined $reply ? $reply : "{\\"error\\":\\"ctl eof\\"}") . "\\n";
+}
+`
+  let ctlWriter = null, ctlQueue = Promise.resolve(), ctlSeq = 0
+  const ctlPending = new Map()
+  function startCtlDaemon(pid) {
+    return vm.spawn('/usr/bin/nsenter', ['-t', String(pid), '-m', '--', '/usr/bin/perl', '-e', PERL_CTL, HOME_SOCKET, String(bbPid || '')], { pty: false, user: 'root' }).then((sub) => {
+      ctlWriter = sub.stdin.getWriter()
+      const dec = new TextDecoder()
+      ;(async () => {
+        let buf = ''
+        try {
+          const rd = sub.stderr.getReader()
+          for (;;) {
+            const { value, done } = await rd.read()
+            if (done) break
+            buf += dec.decode(value, { stream: true })
+            let nl
+            while ((nl = buf.indexOf('\n')) >= 0) {
+              const line = buf.slice(0, nl).trim()
+              buf = buf.slice(nl + 1)
+              if (line) log('[ctl] ' + line)
+            }
+          }
+        } catch {}
+      })()
+      ;(async () => {
+        let buf = ''
+        try {
+          const rd = sub.stdout.getReader()
+          for (;;) {
+            const { value, done } = await rd.read()
+            if (done) break
+            buf += dec.decode(value, { stream: true })
+            let nl
+            while ((nl = buf.indexOf('\n')) >= 0) {
+              const line = buf.slice(0, nl).trim()
+              buf = buf.slice(nl + 1)
+              const tab = line.indexOf('\t')
+              if (tab < 0) continue
+              const id = Number(line.slice(0, tab))
+              const pending = ctlPending.get(id)
+              if (!pending) continue
+              ctlPending.delete(id)
+              clearTimeout(pending.timer)
+              let v
+              try { v = JSON.parse(line.slice(tab + 1)) } catch { v = { raw: line.slice(tab + 1) } }
+              pending.resolve(v)
+            }
+          }
+        } catch {}
+      })()
+      sub.ended.catch(() => {
+        ctlWriter = null
+        for (const [id, p] of ctlPending) { clearTimeout(p.timer); ctlPending.delete(id); p.resolve({ error: 'ctl daemon ended' }) }
+      })
+      log(`[ctl] daemon started guestPid=${sub.pid} launchdPid=${pid}`, 'ok')
+      state.ctlReady = true
+    })
+  }
+  function ctl(obj, timeout = 6000) {
+    return new Promise((resolve) => {
+      const id = ++ctlSeq
+      const entry = { resolve }
+      entry.timer = setTimeout(() => { ctlPending.delete(id); resolve({ error: 'ctl timeout' }) }, timeout)
+      ctlPending.set(id, entry)
+      ctlQueue = ctlQueue.then(async () => {
+        if (!ctlWriter) { ctlPending.delete(id); clearTimeout(entry.timer); resolve({ error: 'ctl not ready' }); return }
+        try { await ctlWriter.write(new TextEncoder().encode(JSON.stringify({ ...obj, id }) + '\n')) }
+        catch (e) { ctlPending.delete(id); clearTimeout(entry.timer); resolve({ error: String(e?.message || e) }) }
+      })
+    })
+  }
+
+  // ---------- fake home screen + app launching ----------
+  let view = 'booting', launching = null
+  // The app that is actually frontmost in the guest. The fake home screen is a
+  // browser overlay, so going Home does not background the guest app: returning
+  // to the same app reveals its already-rendered frame instantly, and switching
+  // to another app lets the host background it as part of the launch.
+  let guestFront = { bundle: null, pid: null }
+  const APP_BG = { 'com.apple.Batteries': '#f2f2f7', 'com.apple.mobileslideshow': '#ffffff' }
+  let currentAppBg = '#ffffff'
+  function setView(next) {
+    view = next
+    state.view = next
+    homeEl.classList.toggle('hidden', next !== 'home')
+    launchEl.classList.toggle('hidden', next !== 'launching')
+    appStatusEl.classList.toggle('hidden', next !== 'app')
+    appStatusEl.style.background = currentAppBg
+    homeIndicatorEl.classList.toggle('visible', next === 'app')
+  }
+  function showHome() { setView('home') }
+  function showApp() { setView('app') }
+  function showLaunch(app) {
+    setView('launching')
+    launchEl.style.setProperty('--tint', app.tint || '#0a84ff')
+    launchIconEl.className = 'launch-icon ' + (app.iconClass || 'icon-uikit')
+    launchIconEl.innerHTML = app.iconHTML || ''
+    launchNameEl.textContent = app.name || 'App'
+    launchStatusEl.textContent = 'Opening…'
+  }
+  async function goHome() {
+    launching = null
+    state.frontBundle = null
+    state.frontPid = null
+    showHome()
+    log('[home] home screen (browser overlay; guest app stays warm)', 'ok')
+  }
+  async function launchApp(app) {
+    if (!state.host) { log('[app] host control socket is not available', 'err'); return }
+    if (launching) return
+    const bundle = app.bundle
+    const request = Symbol(bundle)
+    launching = request
+    currentAppBg = APP_BG[bundle] || '#ffffff'
+    // Returning to the app that is still frontmost in the guest: no host
+    // transition or composite needed, just reveal its live frame.
+    if (guestFront.bundle === bundle && guestFront.pid) {
+      const st = await ctl({ ask: 'state' }, 5000)
+      if (launching !== request) return
+      const apps = Array.isArray(st?.apps) ? st.apps : []
+      const mine = apps.find((a) => a.bundle === bundle)
+      if (mine && mine.front && mine.layers > 0) {
+        state.frontBundle = bundle
+        state.frontPid = mine.pid
+        launching = null
+        showApp()
+        log(`[app] ${app.name} already front pid=${mine.pid} — revealed instantly`, 'ok')
+        return
+      }
+    }
+    showLaunch(app)
+    log(`[app] launch ${app.name} (${bundle})`)
+    const drawsAtLaunch = state.draws
+    let launchAttempts = 0
+    const requestLaunch = async () => {
+      launchAttempts++
+      const res = await ctl({ ask: 'launch', bundle }, 20000)
+      if (res?.error) log(`[app] launch request ${launchAttempts} for ${app.name}: ${res.error}`, 'err')
+      else log(`[app] launch request ${launchAttempts} accepted: ${JSON.stringify(res).slice(0, 140)}`)
+      return res
+    }
+    const res = await requestLaunch()
+    if (launching !== request) return
+    if (res?.error && /no identity/i.test(res.error)) {
+      launchStatusEl.textContent = 'Could not launch — ' + res.error
+      launching = null
+      return
+    }
+    // A timed-out control request can still be processed by the host's main
+    // queue (e.g. while the software compositor is busy). Keep polling state
+    // and retry the launch request a couple of times instead of failing at once.
+    let lastRetryAt = performance.now()
+    const t0 = performance.now()
+    const deadline = t0 + 90000
+    const failLaunch = () => {
+      launching = null
+      launchStatusEl.textContent = 'Could not display app. Return Home to try again.'
+      log(`[app] ${app.name} did not display before the timeout`, 'err')
+    }
+    let layersAt = 0, drawsAtLayers = 0
+    const poll = async () => {
+      if (launching !== request) return
+      const remaining = deadline - performance.now()
+      if (remaining <= 0) { failLaunch(); return }
+      // The lean host handles control requests on its main queue, which can be
+      // busy for a few seconds while a software-composited scene commits. Never
+      // reveal the app view from ring progress alone: the host status bar also
+      // draws frames. Wait until the app's own scene has layers on the screen.
+      const st = await ctl({ ask: 'state' }, Math.min(15000, remaining))
+      if (launching !== request) return
+      if (st?.error) {
+        if (performance.now() - t0 > 8000) launchStatusEl.textContent = 'Starting…'
+        setTimeout(poll, 700)
+        return
+      }
+      const apps = Array.isArray(st.apps) ? st.apps : []
+      const mine = apps.find((a) => a.bundle === bundle)
+      const elapsed = performance.now() - t0
+      if (!mine && launchAttempts < 3 && performance.now() - lastRetryAt > 12000) {
+        lastRetryAt = performance.now()
+        launchStatusEl.textContent = 'Starting app process…'
+        requestLaunch().catch(() => {})
+      }
+      if (mine && mine.front && mine.layers > 0) {
+        if (!layersAt) {
+          layersAt = performance.now()
+          drawsAtLayers = state.draws
+          state.frontPid = mine.pid
+          launchStatusEl.textContent = 'Almost there…'
+        }
+        const sinceLayers = performance.now() - layersAt
+        const settled = state.draws >= drawsAtLayers + 2 && sinceLayers > 800
+        const drew = state.draws > drawsAtLayers && sinceLayers > 1200
+        if (settled || drew || sinceLayers > 2600) {
+          state.frontBundle = bundle
+          state.frontPid = mine.pid
+          guestFront = { bundle, pid: mine.pid }
+          launching = null
+          showApp()
+          log(`[app] ${app.name} front pid=${mine.pid} layers=${mine.layers} frames=${state.draws - drawsAtLaunch} in ${Math.round(performance.now() - t0)} ms`, 'ok')
+          return
+        }
+        setTimeout(poll, 150)
+        return
+      }
+      layersAt = 0
+      if (!mine) launchStatusEl.textContent = elapsed > 12000 ? 'Starting app process…' : 'Opening…'
+      else if (!mine.front) launchStatusEl.textContent = 'Switching…'
+      else launchStatusEl.textContent = mine.active ? 'Starting…' : 'Waiting for scene…'
+      setTimeout(poll, 400)
+    }
+    setTimeout(poll, 250)
+  }
+  document.querySelectorAll('.home-app').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const iconEl = btn.querySelector('.home-icon')
+      launchApp({
+        bundle: btn.dataset.bundle,
+        name: btn.dataset.name,
+        tint: btn.dataset.tint,
+        iconClass: iconEl ? [...iconEl.classList].find((c) => c.startsWith('icon-')) : '',
+        iconHTML: iconEl ? iconEl.innerHTML : '',
+      })
+    })
+  })
+  $('launch-home').addEventListener('click', goHome)
+  homeIndicatorEl.addEventListener('click', goHome)
+  $('btn-home').addEventListener('click', goHome)
+  $('btn-lock').addEventListener('click', () => pressButton('lock'))
+  $('panel-toggle').addEventListener('click', () => document.body.classList.toggle('logs-open'))
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' || (e.key === 'h' && !e.metaKey && !e.ctrlKey && !e.altKey)) {
+      if (view === 'app' || view === 'launching') goHome()
+    }
+  })
+
+  let pointerDown = false, lastMoveAt = 0
+  const norm = (e) => {
+    const r = canvas.getBoundingClientRect()
+    return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    if (view !== 'app') return
+    e.preventDefault()
+    canvas.setPointerCapture?.(e.pointerId)
+    pointerDown = true
+    const [x, y] = norm(e)
+    sendTouch('down', x, y)
+  })
+  canvas.addEventListener('pointermove', (e) => {
+    if (!pointerDown) return
+    const now = performance.now()
+    if (now - lastMoveAt < 12) return
+    lastMoveAt = now
+    const [x, y] = norm(e)
+    sendTouch('move', x, y)
+  })
+  const endPointer = (e) => {
+    if (!pointerDown) return
+    pointerDown = false
+    const [x, y] = norm(e)
+    sendTouch('up', x, y)
+  }
+  canvas.addEventListener('pointerup', endPointer)
+  canvas.addEventListener('pointercancel', endPointer)
+
+  // ---------- startup ----------
+  const workCache = {}, runtimeCache = {}
+
+  const GUEST_INIT = `
+sudo -n sh /work/quiesce.sh >/dev/null 2>&1 || true
+sudo -n ps -ww -eo pid,comm,args | awk '
+  $2 == "mldr" && $3 ~ "/backboardd$" { print "BB=" $1 }
+  $2 == "mldr" && $3 == "/Volumes/SystemRoot/runtime/sbin/launchd_sim" { print "LD=" $1 }
+  $2 == "mldr" && $3 ~ "/SimuWebHost$" { print "HOST=1" }
+'
+`
+
+  async function main() {
+    if (!crossOriginIsolated) throw new Error('page is not cross-origin isolated (SharedArrayBuffer unavailable): need COOP/COEP headers')
+    log(`[page] isolated=${crossOriginIsolated} webgpu=${!!navigator.gpu} jspi=${typeof WebAssembly.Suspending}`)
+    if (navigator.gpu) {
+      try {
+        const ad = await navigator.gpu.requestAdapter()
+        state.adapter = ad ? (ad.info?.vendor ? `${ad.info.vendor} ${ad.info.architecture || ''}`.trim() : 'WebGPU') : 'no adapter'
+        log(`[page] WebGPU adapter: ${state.adapter}`)
+      } catch (e) { log('[page] WebGPU probe: ' + (e?.message || e), 'err') }
+    }
+    setStage('creating filesystems', 'HTTP base + in-memory overlay')
+    workFs = makeHttpFs({ root: 'work', writable: true, cacheStats: workCache })
+    runtimeFs = makeHttpFs({ root: 'runtime', writable: false, cacheStats: runtimeCache })
+    state.workFs = workFs
+    state.runtimeFs = runtimeFs
+
+    setStage('restoring snapshot', 'streaming guest RAM into worker')
+    const tRestore = performance.now()
+    const res = await createLiveKernel({
+      workFs, runtimeFs,
+      vk: true,
+      onMemory: (m) => {
+        memory = m
+        memU8 = new Uint8Array(m)
+        state.memory = m
+        state.memoryBytes = m.byteLength
+        log(`[ram] guest RAM shared: ${(m.byteLength / 1048576).toFixed(0)} MiB (${m.constructor.name})`)
+      },
+      onLog: (m) => log('[host] ' + m),
+      onProgress: (p) => {
+        if (p?.stage === 'started' || p?.stage === 'instantiate' || p?.stage === 'compiled' || p?.stage === 'worker') log('[boot] ' + JSON.stringify(p))
+      },
+      onOutput: (bytes) => {
+        const s = new TextDecoder().decode(bytes)
+        if (s.trim()) log('[guest] ' + s.replace(/\s+$/, ''))
+      },
+    })
+    vm = res.vm
+    state.restoreMs = Math.round(performance.now() - tRestore)
+    state.header = { cpus: res.header.cpus, memoryBytes: res.header.memoryBytes, chunks: res.header.chunks, disks: res.header.disks?.map(d => d.name) }
+    state.vm = vm
+    state.exec = (cmd, timeout = 15000) => vm.exec('/bin/sh', ['-c', cmd], { timeout })
+    log(`[boot] restored in ${state.restoreMs} ms: cpus=${vm.stats?.()?.cpus ?? res.header.cpus} memory=${res.header.memoryBytes / 1048576} MiB transport=${vm.transport}`, 'ok')
+
+    setStage('scanning guest RAM', 'looking for the live SimFramebuffer ring')
+    if (!scanRing()) {
+      log('[ring] not found yet; retrying every 500 ms')
+      const timer = setInterval(() => {
+        if (scanRing()) { clearInterval(timer); startRingPagemap() }
+      }, 500)
+    } else startRingPagemap()
+
+    setStage('guest setup', 'quiesce crash-loopers, find backboardd/launchd_sim')
+    const init = await vm.exec('/bin/sh', ['-c', GUEST_INIT], { timeout: 20000 })
+    const out = init.stdout || ''
+    bbPid = Number((/BB=(\d+)/.exec(out) || [])[1] || 0) || null
+    ldPid = Number((/LD=(\d+)/.exec(out) || [])[1] || 0) || null
+    state.bbPid = bbPid; state.ldPid = ldPid
+    log(`[guest] backboardd=${bbPid} launchd_sim=${ldPid} quiesced`)
+    if (ldPid) {
+      try { await startTouchDaemon(ldPid) } catch (e) { log('[touch] daemon start failed: ' + (e?.message || e), 'err') }
+      try { await startCtlDaemon(ldPid) } catch (e) { log('[ctl] daemon start failed: ' + (e?.message || e), 'err') }
+    }
+    if (bbPid && ring && !ringPfn) await refreshPagemap('initial')
+    const params = new URLSearchParams(location.search)
+    const warm = params.get('setup') === '0' || /^HOST=1$/m.test(out)
+    state.warm = warm
+    if (warm) {
+      log('[warm] lean host already running in this snapshot; skipping guest setup', 'ok')
+      await refreshFocus()
+      const fx = await vm.exec('/bin/sh', ['-c', 'pgrep -x fixldapr2 >/dev/null || (setsid /work/fixldapr2 --daemon --interval 200 --rescan 20000 >/work/fixldapr2.log 2>&1 </dev/null &); echo FX=ok'], { timeout: 8000 }).catch(() => null)
+      if (fx?.stdout) log('[warm] fixldapr2 check ' + fx.stdout.trim())
+    } else {
+      setStage('guest setup', 'patching fast paths, loading probe')
+      for (const f of ['/swprobe24.log', '/apperr.log', '/appout.log']) {
+        try { await workFs.remove(f, false) } catch {}
+      }
+      try {
+        await setupGuest(vm, { log, workFs, ldPid, settleMs: Number(params.get('settle') || 0), injectProbe: params.get('probe') !== '0' })
+      } catch (e) { log('[setup] failed: ' + (e?.message || e), 'err') }
+      await refreshFocus()
+    }
+    state.tap = (x, y) => { sendTouch('down', x, y); setTimeout(() => sendTouch('up', x, y), 80) }
+    state.pressButton = pressButton
+    state.swipe = (x1, y1, x2, y2, steps = 8, ms = 30) => {
+      sendTouch('down', x1, y1)
+      for (let i = 1; i <= steps; i++) {
+        const f = i / steps
+        setTimeout(() => sendTouch('move', x1 + (x2 - x1) * f, y1 + (y2 - y1) * f), ms * i)
+      }
+      setTimeout(() => sendTouch('up', x2, y2), ms * (steps + 1))
+    }
+    state.launchApp = launchApp
+    state.goHome = goHome
+    // Probe the lean host's control socket before showing the fake home screen.
+    let hostState = null
+    for (let i = 0; i < 25; i++) {
+      const st = await ctl({ ask: 'state' }, 2500)
+      if (st && !st.error) { hostState = st; break }
+      await sleep(300)
+    }
+    if (hostState) {
+      state.host = true
+      log(`[host] lean shell ready apps=${hostState.apps?.length || 0} home=${!!hostState.home}`, 'ok')
+    } else {
+      log('[host] control socket not reachable; launching apps will not work', 'err')
+    }
+    setStage('live', 'iOS app runner restored in this tab')
+    showHome()
+    setInterval(updateStats, 500)
+  }
+
+  async function startRingPagemap() {
+    if (!bbPid || !ring) return
+    await refreshPagemap('after-scan')
+  }
+
+  function updateStats() {
+    if (vm) { try { state.stats = vm.stats() } catch {} }
+    refreshFocus().catch(() => {})
+    const recent = fpsWindow.length ? 1000 / (fpsWindow.reduce((a, b) => a + b, 0) / fpsWindow.length) : 0
+    state.fps = Math.round(recent * 10) / 10
+    const s = state.stats
+    const lines = []
+    lines.push(`stage ${state.stage}${state.detail ? ' — ' + state.detail : ''} · view ${state.view}${state.frontBundle ? ' · ' + state.frontBundle : ''}`)
+    lines.push(`host ${state.host ? 'ready' : 'offline'} · ctl ${state.ctlReady ? 'ready' : 'offline'}`)
+    if (state.restoreMs) lines.push(`restore ${state.restoreMs} ms`)
+    if (ring) lines.push(`ring ${ring.width}x${ring.height} stride=${ring.stride} seq=${state.seq} draws=${state.draws} fps=${state.fps} pagemap=${pagemapFetches}`)
+    if (s) lines.push(`guest cpus=${s.cpus} uptime=${Math.round((s.uptimeMs || 0) / 1000)}s jit=${s.jit?.live ?? '?'}/${s.jit?.compiled ?? '?'}`)
+    lines.push(`fs work files=${workFs?._files.size ?? 0} stats=${workCache.stat || 0} read=${(workCache.whole || 0) + (workCache.block || 0)}B`)
+    lines.push(`fs runtime stats=${runtimeCache.stat || 0} list=${runtimeCache.list || 0} read=${(runtimeCache.whole || 0) + (runtimeCache.block || 0)}B`)
+    statsEl.textContent = lines.join('\n')
+  }
+
+  main().catch((e) => {
+    state.error = String(e?.stack || e)
+    log('[fatal] ' + (e?.stack || e), 'err')
+    setStage('error', e?.message || String(e))
+  })
+</script>
+</body>
+</html>

@@ -24,6 +24,10 @@ No backend VM, no video streaming, and no HTML imitations of the apps: **UIKit D
 > Store IPAs are encrypted/device-signed). SimuWeb is not affiliated with or endorsed by Apple;
 > Apple, iOS, Xcode, and related names are trademarks of Apple Inc.
 
+![SimuWeb desktop — browser-native iOS app runner](docs/screenshot.png)
+
+*The live page on desktop: the fake HTML home screen launches real Xcode-built UIKit and SwiftUI simulator apps.*
+
 ## What runs today
 
 ### Browser-native lean app runner (current)

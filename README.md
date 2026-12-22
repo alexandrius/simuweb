@@ -53,6 +53,8 @@ No backend VM, no video streaming, and no HTML imitations of the apps: **UIKit D
     wrappers whose 16-byte trampolines clobbered `__malloc_zone_valloc` and crashed backboardd);
     `iosurfaced` no longer loops in `mach_msg(timeout=0)` on a no-senders notification;
     `loadspringboard` is a one-shot starter; mtlvk runs with `GALLIVM_PERF=nopt`.
+    Patches: [`docs/patches/x86sim-iosurfaced-nosenders.patch`](docs/patches/x86sim-iosurfaced-nosenders.patch)
+    and [`docs/patches/x86sim-start-mtlvk-gallivm-nopt.patch`](docs/patches/x86sim-start-mtlvk-gallivm-nopt.patch).
   - Patches: [`docs/patches/x86sim-metalhostd-stream-sync.patch`](docs/patches/x86sim-metalhostd-stream-sync.patch)
     and [`docs/patches/x86sim-simfb-sync-surfaces.patch`](docs/patches/x86sim-simfb-sync-surfaces.patch);
     rebuild with `scripts/build-x86sim-host-shims.sh`.

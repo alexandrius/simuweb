@@ -1,0 +1,10 @@
+--- a/gpu/a64/start-mtlvk
++++ b/gpu/a64/start-mtlvk
+@@ -8,6 +8,7 @@
+ LOG="${MTLVK_LOG:-$BASE/mtlvk.log}"
+ SOCK="${MTLVK_SOCKET:-/dev/shm/mtlvk.sock}"
+ export MTLVK_IDLE_EXIT="${MTLVK_IDLE_EXIT:-120}"
++export GALLIVM_PERF=nopt
+ export LD_LIBRARY_PATH="$BASE/lavapipe${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+ export VK_ICD_FILENAMES="$BASE/lavapipe/lvp_icd.work.json"
+ exec >>"$LOG" 2>&1

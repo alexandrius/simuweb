@@ -1,0 +1,42 @@
+--- a/x86sim-payload/host/iosurfaced/iosurfaced.m
++++ b/x86sim-payload/host/iosurfaced/iosurfaced.m
+@@ -271,22 +271,24 @@
+ 	Surf* s = surfFor(sid);
+ 	if (!s) return;
+ 	struct { mach_msg_header_t h; mach_msg_trailer_t t; char pad[64]; } m;
+-	while (x86_mach_msg(&m.h, MACH_RCV_MSG | MACH_RCV_TIMEOUT, 0, sizeof m, s->port, 0, MACH_PORT_NULL) == MACH_MSG_SUCCESS) {
+-		if (m.h.msgh_id != MACH_NOTIFY_NO_SENDERS) continue;
+-		// a send right minted since the notification was sent: the port has senders again, re-arm
+-		mach_port_status_t st; mach_msg_type_number_t n = MACH_PORT_RECEIVE_STATUS_COUNT;
+-		if (mach_port_get_attributes(mach_task_self(), s->port, MACH_PORT_RECEIVE_STATUS, (mach_port_info_t)&st, &n) == KERN_SUCCESS &&
+-		    st.mps_srights) {
+-			mach_port_t prev = MACH_PORT_NULL;
+-			mach_port_request_notification(mach_task_self(), s->port, MACH_NOTIFY_NO_SENDERS, st.mps_mscount, s->port,
+-				MACH_MSG_TYPE_MAKE_SEND_ONCE, &prev);
+-			if (MACH_PORT_VALID(prev)) mach_port_deallocate(mach_task_self(), prev);
+-			continue;
+-		}
+-		s->senders = false;
+-		LOG("surface %u: port has no senders (%d references)\n", s->id, s->refs);
+-		if (s->refs <= 0) { surfFree(s); return; }
++	// One message per dispatch-source event. Looping with timeout 0 hangs in
++	// Darling's mach_msg; the source fires again if another message is queued.
++	if (x86_mach_msg(&m.h, MACH_RCV_MSG | MACH_RCV_TIMEOUT, 0, sizeof m, s->port, 10, MACH_PORT_NULL) != MACH_MSG_SUCCESS)
++		return;
++	if (m.h.msgh_id != MACH_NOTIFY_NO_SENDERS) return;
++	// a send right minted since the notification was sent: the port has senders again, re-arm
++	mach_port_status_t st; mach_msg_type_number_t n = MACH_PORT_RECEIVE_STATUS_COUNT;
++	if (mach_port_get_attributes(mach_task_self(), s->port, MACH_PORT_RECEIVE_STATUS, (mach_port_info_t)&st, &n) == KERN_SUCCESS &&
++	    st.mps_srights) {
++		mach_port_t prev = MACH_PORT_NULL;
++		mach_port_request_notification(mach_task_self(), s->port, MACH_NOTIFY_NO_SENDERS, st.mps_mscount, s->port,
++			MACH_MSG_TYPE_MAKE_SEND_ONCE, &prev);
++		if (MACH_PORT_VALID(prev)) mach_port_deallocate(mach_task_self(), prev);
++		return;
+ 	}
++	s->senders = false;
++	LOG("surface %u: port has no senders (%d references)\n", s->id, s->refs);
++	if (s->refs <= 0) surfFree(s);
+ }
+ static void armNoSenders(Surf* s) {
+ 	if (s->senders) return;

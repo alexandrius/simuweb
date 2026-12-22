@@ -1,5 +1,57 @@
+import fs from 'node:fs'
 import fsp from 'node:fs/promises'
 import path from 'node:path'
+
+// Optional pinned inode/device table for the read-only runtime tree. The warm
+// snapshot remembers 9p inode/device identity of files it touched (a lazy page
+// fault after restore resolves by that identity); serving the same runtime from
+// a copy with fresh inode numbers otherwise makes guest processes SIGBUS.
+// Format: 'KWINO1\0\0' + u32 dev + u32 count + sorted (u32 ino, u16 len, path).
+let runtimeInoMap
+function getRuntimeInoMap() {
+  if (runtimeInoMap !== undefined) return runtimeInoMap
+  const file = process.env.SIMUWEB_RUNTIME_INO_MAP
+  if (!file) return (runtimeInoMap = null)
+  const buf = fs.readFileSync(file)
+  if (buf.length < 16 || buf.toString('latin1', 0, 8) !== 'KWINO1\0\0') throw new Error(`bad runtime inode map: ${file}`)
+  const dev = buf.readUInt32LE(8) >>> 0
+  const count = buf.readUInt32LE(12)
+  const offs = new Uint32Array(count + 1)
+  let p = 16
+  for (let i = 0; i < count; i++) {
+    if (p + 6 > buf.length) throw new Error(`truncated runtime inode map: ${file}`)
+    offs[i] = p
+    p += 6 + buf.readUInt16LE(p + 4)
+  }
+  offs[count] = p
+  if (p !== buf.length) throw new Error(`trailing bytes in runtime inode map: ${file}`)
+  const lookup = (pathStr) => {
+    const target = Buffer.from(pathStr, 'utf8')
+    let lo = 0, hi = count - 1
+    while (lo <= hi) {
+      const mid = (lo + hi) >>> 1
+      const o = offs[mid]
+      const len = buf.readUInt16LE(o + 4)
+      const start = o + 6
+      const c = Buffer.compare(buf.subarray(start, start + len), target)
+      if (c === 0) return buf.readUInt32LE(o) >>> 0
+      if (c < 0) lo = mid + 1
+      else hi = mid - 1
+    }
+    return undefined
+  }
+  return (runtimeInoMap = { dev, count, lookup })
+}
+
+function runtimeIdentity(pathStr, hostIno, hostDev) {
+  const map = getRuntimeInoMap()
+  if (map) {
+    const ino = map.lookup(pathStr)
+    if (ino !== undefined) return { ino, dev: map.dev }
+  }
+  const dev = process.env.SIMUWEB_RUNTIME_DEV ? Number(process.env.SIMUWEB_RUNTIME_DEV) : hostDev
+  return { ino: hostIno, dev }
+}
 
 export function createRoots({ workRoot, runtimeRoot, metalRoot }) {
   const roots = {}
@@ -11,6 +63,13 @@ export function createRoots({ workRoot, runtimeRoot, metalRoot }) {
 
 const METAL_OVERRIDE = '/System/Library/Frameworks/Metal.framework/Metal'
 const METAL_FRAMEWORK = '/System/Library/Frameworks/Metal.framework'
+
+function normPath(p) {
+  p = String(p || '/')
+  if (!p.startsWith('/')) p = '/' + p
+  if (p.length > 1) p = p.replace(/\/+$/, '')
+  return p || '/'
+}
 
 function safe(roots, rootName, p) {
   if (rootName === 'runtime' && roots.metal && p === METAL_OVERRIDE) return path.join(roots.metal, 'Metal')
@@ -70,12 +129,13 @@ async function stat(roots, rootName, p) {
   try {
     const s = await fsp.lstat(full)
     const type = s.isDirectory() ? 'dir' : s.isSymbolicLink() ? 'symlink' : 'file'
+    const ident = rootName === 'runtime' ? runtimeIdentity(normPath(p), s.ino, s.dev) : { ino: s.ino, dev: s.dev }
     const out = {
       type,
       size: s.size,
       mode: s.mode & 0o7777,
-      ino: s.ino,
-      dev: s.dev,
+      ino: ident.ino,
+      dev: ident.dev,
       nlink: s.nlink,
       uid: s.uid,
       gid: s.gid,
@@ -105,11 +165,14 @@ async function list(roots, rootName, p) {
         let st = null
         try { st = await fsp.lstat(child) } catch {}
         const type = st ? (st.isDirectory() ? 'dir' : st.isSymbolicLink() ? 'symlink' : 'file') : (d.isDirectory() ? 'dir' : d.isSymbolicLink() ? 'symlink' : 'file')
+        const ident = rootName === 'runtime'
+          ? runtimeIdentity((p === '/' ? '' : normPath(p)) + '/' + d.name, st?.ino ?? 0, st?.dev)
+          : { ino: st?.ino ?? 0, dev: st?.dev }
         const out = {
           name: d.name,
           type,
-          ino: st?.ino ?? 0,
-          dev: st?.dev,
+          ino: ident.ino,
+          dev: ident.dev,
           size: st ? st.size : 0,
           mode: st ? (st.mode & 0o7777) : (type === 'dir' ? 0o755 : 0o644),
           mtimeMs: st?.mtimeMs,

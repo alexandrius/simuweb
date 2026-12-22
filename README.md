@@ -75,7 +75,20 @@ path). Desktop is the primary target.
 ### Lean browser runner
 
 The runner needs two local files that are **not in git**: a base/warm snapshot (`.snap`) and its
-cache disk image (`.img`), built from your own Xcode / iOS Simulator runtime.
+cache disk image (`.img`), built from your own Xcode / iOS Simulator runtime. It also needs the
+iOS 27.2 Simulator runtime tree readable on the host (the guest mounts it as `/runtime` over 9p).
+
+Extract a local copy of an installed runtime into `.simuweb-x86/iosruntime/` (gitignored) so no
+disk image needs to stay mounted:
+
+```sh
+node scripts/extract-ios-runtime.mjs
+```
+
+The script copies the `iOS 27.2.simruntime` tree (about 17 GB) and writes a pinned inode/device
+map next to it. The server automatically prefers `.simuweb-x86/iosruntime/...`, then the system
+cryptex mount of the same build (24B8117), then `/tmp/opencode/iosruntime/...`. Set
+`SIMUWEB_RUNTIME_INO_MAP` only when serving a snapshot built against a different mount.
 
 ```sh
 # Serve the page, snapshot and HTTP 9p endpoints on http://127.0.0.1:5192/live.html

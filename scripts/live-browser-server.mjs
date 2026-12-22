@@ -12,14 +12,38 @@ import http from 'node:http'
 import fs from 'node:fs'
 import fsp from 'node:fs/promises'
 import path from 'node:path'
+import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { createRoots, handleFsRequest } from './browser-fs-core.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const PUBLIC = path.join(ROOT, 'public')
-const RUNTIME_DEFAULT = '/tmp/opencode/iosruntime/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot'
+const RUNTIME_REL = 'Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot'
+const RUNTIME_LOCAL = path.join(ROOT, '.simuweb-x86/iosruntime', RUNTIME_REL)
+const RUNTIME_MOUNT = `/tmp/opencode/iosruntime/${RUNTIME_REL}`
+// Prefer the extracted local runtime, then the system cryptex mount of the
+// same iOS 27.2 build (24B8117) the snapshot was built against, then the DMG
+// mount at /tmp/opencode/iosruntime.
+function findRuntimeRoot() {
+  if (fs.existsSync(RUNTIME_LOCAL)) return RUNTIME_LOCAL
+  const base = '/private/var/run/com.apple.security.cryptexd/mnt'
+  try {
+    for (const d of fs.readdirSync(base).filter((n) => n.startsWith('com.apple.iPhoneOS.SimulatorRuntime-')).sort()) {
+      const p = path.join(base, d, RUNTIME_REL)
+      if (!fs.existsSync(p)) continue
+      try {
+        const out = spawnSync('/usr/libexec/PlistBuddy', ['-c', 'Print :ProductBuildVersion', path.join(p, 'System/Library/CoreServices/SystemVersion.plist')], { encoding: 'utf8' })
+        if ((out.stdout || '').trim() === '24B8117') return p
+      } catch {}
+    }
+  } catch {}
+  return RUNTIME_MOUNT
+}
 const WORK = process.env.LIVE_WORK || process.env.SIMUWEB_WORK_ROOT || '/tmp/opencode/simuweb-smp4'
-const RUNTIME = process.env.SIMUWEB_RUNTIME_ROOT || RUNTIME_DEFAULT
+const RUNTIME = process.env.SIMUWEB_RUNTIME_ROOT || findRuntimeRoot()
+// Optional pinned inode/device map for snapshots built against a different
+// runtime mount (see scripts/extract-ios-runtime.mjs). Only used when set.
+const RUNTIME_INO_MAP = process.env.SIMUWEB_RUNTIME_INO_MAP || null
 const hasSnapshotOverride = process.env.LIVE_SNAPSHOT || process.env.LIVE_CACHE_IMG
 const versions = ['22', '21', '20']
 const snapshotFor = (version) => `/tmp/opencode/warm-lean-snapshot-smp4v${version}.snap`
@@ -160,6 +184,7 @@ const server = http.createServer(async (req, res) => {
       const body = Buffer.from(JSON.stringify({
         work: WORK,
         runtime: RUNTIME,
+        runtimeInoMap: RUNTIME_INO_MAP,
         metal: METAL,
         snapshot: {
           url: '/live/snapshot',
@@ -197,6 +222,7 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(`live-browser-server http://127.0.0.1:${PORT}/live.html`)
   console.log(`  work=${WORK}`)
   console.log(`  runtime=${RUNTIME}`)
+  console.log(`  inoMap=${RUNTIME_INO_MAP || '(none)'}`)
   console.log(`  snapshot=${SNAPSHOT}`)
   console.log(`  cache=${CACHE}`)
 })

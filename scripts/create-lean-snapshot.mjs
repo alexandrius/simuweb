@@ -20,19 +20,19 @@ import { spawn, spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const WORK = process.env.LIVE_WORK || '/tmp/opencode/simuweb-smp4'
-const BASE_SNAP = process.env.LIVE_SNAPSHOT || '/tmp/opencode/warm-lean-snapshot-smp4v22-base.snap'
-const BASE_CACHE = process.env.LIVE_CACHE_IMG || '/tmp/opencode/cache-smp4v22-base.img'
-const OUT_SNAP = process.env.OUT_SNAPSHOT || '/tmp/opencode/warm-lean-snapshot-smp4v22.snap'
-const OUT_CACHE = process.env.OUT_CACHE || '/tmp/opencode/cache-smp4v22.img'
-const RUNTIME = process.env.SIMUWEB_RUNTIME_ROOT || '/tmp/opencode/iosruntime/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot'
+const WORK = process.env.LIVE_WORK || path.join(REPO, '.simuweb-x86/work')
+const BASE_SNAP = process.env.LIVE_SNAPSHOT || path.join(REPO, '.simuweb-x86/snapshots/warm-lean-snapshot-27.3-base.snap')
+const BASE_CACHE = process.env.LIVE_CACHE_IMG || path.join(REPO, '.simuweb-x86/snapshots/cache-27.3-base.img')
+const OUT_SNAP = process.env.OUT_SNAPSHOT || path.join(REPO, '.simuweb-x86/snapshots/warm-lean-snapshot-27.3.snap')
+const OUT_CACHE = process.env.OUT_CACHE || path.join(REPO, '.simuweb-x86/snapshots/cache-27.3.img')
+const RUNTIME = process.env.SIMUWEB_RUNTIME_ROOT || path.join(REPO, '.simuweb-x86/iosruntime/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.3.simruntime/Contents/Resources/RuntimeRoot')
 const DEMO_SRC = process.env.LIVE_DEMO_SRC || path.join(REPO, 'artifacts/demo-apps')
 const PORT = Number(process.env.LIVE_TOUCH_PORT || 5220)
 const BRIDGE = `http://127.0.0.1:${PORT}`
 const APPS = (process.env.PRELOAD_APPS || 'com.apple.Batteries,com.apple.mobileslideshow').split(',').map(s => s.trim()).filter(Boolean)
 const GO_HOME = process.env.PRELOAD_HOME !== '0'
-const LOG = process.env.CREATE_LOG || '/tmp/opencode/create-lean-snapshot.log'
-const HOST_LOG = process.env.CREATE_HOST_LOG || '/tmp/opencode/create-lean-host.log'
+const LOG = process.env.CREATE_LOG || path.join(REPO, '.simuweb-x86/snapshots/create-lean-snapshot.log')
+const HOST_LOG = process.env.CREATE_HOST_LOG || path.join(REPO, '.simuweb-x86/snapshots/create-lean-host.log')
 const TRIGGER = path.join(WORK, 'snapshot-trigger')
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const logFile = fs.createWriteStream(LOG, { flags: 'w' })
@@ -301,7 +301,7 @@ echo preclean_done
         }
         try { fs.rmSync(png, { force: true }) } catch {}
         const picAt = Date.now()
-        const pic = await ctl({ ask: 'picture', pid: seen.pid, path: `/Volumes/SystemRoot/work/preload-${bundle}.png` }, 10)
+        const pic = await ctl({ ask: 'picture', pid: seen.pid, path: `/Volumes/SystemRoot/work/preload-${bundle}.png` }, 120)
         let st = null
         try { st = fs.statSync(png) } catch {}
         lastSize = st ? st.size : 0
@@ -351,8 +351,9 @@ echo CONT_OK
   const cl = await runScript('lean_cleanup.sh', cleanup, 30, 50000)
   log(`CLEANUP ok=${cl.ok} out=${cl.out.slice(0, 700)} err=${cl.err.slice(0, 120)}`)
   await sleep(3000)
-  const idle = await waitCompositorIdle(30000)
+  const idle = await waitCompositorIdle(600000)
   log(`COMPOSITOR_IDLE ${idle}`)
+  if (!idle) throw new Error('compositor did not become idle before snapshot')
 
   rmWork('snapshot-trigger')
   const trigAt = Date.now()

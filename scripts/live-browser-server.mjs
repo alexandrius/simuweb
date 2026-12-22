@@ -18,14 +18,25 @@ import { createRoots, handleFsRequest } from './browser-fs-core.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const PUBLIC = path.join(ROOT, 'public')
-const RUNTIME_REL = 'Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot'
+const RUNTIME_REL = 'Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.3.simruntime/Contents/Resources/RuntimeRoot'
 const RUNTIME_LOCAL = path.join(ROOT, '.simuweb-x86/iosruntime', RUNTIME_REL)
 const RUNTIME_MOUNT = `/tmp/opencode/iosruntime/${RUNTIME_REL}`
-// Prefer the extracted local runtime, then the system cryptex mount of the
-// same iOS 27.2 build (24B8117) the snapshot was built against, then the DMG
-// mount at /tmp/opencode/iosruntime.
+// Prefer the extracted local runtime, then an installed CoreSimulator volume
+// of the same iOS 27.3 build (24C64) the snapshot was built against, then the
+// cryptex mount, then the legacy DMG mount at /tmp/opencode/iosruntime.
 function findRuntimeRoot() {
   if (fs.existsSync(RUNTIME_LOCAL)) return RUNTIME_LOCAL
+  try {
+    const volumes = '/Library/Developer/CoreSimulator/Volumes'
+    for (const d of fs.readdirSync(volumes).sort().reverse()) {
+      const p = path.join(volumes, d, RUNTIME_REL)
+      if (!fs.existsSync(p)) continue
+      try {
+        const out = spawnSync('/usr/libexec/PlistBuddy', ['-c', 'Print :ProductBuildVersion', path.join(p, 'System/Library/CoreServices/SystemVersion.plist')], { encoding: 'utf8' })
+        if ((out.stdout || '').trim() === '24C64') return p
+      } catch {}
+    }
+  } catch {}
   const base = '/private/var/run/com.apple.security.cryptexd/mnt'
   try {
     for (const d of fs.readdirSync(base).filter((n) => n.startsWith('com.apple.iPhoneOS.SimulatorRuntime-')).sort()) {
@@ -33,13 +44,14 @@ function findRuntimeRoot() {
       if (!fs.existsSync(p)) continue
       try {
         const out = spawnSync('/usr/libexec/PlistBuddy', ['-c', 'Print :ProductBuildVersion', path.join(p, 'System/Library/CoreServices/SystemVersion.plist')], { encoding: 'utf8' })
-        if ((out.stdout || '').trim() === '24B8117') return p
+        if ((out.stdout || '').trim() === '24C64') return p
       } catch {}
     }
   } catch {}
   return RUNTIME_MOUNT
 }
-const WORK = process.env.LIVE_WORK || process.env.SIMUWEB_WORK_ROOT || '/tmp/opencode/simuweb-smp4'
+const SNAP_DIR = process.env.SIMUWEB_SNAPSHOT_DIR || path.join(ROOT, '.simuweb-x86/snapshots')
+const WORK = process.env.LIVE_WORK || process.env.SIMUWEB_WORK_ROOT || path.join(ROOT, '.simuweb-x86/work')
 const RUNTIME = process.env.SIMUWEB_RUNTIME_ROOT || findRuntimeRoot()
 // Optional pinned inode/device map for snapshots built against a different
 // runtime mount (see scripts/extract-ios-runtime.mjs). Only used when set.
@@ -48,11 +60,14 @@ const hasSnapshotOverride = process.env.LIVE_SNAPSHOT || process.env.LIVE_CACHE_
 const versions = ['22', '21', '20']
 const snapshotFor = (version) => `/tmp/opencode/warm-lean-snapshot-smp4v${version}.snap`
 const cacheFor = (version) => `/tmp/opencode/cache-smp4v${version}.img`
-const version = hasSnapshotOverride ? '20' : versions.find((v) => fs.existsSync(snapshotFor(v)) && fs.existsSync(cacheFor(v))) ?? '20'
-const SNAPSHOT = process.env.LIVE_SNAPSHOT || snapshotFor(version)
-const CACHE = process.env.LIVE_CACHE_IMG || cacheFor(version)
-const cacheUrl = version === '20' ? '/live/cache.img' : `/live/cache.img?v=${version}`
-const METAL = process.env.LIVE_METAL_HOST_DIR || '/tmp/opencode/metal-host'
+const snapshot273 = path.join(SNAP_DIR, 'warm-lean-snapshot-27.3.snap')
+const cache273 = path.join(SNAP_DIR, 'cache-27.3.img')
+const useDefault273 = fs.existsSync(snapshot273) && fs.existsSync(cache273)
+const version = hasSnapshotOverride ? '20' : useDefault273 ? '27.3' : versions.find((v) => fs.existsSync(snapshotFor(v)) && fs.existsSync(cacheFor(v))) ?? '20'
+const SNAPSHOT = process.env.LIVE_SNAPSHOT || (useDefault273 ? snapshot273 : snapshotFor(version))
+const CACHE = process.env.LIVE_CACHE_IMG || (useDefault273 ? cache273 : cacheFor(version))
+const cacheUrl = version === '20' || version === '27.3' ? '/live/cache.img' : `/live/cache.img?v=${version}`
+const METAL = process.env.LIVE_METAL_HOST_DIR || path.join(ROOT, '.simuweb-x86/metal-host')
 const PORT = Number(process.env.PORT || 5192)
 
 const roots = createRoots({ workRoot: WORK, runtimeRoot: RUNTIME, metalRoot: METAL })
@@ -165,13 +180,13 @@ const server = http.createServer(async (req, res) => {
       return await serveFile(req, res, SNAPSHOT, { noStore: true, stats: liveStats.snapshot })
     }
     if (u.pathname === '/live/cache.img') {
-      // A tab already running v20 can still read its original disk after the upgrade.
+      // A tab already running an older snapshot can still read its original disk after the upgrade.
       const requestedVersion = u.searchParams.get('v') ?? '20'
-      if (!hasSnapshotOverride && !versions.includes(requestedVersion)) {
+      if (!hasSnapshotOverride && version !== '27.3' && !versions.includes(requestedVersion)) {
         res.writeHead(404)
         return res.end('Unknown snapshot version')
       }
-      return await serveFile(req, res, hasSnapshotOverride ? CACHE : cacheFor(requestedVersion), { noStore: true, stats: liveStats.cache })
+      return await serveFile(req, res, hasSnapshotOverride || version === '27.3' ? CACHE : cacheFor(requestedVersion), { noStore: true, stats: liveStats.cache })
     }
     if (u.pathname === '/live/stats') {
       const body = Buffer.from(JSON.stringify({ snapshotDisk: liveStats.snapshot, cacheDisk: liveStats.cache, snapshotPath: SNAPSHOT, cachePath: CACHE, now: Date.now() }))

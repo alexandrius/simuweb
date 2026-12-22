@@ -12,9 +12,8 @@
 //
 // Usage:
 //   node scripts/extract-ios-runtime.mjs [options]
-//     --version <v>     Simulator version (default: 27.2)
+//     --version <v>     Simulator version (default: 27.3)
 //     --build <build>   Prefer a source runtime with this ProductBuildVersion
-//                       (default: 24B8117, the build the v22 snapshot uses)
 //     --source <path>   RuntimeRoot or .simruntime bundle to copy from
 //     --out <dir>       Destination .simruntime bundle
 //     --map <file>      Destination inode map (default: .simuweb-x86/iosruntime-<version>-inodes.bin)
@@ -35,8 +34,8 @@ const opt = (name, def) => {
   return v === undefined || v.startsWith('--') ? true : v
 }
 const flag = (name) => args.includes('--' + name)
-const version = opt('version', '27.2')
-const build = opt('build', '24B8117')
+const version = opt('version', '27.3')
+const build = opt('build', null)
 const relRuntime = `Library/Developer/CoreSimulator/Profiles/Runtimes/iOS ${version}.simruntime`
 const runtimeRootOf = (p) => (fs.existsSync(path.join(p, 'Contents/Resources/RuntimeRoot')) ? path.join(p, 'Contents/Resources/RuntimeRoot') : p)
 const buildOf = (root) => {
@@ -47,6 +46,13 @@ const buildOf = (root) => {
 }
 const candidates = [
   `/tmp/opencode/iosruntime/${relRuntime}/Contents/Resources/RuntimeRoot`,
+  ...(() => {
+    const base = '/Library/Developer/CoreSimulator/Volumes'
+    try {
+      return fs.readdirSync(base).sort().reverse()
+        .map((d) => path.join(base, d, relRuntime, 'Contents/Resources/RuntimeRoot'))
+    } catch { return [] }
+  })(),
   ...(() => {
     const base = '/private/var/run/com.apple.security.cryptexd/mnt'
     try {
@@ -61,9 +67,9 @@ let source = opt('source', null)
 if (source) source = runtimeRootOf(path.resolve(source))
 else {
   const existing = candidates.filter((p) => fs.existsSync(p))
-  source = existing.find((p) => buildOf(p) === build) || existing[0]
+  source = (build && existing.find((p) => buildOf(p) === build)) || existing[0]
   if (!source) {
-    console.error(`No iOS ${version} Simulator runtime found. Mount/install it or pass --source <RuntimeRoot|.simruntime>.`)
+    console.error(`No iOS ${version} Simulator runtime found. Install it or pass --source <RuntimeRoot|.simruntime>.`)
     process.exit(1)
   }
 }

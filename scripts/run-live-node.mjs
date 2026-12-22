@@ -529,7 +529,7 @@ async function handleBridgeRequest(req, res) {
       const body = raw.trim() ? JSON.parse(raw) : {}
       const command = String(body.cmd || '')
       if (!command) throw httpError(400, 'cmd required')
-      const sec = Math.min(30, Math.max(1, Number(body.timeoutSec || 6)))
+      const sec = Math.min(180, Math.max(1, Number(body.timeoutSec || 6)))
       const t0 = Date.now()
       const r = await vm.exec('/bin/sh', ['-c', `timeout -s KILL ${sec} /bin/sh -c ${shQuote(command)}`], { timeout: (sec + 5) * 1000 })
       sendJson(res, 200, { ok: true, ms: Date.now() - t0, exitCode: r.exitCode, signal: r.signal, stdout: r.stdout, stderr: r.stderr })

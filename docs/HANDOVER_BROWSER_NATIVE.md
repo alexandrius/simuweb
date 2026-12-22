@@ -44,15 +44,45 @@ Environment overrides: `LIVE_SNAPSHOT`, `LIVE_CACHE_IMG`, `LIVE_WORK`,
 built UIKit demo into the current guest for a single test run. The test tab uses
 its own writable filesystem overlay; this path exercises a cold UIKit launch.
 
+## iOS 27.3 (24C64) migration notes
+
+The current snapshots are built against the locally extracted iOS 27.3 (24C64) runtime
+(`node scripts/extract-ios-runtime.mjs` → `.simuweb-x86/iosruntime/...`) and live under
+`.simuweb-x86/snapshots/` (gitignored). The default server/work/runtime/Metal paths are
+repo-local; `LIVE_SNAPSHOT` / `LIVE_CACHE_IMG` / `SIMUWEB_RUNTIME_ROOT` still override them.
+
+27.3-specific fixes carried in the local `port/` tooling (gitignored, rebuilt into the workdir):
+
+- **Lazy `MTLCompilerService` XPC**: `SIMUWEB_XPC_FAILFAST` must exempt
+  `com.apple.MTLCompilerService`; otherwise launchd never spawns it and backboardd aborts with
+  “Metal failed to specialize fragment function”.
+- **libsystem_malloc patch safety**: 27.3 moved the public malloc entry points next to the real
+  implementations. `patch_abs` writes a 16-byte trampoline, so patching the 4/8-byte wrappers
+  clobbered `__malloc_zone_valloc`/`__realloc` and crashed backboardd in
+  `malloc_type_aligned_alloc`. Patch the real `__free`, `__realloc`, `__malloc_zone_*` bodies
+  instead (the tiny public wrappers tail-branch to them).
+- **`iosurfaced` no-senders handling**: handle one `MACH_NOTIFY_NO_SENDERS` message per
+  dispatch-source event; looping with `mach_msg(timeout=0)` parked the main queue and hung
+  `IOSurface.Remote` callers (including `FBSceneSnapshot`/`picture`).
+- **`loadspringboard` one-shot**: exit after loading/starting SpringBoard once; remove
+  `StartInterval`. Repeated `launchctl start` ticks coincided with backboardd restarts and left
+  the new backboardd unable to present app frames.
+- **`GALLIVM_PERF=nopt`** in `gpu/a64/start-mtlvk` keeps first-frame pipeline compile practical
+  on llvmpipe.
+- **Base snapshots must be saved with a live ring and a stable backboardd.** The base watcher
+  checks `simfb.ring` has `seq > 0` and the same backboardd PID has been alive for 20 s before
+  probing/cleanup/snapshot; create-lean then keeps `mtlvk.log` and waits for the last
+  `mtlvk hang:` CB to complete before saving.
+
 ## Snapshots
 
 | snapshot | what it is |
 |---|---|
-| `/tmp/opencode/warm-lean-snapshot-smp4v19.snap` + `cache-smp4v19.img` | cold-boot lean-host base (old preloaded Maps/UIKitDemo, host control socket working). Used as input by `create-lean-snapshot.mjs`. |
-| `/tmp/opencode/warm-lean-snapshot-smp4v20.snap` + `cache-smp4v20.img` | Previous warm app runner snapshot (3,411,474,733 bytes): clean home, both demo apps preloaded, ~1.25 GiB of guest memory available at save. Kept as fallback. |
-| `/tmp/opencode/warm-lean-snapshot-smp4v21.snap` + `cache-smp4v21.img` | Previous default (3,399,548,039 bytes, 804x1748 @2x): both apps preloaded; compositor memory grew ~70–300 MB per composite, so long sessions OOM'd and partial updates lost text. Kept as fallback. |
-| `/tmp/opencode/warm-lean-snapshot-smp4v22-base.snap` + `cache-smp4v22-base.img` | Clean cold-boot 402x874 @1x lean-host base (2,694,860,370 bytes): streaming-sync `metalhostd`, synced-surface `SimFramebuffer`, `loadspringboard` retry, home idle; input for `create-lean-snapshot.mjs`. |
-| `/tmp/opencode/warm-lean-snapshot-smp4v22.snap` + `cache-smp4v22.img` | **Current default** (2,484,086,453 bytes, 37,900 chunks): 402x874 @1x, both Xcode sample apps preloaded and painted, fontservicesd kept alive, ~2.5 GiB guest memory available; compositor memory is flat during interactions. |
+| `.simuweb-x86/snapshots/warm-lean-snapshot-27.3-base.snap` + `cache-27.3-base.img` | Clean cold-boot 402x874 @1x lean-host base for iOS 27.3 (24C64), live display ring, stable backboardd; input for `create-lean-snapshot.mjs`. |
+| `.simuweb-x86/snapshots/warm-lean-snapshot-27.3.snap` + `cache-27.3.img` | **Current default** (3,069,034,060 bytes, 46,825 chunks): 402x874 @1x, both Xcode sample apps preloaded and painted, live ring with app frames, ~2.0 GiB guest memory available. |
+| `/tmp/opencode/warm-lean-snapshot-smp4v22.snap` + `cache-smp4v22.img` | Previous 27.2 (24B8117) warm runner snapshot; kept as fallback only when present. |
+| `/tmp/opencode/warm-lean-snapshot-smp4v22-base.snap` + `cache-smp4v22-base.img` | Previous 27.2 base snapshot. |
+| `/tmp/opencode/warm-lean-snapshot-smp4v19/20/21` | Older 27.2 snapshot generations (fallback/history). |
 | `/tmp/opencode/warm-lean-snapshot-smp4v18.snap` | failed early attempt (saved before the display ring was live; do not use). |
 | `/tmp/opencode/warm-lean-snapshot-smp4v17.snap` | older SpringBoard-based lean snapshot (no host control socket; do not use). |
 

@@ -40,7 +40,7 @@ No backend VM, no video streaming, and no HTML imitations of the apps: **UIKit D
 - Instant Home overlay, fast resume of the current app, app switching, and a browser-drawn status
   bar over the app canvas.
 - Real touch input through `simhid`, real CoreAnimation frames through the `SFBR` frame ring.
-- v22 compositor/runtime fixes:
+- iOS 27.3 (24C64) runtime support and v22 compositor/runtime fixes:
   - **402×874 @1x display** (same 402×874 pt layout, 4× fewer pixels per composite).
   - **Streaming Metal buffer sync** in `metalhostd`/`vkmtl` (no per-frame malloc/realloc copies;
     fixes the ~10 MB-per-command-buffer memory growth that OOM'd the 4 GiB guest).
@@ -48,6 +48,11 @@ No backend VM, no video streaming, and no HTML imitations of the apps: **UIKit D
     surfaces stay in sync; dirty rects are accumulated into the published ring frame), fixing
     disappearing text/buttons on partial updates.
   - **`fontservicesd` kept alive** in the snapshot so fonts resolve correctly after restore.
+  - **27.3 port fixes**: lazy `com.apple.MTLCompilerService` XPC spawns are exempt from the
+    failfast probe; libsystem_malloc patches replace real implementations (not 4/8-byte public
+    wrappers whose 16-byte trampolines clobbered `__malloc_zone_valloc` and crashed backboardd);
+    `iosurfaced` no longer loops in `mach_msg(timeout=0)` on a no-senders notification;
+    `loadspringboard` is a one-shot starter; mtlvk runs with `GALLIVM_PERF=nopt`.
   - Patches: [`docs/patches/x86sim-metalhostd-stream-sync.patch`](docs/patches/x86sim-metalhostd-stream-sync.patch)
     and [`docs/patches/x86sim-simfb-sync-surfaces.patch`](docs/patches/x86sim-simfb-sync-surfaces.patch);
     rebuild with `scripts/build-x86sim-host-shims.sh`.
@@ -76,7 +81,7 @@ path). Desktop is the primary target.
 
 The runner needs two local files that are **not in git**: a base/warm snapshot (`.snap`) and its
 cache disk image (`.img`), built from your own Xcode / iOS Simulator runtime. It also needs the
-iOS 27.2 Simulator runtime tree readable on the host (the guest mounts it as `/runtime` over 9p).
+iOS 27.3 Simulator runtime tree readable on the host (the guest mounts it as `/runtime` over 9p).
 
 Extract a local copy of an installed runtime into `.simuweb-x86/iosruntime/` (gitignored) so no
 disk image needs to stay mounted:
@@ -85,10 +90,11 @@ disk image needs to stay mounted:
 node scripts/extract-ios-runtime.mjs
 ```
 
-The script copies the `iOS 27.2.simruntime` tree (about 17 GB) and writes a pinned inode/device
-map next to it. The server automatically prefers `.simuweb-x86/iosruntime/...`, then the system
-cryptex mount of the same build (24B8117), then `/tmp/opencode/iosruntime/...`. Set
-`SIMUWEB_RUNTIME_INO_MAP` only when serving a snapshot built against a different mount.
+The script copies the `iOS 27.3.simruntime` tree (about 18 GB) and writes a pinned inode/device
+map next to it. The server automatically prefers `.simuweb-x86/iosruntime/...`, then an installed
+CoreSimulator volume of the same build (24C64), then the cryptex mount, then
+`/tmp/opencode/iosruntime/...`. Set `SIMUWEB_RUNTIME_INO_MAP` only when serving a snapshot built
+against a different mount.
 
 ```sh
 # Serve the page, snapshot and HTTP 9p endpoints on http://127.0.0.1:5192/live.html
@@ -96,9 +102,11 @@ LIVE_SNAPSHOT=/path/to/base.snap LIVE_CACHE_IMG=/path/to/cache.img \
   node scripts/live-browser-server.mjs
 ```
 
-Defaults are the local v22 files under `/tmp/opencode/` if present:
+Defaults are the persistent local files under `.simuweb-x86/` (gitignored) if present:
 
-- `/tmp/opencode/warm-lean-snapshot-smp4v22.snap` + `/tmp/opencode/cache-smp4v22.img`
+- `.simuweb-x86/snapshots/warm-lean-snapshot-27.3.snap` + `.simuweb-x86/snapshots/cache-27.3.img`
+- work tree `.simuweb-x86/work/`, extracted runtime `.simuweb-x86/iosruntime/`, Metal host
+  `.simuweb-x86/metal-host/`
 
 The server sends COOP/COEP/CORP headers and serves the snapshot/cache with HTTP Range support.
 Open `http://127.0.0.1:5192/live.html` in a supported browser.
@@ -120,7 +128,7 @@ The full process, traps, and verification are in
 [`docs/HANDOVER_BROWSER_NATIVE.md`](docs/HANDOVER_BROWSER_NATIVE.md).
 
 ```sh
-# after building the sample apps and a local v22-base snapshot/cache:
+# after building the sample apps and a local 27.3-base snapshot/cache:
 node scripts/create-lean-snapshot.mjs
 ```
 
@@ -145,7 +153,7 @@ headers needed by `SharedArrayBuffer`.
 Browser tab (public/live.html)
 ├─ HTML fake home screen, launch overlay, status-bar overlay
 ├─ unkernel WorkerKernel (WASM Linux, 4 vCPUs, 4 GiB, shared transport)
-│  └─ x86Sim + Darling userland + iOS 27.2 Simulator runtime
+│  └─ x86Sim + Darling userland + iOS 27.3 Simulator runtime
 │     ├─ launchd_sim, backboardd, runningboardd, lsd, …
 │     ├─ SimuWebHost (lean SpringBoard job: scenes, status bar, control socket)
 │     └─ real UIKit/SwiftUI .app bundles (preloaded in the snapshot)
@@ -166,7 +174,7 @@ Browser tab (public/live.html)
 
 ## Verification
 
-With the local v22 snapshot pair served on port 5192:
+With the local 27.3 snapshot pair served on port 5192:
 
 ```sh
 node test/lean-app-runner.mjs
@@ -176,17 +184,17 @@ This drives a real headless Chromium tab: restore snapshot → launch UIKit Demo
 Home → resume → switch to SwiftUI Demo → Increment → Open Detail → Back → Home, asserting on
 canvas pixels and frame progress.
 
-Latest local v22 result (snapshots are not in git):
+Latest local iOS 27.3 (24C64) result (snapshots are not in git):
 
-- Restore ~2.0 s; page live ~3.3 s.
-- UIKit launch ~2.0–2.2 s; Tap +1 ~1.2 s; Push ~1.4–1.5 s; return to app 202 ms.
-- SwiftUI switch ~1.8–2.0 s; Increment frame ~0.61 s; Open Detail ~0.69 s.
-- After the full flow: ~1.45–1.48 GiB guest RAM used / ~2.5 GiB available (previous v21: 3.95 GiB
-  used / 41 MiB available); `metalhostd` RSS ~170 MB.
-- Stress test (6 rapid increments, Open Detail, Back, 3 UIKit↔SwiftUI cycles): memory stayed
-  1.45–1.48 GiB used with all text and controls present.
+- Restore ~2.5 s; page live ~3.8 s.
+- UIKit launch ~2.4 s; Tap +1 ~1.2 s; Push ~2.5 s; return to app 203 ms.
+- SwiftUI switch ~3.4 s; Increment frame ~0.71 s; Open Detail ~0.99 s.
+- After the full flow: ~2.0 GiB guest RAM used / ~2.0 GiB available; the warm snapshot is
+  3,069,034,060 bytes (46,825 chunks) and its display ring has live frames from both apps.
 
-See [`docs/HANDOVER_BROWSER_NATIVE.md`](docs/HANDOVER_BROWSER_NATIVE.md) for the full v22 evidence.
+See [`docs/HANDOVER_BROWSER_NATIVE.md`](docs/HANDOVER_BROWSER_NATIVE.md) for architecture and
+snapshot-building details, and [`docs/HANDOVER_DEMO_APPS.md`](docs/HANDOVER_DEMO_APPS.md) for the
+earlier v22 compositor/perf notes.
 
 ## Repository layout
 
@@ -204,8 +212,8 @@ artifacts/demo-apps/ prebuilt sample .app bundles (built from samples/)
 Not committed (see `.gitignore`): `.simuweb-x86/` (local VM images/runtime/caches),
 `port/` (emsdk/QEMU toolchains), `node_modules/`, `public/qemu/`, `public/ios-qemu*/`,
 `public/simulator-x86-qemu/`, `artifacts/*` except `artifacts/demo-apps/`, and all snapshots,
-cache images, ring captures and test screenshots. The live v22 snapshot/cache and Apple runtime
-live only under `/tmp/opencode/` on the development machine.
+cache images, ring captures and test screenshots. The live 27.3 snapshot/cache and Apple runtime
+live only under `.simuweb-x86/` (or `/tmp/opencode/` if you choose) on the development machine.
 
 ## Assets, licenses, and provenance
 

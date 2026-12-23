@@ -6,6 +6,7 @@ import http from 'node:http'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { createKernelOn, encodeSnapshot, decodeSnapshot } from '../public/unkernel/_chunks/core.mjs'
+import { encodeGpuStateFile, parseGpuStateFile } from '../public/m2w/statefile.mjs'
 import { nodeFs, nodePlatform } from '../public/unkernel/_chunks/node.mjs'
 
 const runtime = process.env.SIMUWEB_RUNTIME_ROOT
@@ -107,6 +108,25 @@ function traceFs(impl) {
       }
     }
   }
+  // Guest-side patch helpers (fixldapr2 + sites, quiesce, patch*.pl, ...) and
+  // the current mallocshim live in tracked sources outside the gitignored
+  // work tree; seed missing copies so a fresh checkout can boot the same way.
+  const guestSrc = path.resolve('scripts/live-guest')
+  for (const name of fs.readdirSync(guestSrc)) {
+    const dst = path.join(work, name)
+    if (!fs.existsSync(dst)) {
+      fs.copyFileSync(path.join(guestSrc, name), dst)
+      try { fs.chmodSync(dst, name === 'fixldapr2' || name === 'fixudot_once' ? 0o755 : 0o644) } catch {}
+      console.error(`LIVE_NODE healed ${dst}`)
+    }
+  }
+  const mallocDst = path.join(work, 'mallocshim.dylib')
+  const mallocSrc = path.resolve('port/mallocshim/mallocshim.dylib')
+  if (!fs.existsSync(mallocDst) && fs.existsSync(mallocSrc)) {
+    fs.copyFileSync(mallocSrc, mallocDst)
+    try { fs.chmodSync(mallocDst, 0o755) } catch {}
+    console.error(`LIVE_NODE healed ${mallocDst}`)
+  }
 }
 
 // Warm-VM checkpoint support (env-gated):
@@ -178,6 +198,143 @@ const vm = await createKernelOn(platform, {
   },
   ...(restoreSnap ? { restore: restoreSnap } : {}),
 })
+
+// Host GPU for the guest's metal2webgpu (m2w) path: the guest's metalhostd talks
+// to /work/m2w/m2w_server, which exports its arena PFNs over AF_VSOCK port 1019
+// and rings doorbells; this Deno process replays the batches on WebGPU.
+const m2wHost = { g: null, ready: false, error: null, batches: 0, logs: [], conns: 0, map: null, savedState: null };
+const m2wStatusPath = () => path.join(work, 'm2w-host.status');
+let m2wStatusTimer = null;
+function startM2wStatus() {
+  if (m2wStatusTimer) return;
+  let last = '';
+  m2wStatusTimer = setInterval(() => {
+    let busy = false;
+    try { busy = !!m2wHost.g?.busy?.(); } catch {}
+    const j = JSON.stringify({ ready: m2wHost.ready, busy, batches: m2wHost.batches, conns: m2wHost.conns, error: m2wHost.error, ts: Date.now() });
+    if (j === last) return;
+    last = j;
+    try { fs.writeFileSync(m2wStatusPath(), j); } catch {}
+  }, 100);
+  m2wStatusTimer.unref?.();
+}
+async function saveM2wState(sidecarPath) {
+  const g = m2wHost.g;
+  if (!g) throw new Error('m2w: no host GPU state to save');
+  for (let attempt = 0; attempt < 100; attempt++) {
+    try { await g.idle?.(); } catch {}
+    const saved = await g.save();
+    if (!saved?.refused) {
+      const blobs = [...saved.blobs];
+      for await (const b of saved.textures()) blobs.push(b);
+      const bytes = encodeGpuStateFile({ json: saved.json, blobs });
+      const tmp = sidecarPath + '.tmp';
+      fs.writeFileSync(tmp, bytes);
+      fs.renameSync(tmp, sidecarPath);
+      console.log(`M2W_STATE_SAVED path=${sidecarPath} bytes=${bytes.length} blobs=${blobs.length} textures=${saved.textureCount} ms=${Math.round(saved.ms ?? 0)}`);
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error('m2w: host GPU state save refused (work under way)');
+}
+async function startM2wHost(vm, savedState = null) {
+  const guestMem = vm?.memory ?? vm?.kernel?.memory?.buffer;
+  if (!guestMem) throw new Error('LIVE_M2W: guest RAM is not accessible (worker mode needs the memory buffer)');
+  const { createGpu } = await import('../public/m2w/gpu.mjs');
+  const wasm = fs.readFileSync(new URL('../public/m2w/airwgsl_js.wasm', import.meta.url));
+  const ram = new Uint8Array(guestMem);
+  const map = m2wHost.map = { base: 0, size: 0, pfns: null, ram };
+  const readExact = async (reader, n) => {
+    const out = new Uint8Array(n); let at = 0;
+    while (at < n) {
+      const { value, done } = await reader.read();
+      if (done) throw new Error(`m2w: eof at ${at}/${n}`);
+      const take = Math.min(n - at, value.length);
+      out.set(value.subarray(0, take), at); at += take;
+      if (take < value.length) throw new Error('m2w: unexpected extra bytes');
+    }
+    return out;
+  };
+  const mem = {
+    read: (h, n) => {
+      let off = h - map.base; if (off < 0 || off + n > map.size) throw new Error(`m2w: read out of arena ${h.toString(16)}+${n}`);
+      const out = new Uint8Array(n); let pos = 0;
+      while (pos < n) {
+        const page = Math.floor(off / 4096), inPage = off % 4096, chunk = Math.min(n - pos, 4096 - inPage);
+        const pfn = map.pfns?.[page]; if (pfn === undefined) throw new Error('m2w: missing pfn ' + page);
+        out.set(ram.subarray(pfn * 4096 + inPage, pfn * 4096 + inPage + chunk), pos);
+        off += chunk; pos += chunk;
+      }
+      return out;
+    },
+    write: (h, bytes) => {
+      let off = h - map.base; if (off < 0 || off + bytes.length > map.size) throw new Error(`m2w: write out of arena ${h.toString(16)}+${bytes.length}`);
+      let pos = 0;
+      while (pos < bytes.length) {
+        const page = Math.floor(off / 4096), inPage = off % 4096, chunk = Math.min(bytes.length - pos, 4096 - inPage);
+        const pfn = map.pfns?.[page]; if (pfn === undefined) throw new Error('m2w: missing pfn ' + page);
+        ram.set(bytes.subarray(pos, pos + chunk), pfn * 4096 + inPage);
+        off += chunk; pos += chunk;
+      }
+    },
+    readU32: (h) => new DataView(mem.read(h, 4).buffer).getUint32(0, true),
+    readU64: (h) => new DataView(mem.read(h, 8).buffer).getBigUint64(0, true),
+    writeU64: (h, v) => { const b = new ArrayBuffer(8); new DataView(b).setBigUint64(0, BigInt(v), true); mem.write(h, new Uint8Array(b)); },
+  };
+  vm.vsock.listen(1019, async (conn) => {
+    m2wHost.conns++;
+    try {
+      const reader = conn.readable.getReader();
+      const hdr = await readExact(reader, 32);
+      const dv = new DataView(hdr.buffer);
+      const magic = dv.getUint32(0, true), version = dv.getUint32(4, true);
+      const arenaBase = dv.getBigUint64(8, true), arenaSize = dv.getBigUint64(16, true), npages = dv.getUint32(24, true);
+      if (magic !== 0x4d325247 || version !== 1) throw new Error('m2w: bad registration header');
+      const pfnBytes = await readExact(reader, npages * 4);
+      map.base = Number(arenaBase); map.size = Number(arenaSize);
+      map.pfns = new Uint32Array(pfnBytes.buffer, pfnBytes.byteOffset, npages);
+      let g = m2wHost.g;
+      if (!g) {
+        g = await createGpu({ gpu: navigator.gpu, mem, airwgsl: wasm, log: (s) => { m2wHost.logs.push(s); console.log('[m2w-gpu] ' + s); }, env: { XNU_GPU_TRACE: process.env.LIVE_M2W_TRACE === '1' ? '1' : '' } });
+        m2wHost.g = g;
+        if (savedState) {
+          const saved = parseGpuStateFile(savedState);
+          const r = await g.load({ json: saved.json, blob: saved.blob });
+          console.log(`[m2w-host] loaded GPU state bytes=${saved.bytes} ms=${Math.round(r?.ms ?? 0)}`);
+        } else {
+          g.submit(BigInt(map.base), BigInt(map.size), 0n, 2n);
+        }
+      }
+      m2wHost.ready = true;
+      startM2wStatus();
+      console.log(`[m2w-host] ready arena=${(map.size / 1048576).toFixed(0)} MiB pages=${npages} conns=${m2wHost.conns}`);
+      for (;;) {
+        const db = await readExact(reader, 40);
+        const d = new DataView(db.buffer);
+        if (d.getUint32(0, true) !== 1) throw new Error('m2w: bad doorbell');
+        const arena = d.getBigUint64(8, true), h = d.getBigUint64(16, true), len = d.getBigUint64(24, true), seq = d.getBigUint64(32, true);
+        m2wHost.batches++;
+        g.submit(h, len, arena, seq);
+      }
+    } catch (e) {
+      if (!m2wHost.error) m2wHost.error = String(e?.stack || e);
+      console.log('[m2w-host] connection error: ' + String(e?.message || e));
+    }
+  });
+  console.log('[m2w-host] listening on vsock port 1019');
+}
+
+if (process.env.LIVE_M2W === '1' && !restoreSnap) await startM2wHost(vm);
+if (process.env.LIVE_M2W === '1' && restoreSnap) {
+  const statePath = process.env.LIVE_M2W_LOAD_STATE || (process.env.LIVE_RESTORE + '.m2wgpu');
+  const stateBytes = fs.existsSync(statePath) ? fs.readFileSync(statePath) : null;
+  if (!stateBytes) throw new Error(`LIVE_M2W: no GPU state sidecar at ${statePath}`);
+  console.log(`M2W_STATE_LOAD path=${statePath} bytes=${stateBytes.length}`);
+  await startM2wHost(vm, stateBytes);
+  const rr = await vm.exec('/bin/sh', ['-c', 'sudo -n pkill -USR1 -x m2w_server 2>/dev/null || pkill -USR1 -x m2w_server 2>/dev/null || true'], { timeout: 8000 }).catch((e) => ({ stdout: '', stderr: String(e?.message || e) }));
+  console.log('M2W_RECONNECT_SIGNAL', (rr.stdout || '').trim(), (rr.stderr || '').trim());
+}
 
 fs.mkdirSync('artifacts', { recursive: true })
 const logPath = process.env.LIVE_LOG || 'artifacts/live-node.log'
@@ -718,6 +875,7 @@ if (restoreSnap) {
     const trigger = process.env.LIVE_SNAPSHOT_TRIGGER || path.join(work, 'snapshot-trigger')
     console.log(`SNAPSHOT_SAVE_WAIT trigger=${trigger}`)
     while (!fs.existsSync(trigger)) await new Promise((r) => setTimeout(r, 500))
+    if (m2wHost.g) { for (let i = 0; i < 200; i++) { try { await m2wHost.g.idle?.(); } catch {} if (!m2wHost.g.busy?.()) break; await new Promise((r) => setTimeout(r, 50)); } }
     console.log(`SNAPSHOT_SAVE_TRIGGERED t=${new Date().toISOString()}`)
     const t0 = Date.now()
     let savedBytes = 0
@@ -728,6 +886,7 @@ if (restoreSnap) {
         const snap = await vm.snapshot({
           commit: async (s, signal) => {
             const tc = Date.now()
+            if (m2wHost.g) await saveM2wState(process.env.LIVE_M2W_STATE || (snapshotSaveRestore + '.m2wgpu'))
             const enc = encodeSnapshot(s)
             console.log(`SNAPSHOT_ENCODE bytes=${enc.length} ms=${Date.now() - tc} total_ms=${Date.now() - t0}`)
             const tmp = snapshotSaveRestore + '.tmp'
@@ -924,20 +1083,17 @@ const mtlvkStart = process.env.LIVE_MTLVK_SERVER
       'sudo -n nsenter -t $p -m -- mount --bind /dev/shm /work/scratch; echo "BIND-WORK=$?";',
       'sudo -n nsenter -t $p -m -- mount --bind /dev/shm /Volumes/SystemRoot/work/scratch; echo "BIND-SR=$?";',
       'echo "PREFIX-SR $(sudo -n ls -ld /root/.darling/Volumes/SystemRoot 2>&1)";',
-      'sudo -n nsenter -t $p -m -- env MTLVK_BASE=/work/gpu/a64 MTLVK_SOCKET=/dev/shm/mtlvk.sock MTLVK_IDLE_EXIT=' + (process.env.LIVE_MTLVK_IDLE_EXIT || '7200') + mtlvkLogEnv + ' nice -n -20 /work/gpu/a64/start-mtlvk; echo "MTLVK-RC=$?";',
+      process.env.LIVE_M2W === '1'
+        ? 'sudo -n nsenter -t $p -m -- sh -c \'setsid env M2W_ARENA_MB=' + (process.env.LIVE_M2W_ARENA_MB || '128') + ' /work/m2w/m2w_server /dev/shm/mtlvk.sock >>/work/gpu/a64/mtlvk.log 2>&1 </dev/null & echo "M2W-STARTED=$!"\'; echo "MTLVK-RC=$?";'
+        : 'sudo -n nsenter -t $p -m -- env MTLVK_BASE=/work/gpu/a64 MTLVK_SOCKET=/dev/shm/mtlvk.sock MTLVK_IDLE_EXIT=' + (process.env.LIVE_MTLVK_IDLE_EXIT || '7200') + mtlvkLogEnv + ' nice -n -20 /work/gpu/a64/start-mtlvk; echo "MTLVK-RC=$?";',
       'for i in $(seq 1 900); do grep -q "listening" /work/gpu/a64/mtlvk.log 2>/dev/null && break; sleep 0.2; done;',
       'echo "MTLVK-LISTENING $(date)";',
       'sudo -n nsenter -t $p -m -- ls -l /dev/shm/mtlvk.sock /work/scratch/mtlvk.sock /Volumes/SystemRoot/work/scratch/mtlvk.sock 2>&1;',
       'mh=""; for i in $(seq 1 40); do mh=""; for q in $(pgrep -x mldr); do c=$(sudo -n cat /proc/$q/cmdline 2>/dev/null | tr "\\0" " "); case "$c" in */metalhostd*) mh=$q;; esac; done; [ -n "$mh" ] && break; sleep 1; done;',
       'echo "MH-PID=$mh";',
-      'if [ -n "$mh" ]; then',
-      // metalhostd may have started before mtlvk was listening and then refuses
-      // clients for good. Kill it once; launchd's KeepAlive restarts it against
-      // the now-live socket.
-      '  sudo -n kill $mh; echo "MH-KILLED=$mh $(date)";',
-      '  sleep 12;',
-      '  echo "-- mtlvk conn after restart"; grep -a "conn" /work/gpu/a64/mtlvk.log | tail -3;',
-      'fi;',
+      process.env.LIVE_M2W === '1'
+        ? 'if [ -n "$mh" ] && ! grep -aq "metalhostd connected" /work/gpu/a64/mtlvk.log; then sudo -n kill $mh; echo "MH-KILLED=$mh $(date)"; sleep 12; fi;'
+        : 'if [ -n "$mh" ]; then sudo -n kill $mh; echo "MH-KILLED=$mh $(date)"; sleep 12; echo "-- mtlvk conn after restart"; grep -a "conn" /work/gpu/a64/mtlvk.log | tail -3; fi;',
       'echo MTLVK-START-DONE',
       // The one-shot SpringBoard loader waits for this flag. Only create it
       // after backboardd has actually created the simfb display, so SpringBoard
@@ -1165,6 +1321,7 @@ if (snapshotSave) {
   })
   console.log(`SNAPSHOT_SAVE_WAIT trigger=${trigger}`)
   while (!fs.existsSync(trigger)) await new Promise((r) => setTimeout(r, 100))
+  if (m2wHost.g) { for (let i = 0; i < 200; i++) { try { await m2wHost.g.idle?.(); } catch {} if (!m2wHost.g.busy?.()) break; await new Promise((r) => setTimeout(r, 50)); } }
   console.log(`SNAPSHOT_SAVE_TRIGGERED t=${new Date().toISOString()}`)
   const t0 = Date.now()
   let savedBytes = 0
@@ -1172,6 +1329,7 @@ if (snapshotSave) {
     const snap = await vm.snapshot({
       commit: async (s, signal) => {
         const tc = Date.now()
+        if (m2wHost.g) await saveM2wState(process.env.LIVE_M2W_STATE || (snapshotSave + '.m2wgpu'))
         const enc = encodeSnapshot(s)
         console.log(`SNAPSHOT_ENCODE bytes=${enc.length} ms=${Date.now() - tc} total_ms=${Date.now() - t0}`)
         const tmp = snapshotSave + '.tmp'

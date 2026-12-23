@@ -7,7 +7,8 @@
 # Output:
 #   <outdir>/UIKitDemo.app      -> Batteries slot    (com.apple.Batteries)
 #   <outdir>/SwiftUIDemo.app    -> Photos slot       (com.apple.mobileslideshow)
-#   <outdir>/Playground.app     -> MobileSafari slot (com.apple.mobilesafari)
+#   <outdir>/AnimationDemo.app  -> MobileSafari slot (com.apple.mobilesafari)
+#   <outdir>/Playground.app     -> optional extra sample
 #   <outdir>/slot-Batteries.plist, slot-Photos.plist, slot-MobileSafari.plist
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -34,6 +35,7 @@ build_app() {
 
 build_app UIKitDemo
 build_app SwiftUIDemo
+build_app AnimationDemo
 build_app Playground
 
 python3 - "$out" <<'PY'
@@ -70,10 +72,20 @@ uikit_scene = {
     },
 }
 swiftui_scene = {'UIApplicationSupportsMultipleScenes': False}
+animation_scene = {
+    'UIApplicationSupportsMultipleScenes': False,
+    'UISceneConfigurations': {
+        'UIWindowSceneSessionRoleApplication': [{
+            'UISceneConfigurationName': 'Default Configuration',
+            'UISceneDelegateClassName': 'AnimationDemo.SceneDelegate',
+            'UISceneClassName': 'UIWindowScene',
+        }],
+    },
+}
 slots = {
     'slot-Batteries.plist': slot('Batteries', 'com.apple.Batteries', 'UIKit Demo', uikit_scene),
     'slot-Photos.plist': slot('Photos', 'com.apple.mobileslideshow', 'SwiftUI Demo', swiftui_scene),
-    'slot-MobileSafari.plist': slot('MobileSafari', 'com.apple.mobilesafari', 'Playground', swiftui_scene),
+    'slot-MobileSafari.plist': slot('MobileSafari', 'com.apple.mobilesafari', 'GPU Demo', animation_scene),
 }
 for name, d in slots.items():
     (out / name).write_bytes(plistlib.dumps(d, fmt=plistlib.FMT_XML))

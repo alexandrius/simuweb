@@ -37,6 +37,8 @@ static void puthex(uintptr_t v);
 static int str_contains(const char* s, const char* sub);
 static char g_exe_path[256];
 static volatile int g_fatal_seen;
+static volatile int g_raw_unhandled;
+static void install_raw_trap_handlers(void);
 static void shim_thread_checkin(void);
 static void install_pthread_start_refresh(uintptr_t checkin);
 static int (*g_host_socket_fn)(void);
@@ -2449,6 +2451,7 @@ static void crash_handler(int sig, siginfo_t* si, void* ctx) {
     if (sig == SIGALRM)
         _exit(0);
     g_fatal_seen = 1;
+    g_raw_unhandled = 1;
     // Let the kernel take the default action so the core records the real
     // fault. Returning re-executes the faulting instruction with SIG_DFL.
     struct sigaction dfl;
@@ -2457,6 +2460,175 @@ static void crash_handler(int sig, siginfo_t* si, void* ctx) {
     sigemptyset(&dfl.sa_mask);
     sigaction(sig, &dfl, NULL);
     return;
+}
+
+// ---------------------------------------------------------------------------
+// Direct Linux trap handler.
+//
+// Every SIGILL/SIGSEGV/SIGBUS/SIGTRAP currently starts in libsystem_kernel's
+// Linux _sigexc_handler, which costs four synchronous darlingserver RPCs
+// (interrupt_enter, thread_self_trap, sigprocess, interrupt_exit) before the
+// Darwin signal handler even runs. Emulated instructions in QuartzCore (FP16)
+// and GPUCompiler (LDAPR) execute in hot loops, so a single emulated
+// instruction becomes a ~0.4 ms darlingserver round-trip and a trap storm that
+// pins darlingserver's single RPC thread.
+//
+// Install our own Linux rt_sigaction handler for those four synchronous trap
+// signals. It translates the Linux ucontext into the Darwin mcontext that
+// crash_handler already understands, runs crash_handler locally, and copies
+// the resulting machine state back into the Linux ucontext. Emulated
+// instructions (FP16, LDAPR, UDOT, TBI, brk) then complete in-process with no
+// RPCs. Unhandled faults restore the original _sigexc_handler and let the
+// retried fault follow Darling's normal signal path.
+
+struct raw_ksa {
+    void* handler;
+    unsigned long flags;
+    void* restorer;
+    unsigned long mask;
+};
+
+struct raw_trap_slot {
+    int linux_sig;
+    int darwin_sig;
+    struct raw_ksa old;
+    int have_old;
+};
+
+static struct raw_trap_slot g_raw_slots[4] = {
+    { 4, 4, {0, 0, 0, 0}, 0 },   // SIGILL
+    { 5, 5, {0, 0, 0, 0}, 0 },   // SIGTRAP
+    { 7, 10, {0, 0, 0, 0}, 0 },  // Linux SIGBUS -> Darwin SIGBUS (10)
+    { 11, 11, {0, 0, 0, 0}, 0 }, // SIGSEGV
+};
+
+static long raw_syscall4(long n, long a0, long a1, long a2, long a3) {
+    register long x0 __asm__("x0") = a0;
+    register long x1 __asm__("x1") = a1;
+    register long x2 __asm__("x2") = a2;
+    register long x3 __asm__("x3") = a3;
+    register long x8 __asm__("x8") = n;
+    __asm__ volatile("svc #0" : "+r"(x0) : "r"(x1), "r"(x2), "r"(x3), "r"(x8) : "memory");
+    return x0;
+}
+
+static int raw_rt_sigaction(int sig, const struct raw_ksa* act, struct raw_ksa* old) {
+    return (int) raw_syscall4(134, (long) sig, (long) act, (long) old, 8);
+}
+
+__attribute__((naked)) static void raw_sig_restorer(void) {
+    __asm__ volatile("mov x8, #139\n svc #0\n");
+}
+
+static void raw_linux_uc_to_darwin(void* lv, struct __darwin_mcontext64* mc, uint32_t* fpsimd_off_out) {
+    unsigned char* l = (unsigned char*) lv;
+    memset(mc, 0, sizeof(*mc));
+    uint64_t* x = (uint64_t*) (l + 0xb8);
+    for (int i = 0; i < 29; i++)
+        mc->__ss.__x[i] = x[i];
+    mc->__ss.__fp = x[29];
+    mc->__ss.__lr = x[30];
+    mc->__ss.__sp = *(uint64_t*) (l + 0x1b0);
+    mc->__ss.__pc = *(uint64_t*) (l + 0x1b8);
+    mc->__ss.__cpsr = *(uint32_t*) (l + 0x1c0);
+    mc->__es.__far = *(uint64_t*) (l + 0xb0);
+    uint32_t off = 0x1d0;
+    uint32_t fpsimd_off = 0;
+    while (off + 8 <= 0x11c0) {
+        uint32_t magic = *(uint32_t*) (l + off);
+        uint32_t size = *(uint32_t*) (l + off + 4);
+        if (!magic || !size)
+            break;
+        if (magic == 0x46508001u) { // FPSIMD_MAGIC
+            if (size >= 0x210 && off + 0x210 <= 0x11c0) {
+                mc->__ns.__fpsr = *(uint32_t*) (l + off + 8);
+                mc->__ns.__fpcr = *(uint32_t*) (l + off + 0xc);
+                memcpy(&mc->__ns.__v[0], l + off + 0x10, 0x200);
+                fpsimd_off = off;
+            }
+            break;
+        }
+        off += size;
+    }
+    if (fpsimd_off_out)
+        *fpsimd_off_out = fpsimd_off;
+}
+
+static void raw_darwin_mc_to_linux(struct __darwin_mcontext64* mc, void* lv, uint32_t fpsimd_off) {
+    unsigned char* l = (unsigned char*) lv;
+    uint64_t* x = (uint64_t*) (l + 0xb8);
+    for (int i = 0; i < 29; i++)
+        x[i] = mc->__ss.__x[i];
+    x[29] = mc->__ss.__fp;
+    x[30] = mc->__ss.__lr;
+    *(uint64_t*) (l + 0x1b0) = mc->__ss.__sp;
+    *(uint64_t*) (l + 0x1b8) = mc->__ss.__pc;
+    *(uint32_t*) (l + 0x1c0) = mc->__ss.__cpsr;
+    *(uint32_t*) (l + 0x1c4) = 0;
+    if (fpsimd_off) {
+        *(uint32_t*) (l + fpsimd_off + 8) = mc->__ns.__fpsr;
+        *(uint32_t*) (l + fpsimd_off + 0xc) = mc->__ns.__fpcr;
+        memcpy(l + fpsimd_off + 0x10, &mc->__ns.__v[0], 0x200);
+    }
+}
+
+static void raw_trap_handler(int lsig, void* lsi, void* lucontext) {
+    int slot = -1;
+    for (int i = 0; i < 4; i++) {
+        if (g_raw_slots[i].linux_sig == lsig) {
+            slot = i;
+            break;
+        }
+    }
+    if (slot < 0)
+        return;
+    int dsig = g_raw_slots[slot].darwin_sig;
+    struct __darwin_mcontext64 mc;
+    uint32_t fpsimd_off = 0;
+    raw_linux_uc_to_darwin(lucontext, &mc, &fpsimd_off);
+
+    siginfo_t dinfo;
+    memset(&dinfo, 0, sizeof(dinfo));
+    dinfo.si_signo = dsig;
+    uint64_t laddr = lsi ? *(uint64_t*) ((unsigned char*) lsi + 0x10) : 0;
+    dinfo.si_addr = (void*) laddr;
+
+    ucontext_t uc;
+    memset(&uc, 0, sizeof(uc));
+    uc.uc_mcsize = sizeof(mc);
+    uc.uc_mcontext = &mc;
+
+    g_raw_unhandled = 0;
+    crash_handler(dsig, &dinfo, &uc);
+
+    if (__atomic_load_n(&g_raw_unhandled, __ATOMIC_RELAXED)) {
+        if (g_raw_slots[slot].have_old)
+            raw_rt_sigaction(lsig, &g_raw_slots[slot].old, NULL);
+        return;
+    }
+    raw_darwin_mc_to_linux(&mc, lucontext, fpsimd_off);
+}
+
+static void install_raw_trap_handlers(void) {
+    for (int i = 0; i < 4; i++) {
+        int lsig = g_raw_slots[i].linux_sig;
+        struct raw_ksa cur;
+        memset(&cur, 0, sizeof(cur));
+        if (raw_rt_sigaction(lsig, NULL, &cur) != 0)
+            continue;
+        if (cur.handler != (void*) raw_trap_handler) {
+            g_raw_slots[i].old = cur;
+            g_raw_slots[i].have_old = 1;
+        } else if (!g_raw_slots[i].have_old) {
+            continue;
+        }
+        struct raw_ksa act = g_raw_slots[i].old;
+        act.handler = (void*) raw_trap_handler;
+        if (!act.restorer)
+            act.restorer = (void*) raw_sig_restorer;
+        act.flags |= 0x04000004UL; // SA_RESTORER | SA_SIGINFO
+        raw_rt_sigaction(lsig, &act, NULL);
+    }
 }
 
 static volatile int g_alarm_samples;
@@ -2654,6 +2826,7 @@ static void install_crash_handlers(void) {
     ala.sa_flags = SA_SIGINFO;
     sigemptyset(&ala.sa_mask);
     sigaction(SIGALRM, &ala, NULL);
+    install_raw_trap_handlers();
 }
 
 extern char** environ;

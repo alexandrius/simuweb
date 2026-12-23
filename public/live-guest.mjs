@@ -1,6 +1,6 @@
 // Guest bring-up recipe for the browser-native live simulator, ported from the
 // proven server-side controller (scripts/live-controller.mjs): cleanup of
-// crash-looping daemons, fast instruction patches + fresh fixldapr2 daemon,
+// crash-looping daemons, fast instruction patches + one-shot fixldapr2,
 // dyld_sim LDAR bind, RunningBoard entitlement patch, swprobe24 injection via
 // the pump trampoline, home-tick neutralization and KeyboardArbiter/Scene
 // loop patch.
@@ -167,22 +167,17 @@ export async function setupGuest(vm, { log = () => {}, workFs, ldPid, settleMs =
   const cleanup = await run(cleanupCmd, 25000)
   log(`[setup] cleanup ok=${cleanup.ok} (${Math.round(performance.now() - t0)} ms) ${(cleanup.stdout || '').replace(/\s+/g, ' ').slice(0, 120)}`)
 
-  // 2. fast instruction patches + fresh fixldapr2 daemon
+  // 2. fast instruction patches + one-shot fixldapr2
   const fastPatch = `#!/bin/sh
 perl /work/patchfile.pl 2>&1 || true
 sh /work/patchallmldr.sh 2>&1 || true
 for p in $(ps -eo pid,comm | awk '$2=="fixldapr2" {print $1}'); do kill -9 $p 2>/dev/null; done
 sleep 0.2
-/work/fixldapr2 >/work/fixldapr2-run.log 2>&1 || true
-tail -8 /work/fixldapr2-run.log 2>/dev/null || true
-if command -v setsid >/dev/null 2>&1; then
-  setsid /work/fixldapr2 --daemon --interval 200 --rescan 20000 >/work/fixldapr2.log 2>&1 </dev/null &
-else
-  nohup /work/fixldapr2 --daemon --interval 200 --rescan 20000 >/work/fixldapr2.log 2>&1 </dev/null &
-fi
-sleep 0.4
-echo DAEMONS:
-pgrep -af fixldapr2 | head -3
+# One-shot patch of currently mapped graphics/compiler libraries. Do not keep
+# a scanning daemon alive: mallocshim now handles emulated instructions
+# directly in-process, and a 200ms /proc scan daemon costs CPU/heat.
+/work/fixldapr2 >/tmp/fixldapr2-run.log 2>&1 || true
+tail -8 /tmp/fixldapr2-run.log 2>/dev/null || true
 `
   const fast = await run(`echo ${b64encode(fastPatch)} | base64 -d > /tmp/fast_patch.sh; sudo -n sh /tmp/fast_patch.sh`, 25000)
   log(`[setup] fast_patch ok=${fast.ok} ${(fast.stdout || '').replace(/\s+/g, ' ').slice(0, 260)}`)

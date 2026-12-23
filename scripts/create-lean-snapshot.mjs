@@ -23,6 +23,7 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const WORK = process.env.LIVE_WORK || path.join(REPO, '.simuweb-x86/work')
 const BASE_SNAP = process.env.LIVE_SNAPSHOT || path.join(REPO, '.simuweb-x86/snapshots/warm-lean-snapshot-27.3-base.snap')
 const BASE_CACHE = process.env.LIVE_CACHE_IMG || path.join(REPO, '.simuweb-x86/snapshots/cache-27.3-base.img')
+const M2W = process.env.LIVE_M2W === '1' || (process.env.LIVE_M2W !== '0' && fs.existsSync(BASE_SNAP + '.m2wgpu'))
 const OUT_SNAP = process.env.OUT_SNAPSHOT || path.join(REPO, '.simuweb-x86/snapshots/warm-lean-snapshot-27.3.snap')
 const OUT_CACHE = process.env.OUT_CACHE || path.join(REPO, '.simuweb-x86/snapshots/cache-27.3.img')
 const RUNTIME = process.env.SIMUWEB_RUNTIME_ROOT || path.join(REPO, '.simuweb-x86/iosruntime/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.3.simruntime/Contents/Resources/RuntimeRoot')
@@ -98,7 +99,7 @@ for (const [src, dst] of deploy) {
   fs.mkdirSync(path.dirname(d), { recursive: true })
   fs.copyFileSync(s, d)
 }
-log('deployed sample apps from', DEMO_SRC)
+log('deployed sample apps from', DEMO_SRC, 'm2w=' + M2W)
 
 // ---- 1. clone cache + clean work flags ----
 for (const f of [OUT_CACHE, OUT_CACHE + '.kwsnap']) { try { fs.rmSync(f, { force: true }) } catch {} }
@@ -127,6 +128,8 @@ const env = {
   LIVE_TOUCH_PORT: String(PORT),
   LIVE_TOUCH_DEBUG: '1',
   LIVE_KERNEL_WORKER: '1',
+  LIVE_M2W: M2W ? '1' : '0',
+  ...(M2W ? { LIVE_M2W_STATE: OUT_SNAP + '.m2wgpu' } : {}),
   LIVE_GUEST_WATCH: '0',
   LIVE_SNAPSHOT_SAVE: OUT_SNAP,
   LIVE_SNAPSHOT_TRIGGER: TRIGGER,
@@ -163,11 +166,19 @@ function mtlvkInflight() {
     return inflight
   } catch { return false }
 }
+function m2wStatus() {
+  try { return JSON.parse(fs.readFileSync(path.join(WORK, 'm2w-host.status'), 'utf8')) } catch { return null }
+}
 async function waitCompositorIdle(maxMs = 30000) {
   const t0 = Date.now()
   let quietSince = 0
   while (Date.now() - t0 < maxMs) {
-    if (mtlvkInflight()) quietSince = 0
+    let quiet
+    if (M2W) {
+      const st = m2wStatus()
+      quiet = !!(st && st.ready && !st.busy && !st.error)
+    } else quiet = !mtlvkInflight()
+    if (!quiet) quietSince = 0
     else { if (!quietSince) quietSince = Date.now(); if (Date.now() - quietSince >= 2000) return true }
     await sleep(200)
   }
@@ -339,7 +350,7 @@ for p in $(ps -eo pid,args | awk '/MTLCompilerService/ && !/awk/ {print $1}'); d
 # render after restore raced its cold start and drew fallback fonts. It is
 # small (~140 MB) and the 1x display + streaming sync leave plenty of RAM.
 [ -f /work/quiesce.sh ] && sh /work/quiesce.sh
-for p in $(pgrep -f 'SimuWebHost$') $(ps -eo pid,args | awk '/[b]ackboardd$/ {print $1}') $(ps -eo pid,args | awk '/[m]etalhostd$/ {print $1}') $(ps -eo pid,args | awk '/[m]tlvk \\/dev/ {print $1}') $(ps -eo pid,args | awk '/sbin\\/launchd_sim/ {print $1}'); do [ -e /proc/$p ] && echo -1000 > /proc/$p/oom_score_adj 2>/dev/null; done
+for p in $(pgrep -f 'SimuWebHost$') $(ps -eo pid,args | awk '/[b]ackboardd$/ {print $1}') $(ps -eo pid,args | awk '/[m]etalhostd$/ {print $1}') $(ps -eo pid,args | awk '/[m]tlvk \\/dev/ {print $1}') $(ps -eo pid,args | awk '/[m]2w_server / {print $1}') $(ps -eo pid,args | awk '/sbin\\/launchd_sim/ {print $1}'); do [ -e /proc/$p ] && echo -1000 > /proc/$p/oom_score_adj 2>/dev/null; done
 sync
 free -m | head -2
 echo ---PS---

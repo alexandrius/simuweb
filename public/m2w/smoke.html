@@ -1,0 +1,39 @@
+<!doctype html><meta charset="utf-8"><title>m2w smoke</title>
+<script type="module">
+import { createGpu } from './gpu.mjs'
+const out = (s) => { console.log(s); window.__out = (window.__out || '') + s + '\n' }
+const enc = (cmds) => {
+  const u64 = (x) => { const b = new ArrayBuffer(8); new DataView(b).setBigUint64(0, BigInt(x), true); return new Uint8Array(b) }
+  const f64 = (x) => { const b = new ArrayBuffer(8); new DataView(b).setFloat64(0, x, true); return new Uint8Array(b) }
+  const parts = cmds.map(([op, ...f]) => {
+    const body = new Uint8Array(f.length * 8)
+    f.forEach((x, i) => { const b = x instanceof Uint8Array ? x : (x && typeof x === 'object' && 'f' in x) ? f64(x.f) : u64(x); body.set(b, i * 8) })
+    const o = new Uint8Array(8 + body.length); const dv = new DataView(o.buffer); dv.setUint32(0, op, true); dv.setUint32(4, 8 + body.length, true); o.set(body, 8); return o
+  })
+  const n = parts.reduce((a, b) => a + b.length, 0), r = new Uint8Array(n); let at = 0; for (const p of parts) { r.set(p, at); at += p.length }
+  return r
+}
+try {
+  const mem = new ArrayBuffer(64 << 20), dv = new DataView(mem), u8 = new Uint8Array(mem)
+  const ARENA = 1 << 20
+  dv.setUint32(ARENA, 0x4757324d, true); dv.setUint32(ARENA + 4, 1, true)
+  let heap = ARENA + 4096
+  const alloc = (n) => { const p = heap; heap += Math.ceil(n / 256) * 256; return p }
+  const memObj = { read: (h, n) => new Uint8Array(mem, h, n).slice(), write: (h, b) => new Uint8Array(mem).set(b, h), readU32: (h) => dv.getUint32(h, true), readU64: (h) => dv.getBigUint64(h, true), writeU64: (h, v) => dv.setBigUint64(h, BigInt(v), true) }
+  const g = await createGpu({ gpu: navigator.gpu, mem: memObj, log: (s) => out('[gpu] ' + s), env: {} })
+  g.submit(0n, BigInt(mem.byteLength), 0n, 1n)
+  const run = async (cmds, seq) => { const b = enc(cmds), p = alloc(b.length); u8.set(b, p); g.submit(BigInt(p), BigInt(b.length), BigInt(ARENA), BigInt(seq)); await g.idle(); await g.device.queue.onSubmittedWorkDone(); await new Promise(r => setTimeout(r, 5)); return p }
+  // blit fill a buffer then check bytes
+  const N = 256, B1 = alloc(N * 4)
+  await run([[1, 1, N * 4, B1], [50, 1, 0, N * 4, 1]], 1)
+  out('fill=' + (u8.subarray(B1, B1 + N * 4).every(x => x === 1)))
+  // texture clear + readback
+  const RB = alloc(4)
+  await run([[3, 2, 2, 80, 64, 64, 1, 1, 1, 1, 5, 0, 0],
+    [20, 1, 2, 0, 0, 2, 1, {f:1}, {f:0.5}, {f:0}, {f:1}, 0, 0, 0, {f:1}],
+    [30], [7, 2, 10, 10, 0, 1, 1, 1, 0, 0, 4, 0, RB]], 2)
+  const px = dv.getUint32(RB, true)
+  out('clear=0x' + px.toString(16))
+  window.__done = true
+} catch (e) { window.__out = 'ERR ' + (e.stack || e); window.__done = true }
+</script>

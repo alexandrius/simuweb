@@ -190,7 +190,7 @@ try {
   await page.waitForTimeout(600)
   await shot(page, 'runner-swiftui')
   const swiftBeforeTap = await st(page)
-  await tapCanvas(page, 0.5, 0.618)
+  await tapCanvas(page, 0.5, 0.60)
   const tapSMs = await waitDraw(page, swiftBeforeTap.draws)
   assert.ok(tapSMs >= 0, 'SwiftUI did not display a new frame after tap input')
   await page.waitForTimeout(2200)

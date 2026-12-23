@@ -1,4 +1,4 @@
-# Browser-native lean iOS app runner (updated 2026-12-22)
+# Browser-native lean iOS app runner (updated 2026-12-24)
 
 Each browser tab restores the warm **lean-host** snapshot in its own
 `WorkerKernel` (4 vCPUs, 4 GiB, shared transport, HTTP-backed `/work` +
@@ -73,13 +73,86 @@ repo-local; `LIVE_SNAPSHOT` / `LIVE_CACHE_IMG` / `SIMUWEB_RUNTIME_ROOT` still ov
   checks `simfb.ring` has `seq > 0` and the same backboardd PID has been alive for 20 s before
   probing/cleanup/snapshot; create-lean then keeps `mtlvk.log` and waits for the last
   `mtlvk hang:` CB to complete before saving.
+- **LDAPR/shared-cache trap storms and in-process traps.** kwemu does not implement ARMv8.3
+  LDAPR or some FP16/UDOT instructions. Every trap previously went through
+  `libsystem_kernel`'s Linux `_sigexc_handler` and four darlingserver RPCs (`sigprocess`,
+  `interrupt_enter`, `interrupt_exit`, `thread_self_trap`); hot loops in `GPUCompiler`'s
+  `libLLVM.dylib` (LDAPR) and the dyld simulator shared cache (79,589 LDAPR sites in 27.3) pinned
+  darlingserver's single RPC thread and capped the GPU animation demo at ~5 fps.
+  - `scripts/gen-ldapr-sites.mjs` scans Mach-O instruction sections and shared-cache images from
+    the runtime/work tree and generates `scripts/live-guest/ldapr-sites.txt` (124,820 lines;
+    includes the shared-cache files previously missing).
+  - `scripts/patch-cache-ldapr.py` rewrites LDAPR→LDAR in the runtime
+    `dyld_sim_shared_cache_arm64*` files and in ext4 cache images through `debugfs` extent maps
+    (no mounting). Run `--state`/`--apply` before rebuilding snapshots; the local runtime and
+    cache images are already patched.
+  - `port/mallocshim/mallocshim.c` installs raw `rt_sigaction` handlers for Linux
+    SIGILL/SIGTRAP/SIGBUS/SIGSEGV (`raw_trap_handler`), converts the Linux ucontext to Darwin's
+    mcontext, runs the existing local `crash_handler`, and writes the state back. Emulated
+    instructions complete in-process with zero darlingserver signal RPCs; unhandled faults
+    restore the previous handler so fatal crashes still record the real core.
+  - `fixldapr2` is now one-shot (cold setup and warm restore); the 200 ms `/proc` scanner daemon
+    was removed to save CPU/heat.
+  These changes took the CoreAnimation GPU demo from ~5 fps to a steady ~29 fps with no
+  signal-storm RPCs.
+
+## WebGPU acceleration (`m2w`)
+
+The browser-native runner uses unkernel's `metal2webgpu` (`m2w`) stack instead of the guest CPU
+`mtlvk`/lavapipe path. There is no native host helper or GPU service: the WebGPU device lives in
+the browser page.
+
+```
+app / backboardd → metalhostd (guest) → vkmtl AF_UNIX socket /dev/shm/mtlvk.sock
+  → m2w_server (Linux guest process, VKMTL→m2w bridge, fixed 128 MiB arena)
+  → AF_VSOCK port 1019 → page-thread WebGPU executor (public/m2w/gpu.mjs)
+      → AirWgsl (AIR→WGSL wasm) + WebGPU commands / readbacks
+```
+
+- `m2w_server` (`$WORK/m2w/m2w_server`, built from `m2w_server.c` + `m2w_linux.c`) allocates the
+  fixed 128 MiB arena, pins it, and exports its page-frame numbers over `AF_VSOCK` at
+  registration. The browser/Deno listener maps those pages through the guest RAM
+  `SharedArrayBuffer` (inline kernel mode; `public/unkernel/_chunks/node.mjs` includes the memory
+  buffer in the `started` message and `core.mjs` stores it on `WorkerKernel`).
+- `public/m2w/gpu.mjs` replays the guest's batches on WebGPU, translates AIR with AirWgsl, and
+  writes GPU readbacks straight into guest arena pages before advancing the arena header's
+  `done_seq`.
+- GPU state save/load (`public/m2w/gpustate.mjs`, `statefile.mjs`): a snapshot's host GPU object
+  graph and texture blobs are saved in `<snapshot>.m2wgpu`. On restore the sidecar is loaded into
+  a fresh WebGPU device before the guest reconnects; saved features must be a subset of the new
+  host's features (limits are ignored because pipeline variants are rebuilt for the current host,
+  which is important for Chrome/Dawn's lower limits than Deno/wgpu). The browser listener is in
+  `public/live-m2w.mjs`; `scripts/live-browser-server.mjs` serves `/live/m2wgpu`.
+- After snapshot restore the guest `m2w_server`'s old vsock link is dead. The page (and Deno host)
+  sends `pkill -USR1 -x m2w_server`; `m2w_server` reconnects/re-registers via `xm2v_device_reconnect`,
+  resends pending batches, and `wait_seq` detects a dead vsock link as a fallback.
+- Cold-boot base build: `.simuweb-x86/run-base-m2w.sh` + `.simuweb-x86/watch-base-m2w.mjs`
+  (`LIVE_M2W=1`, base outputs `warm-lean-snapshot-27.3-m2w-base.snap` + cache + `.m2wgpu`).
+  Warm preload: `LIVE_M2W=1 node scripts/create-lean-snapshot.mjs` with
+  `LIVE_SNAPSHOT=...-m2w-base.snap` / `LIVE_CACHE_IMG=...` and `OUT_SNAPSHOT=...-m2w.snap` /
+  `OUT_CACHE=...`; it waits on `m2w-host.status` instead of `mtlvk` hang lines.
+- `public/m2w/airwgsl_js.wasm` is a **local, gitignored** asset: AirWgsl is AGPL-3.0-only, so its
+  WASM binary is not committed. It carries local patches for iOS 27 simulator AIR metadata
+  (`generated(__air_placeholder__)` linkage markers and `air.workaround.*` module flags such as
+  `air.workaround.sampler_state_variable_length_encoding`). Build/provide it locally to run the
+  `m2w` path.
+- `scripts/live-browser-server.mjs` prefers the `warm-lean-snapshot-27.3-m2w.snap` + cache +
+  sidecar when present and falls back to the older `warm-lean-snapshot-27.3.snap` (CPU `mtlvk`)
+  when the `m2w` files are absent.
+- Known caveat: in the Deno/wgpu snapshot build, first-frame pipeline compilation can take
+  longer than `m2w_server`'s 60 s `wait_seq` timeout; the batch still finishes and renders
+  (`droppedDraws: 0`), but the sidecar retains a `GPU batch ... timed out` note (current warm
+  snapshot: batches 1959 and 2084 from preload/build). Chrome restores do not recompile those
+  frames and are unaffected.
 
 ## Snapshots
 
 | snapshot | what it is |
 |---|---|
-| `.simuweb-x86/snapshots/warm-lean-snapshot-27.3-base.snap` + `cache-27.3-base.img` | Clean cold-boot 402x874 @1x lean-host base for iOS 27.3 (24C64), live display ring, stable backboardd; input for `create-lean-snapshot.mjs`. |
-| `.simuweb-x86/snapshots/warm-lean-snapshot-27.3.snap` + `cache-27.3.img` | **Current default** (3,069,034,060 bytes, 46,825 chunks): 402x874 @1x, both Xcode sample apps preloaded and painted, live ring with app frames, ~2.0 GiB guest memory available. |
+| `.simuweb-x86/snapshots/warm-lean-snapshot-27.3-base.snap` + `cache-27.3-base.img` | Clean cold-boot 402x874 @1x lean-host base for iOS 27.3 (24C64), live display ring, stable backboardd; input for `create-lean-snapshot.mjs` (CPU `mtlvk` fallback). |
+| `.simuweb-x86/snapshots/warm-lean-snapshot-27.3-m2w-base.snap` + `cache-27.3-m2w-base.img` + `.m2wgpu` | WebGPU (`m2w`) cold-boot base (2,519,562,109 bytes; sidecar 4,515,950 bytes): 402x874 @1x, `m2w_server` connected over AF_VSOCK, 0 dropped draws/dispatches/batches; input for the m2w warm snapshot. |
+| `.simuweb-x86/snapshots/warm-lean-snapshot-27.3-m2w.snap` + `cache-27.3-m2w.img` + `.m2wgpu` | **Current default** (2,701,745,040 bytes, 41,221 chunks; sidecar 6,008,009 bytes): WebGPU `m2w` warm snapshot, both Xcode sample apps preloaded/painted, 0 dropped draws/dispatches/batches. |
+| `.simuweb-x86/snapshots/warm-lean-snapshot-27.3.snap` + `cache-27.3.img` | Previous default/fallback (3,069,034,060 bytes, 46,825 chunks): CPU `mtlvk`/lavapipe path, both Xcode sample apps preloaded and painted. |
 | `/tmp/opencode/warm-lean-snapshot-smp4v22.snap` + `cache-smp4v22.img` | Previous 27.2 (24B8117) warm runner snapshot; kept as fallback only when present. |
 | `/tmp/opencode/warm-lean-snapshot-smp4v22-base.snap` + `cache-smp4v22-base.img` | Previous 27.2 base snapshot. |
 | `/tmp/opencode/warm-lean-snapshot-smp4v19/20/21` | Older 27.2 snapshot generations (fallback/history). |
@@ -173,14 +246,18 @@ Real Xcode projects built with `xcodebuild` (iOS Simulator SDK, Release,
 |---|---|---|---|---|
 | `samples/UIKitDemo` | UIKit Demo (Swift UIKit, programmatic `SceneDelegate`, tap counter, Push Page) | `Batteries.app` (bound at runtime) | `com.apple.Batteries` | UIKit Demo |
 | `samples/SwiftUIDemo` | SwiftUI Demo (counter, Increment, Open Detail) | `Photos.app` (bound in v19 mount table) | `com.apple.mobileslideshow` | SwiftUI Demo |
-| `samples/Playground` | Playground (SwiftUI cards/toggle/tiles; optional extra sample) | unused (was tested on MobileSafari slot) | — | not on home |
+| `samples/AnimationDemo` | GPU Demo (UIKit, CoreAnimation orbits/pulse + Pause/Resume button) | `MobileSafari.app` (runtime deploy default slot) | `com.apple.mobilesafari` | GPU Demo |
+| `samples/Playground` | Playground (SwiftUI cards/toggle/tiles; optional extra sample) | unused (can be deployed into a free slot) | — | not preloaded |
 
 `scripts/build-demo-apps.sh` writes `UIKitDemo.app`, `SwiftUIDemo.app`,
-`Playground.app` and the slot Info.plists `slot-Batteries.plist`,
-`slot-Photos.plist`, `slot-MobileSafari.plist` into the output directory.
+`AnimationDemo.app`, `Playground.app` and the slot Info.plists
+`slot-Batteries.plist`, `slot-Photos.plist`, `slot-MobileSafari.plist` (now
+`GPU Demo` / `AnimationDemo.SceneDelegate`) into the output directory.
 `create-lean-snapshot.mjs` copies the binaries into the work tree's
 `demo-apps/` and binds the slot Info.plists over the runtime app Info.plists in
-launchd_sim's mount namespace before preloading.
+launchd_sim's mount namespace before preloading. `AnimationDemo.app` is not
+preloaded: the browser **GPU Demo** tile deploys it at runtime from
+`artifacts/demo-apps/`.
 
 - The UIKit app's Info.plist needs an explicit
   `UIApplicationSceneManifest → UISceneConfigurations` entry with
@@ -273,16 +350,37 @@ synced display surfaces in `simfb.c`.
 
 ## Browser app runner (`public/live.html`)
 
-- Fake home screen: CSS wallpaper, live clock/date widget, two real app icons
+- Fake home screen: CSS wallpaper, live clock/date widget, real app tiles
   (`UIKit Demo` → `com.apple.Batteries`, `SwiftUI Demo` →
-  `com.apple.mobileslideshow`), launch overlay, Home indicator, collapsible
-  Logs panel.
+  `com.apple.mobileslideshow`, `GPU Demo` → deploy built-in `AnimationDemo.app`,
+  `Deploy App` → pick a local `.app` folder), launch overlay, Home indicator,
+  collapsible Logs panel.
+- **In-page app deployment.** `Deploy App` (home tile or Logs-panel button) opens
+  a directory file picker; `GPU Demo` deploys the built-in `AnimationDemo.app`
+  from the server's `/live/builtin-apps` list and turns its tile into a normal
+  home app. The browser copies the bundle into its per-tab `/work/deploy/...`
+  overlay, asks the server `POST /live/slot-plist` to rewrite the app's
+  `Info.plist` (target bundle id, slot executable name, display name) via macOS
+  `plutil`, bind-mounts the whole `.app` directory over a free runtime slot in
+  launchd_sim's mount namespace (`MobileSafari` → `Preferences` → `Shortcuts` →
+  `Files` → `Reminders`), kills any old process for that slot, adds a home icon
+  (`data-bundle`), and launches it through the normal `ctl launch` path.
+  Deployment is per tab; cold launches take ~7–12 s on the lean host. The GPU
+  animation demo has a Pause/Resume button; while paused, frames and m2w batches
+  stop completely. Its CoreAnimation animations settle at a steady ~29 fps in
+  headless Chrome after the first-frame pipeline compile (28.6 fps measured over
+  8.1 s, 19 draws / 63 commands per frame).
 - **Browser-drawn status bar over apps.** The host's status bar sometimes
   leaves the clock as a white box or drops it after partial updates, so the
   page draws its own crisp status bar (`#app-status`, matching the app's
   background colour `#f2f2f7` / `#ffffff`, live clock, signal/wifi/battery)
   over the top 54 pt of the app canvas while an app is shown. It is
-  `pointer-events: none`, so touches pass through to the canvas.
+  `pointer-events: none`, so touches pass through to the canvas. Deployed dark
+  apps (GPU Demo) get the `.dark` status-bar style.
+- **FPS badge**: `#fps-counter` (top-right under the status bar while an app is
+  shown) displays the ring frame rate from `state.fps`; it counts real ring
+  draws, drops to `0.0` after 1.5 s without frames (e.g. paused/idle apps), and
+  is updated by `updateStats()` every 500 ms.
 - **Home is a pure browser overlay.** `goHome()` does not send the host's
   `goHome` command; it hides the app canvas behind the HTML home screen and
   remembers `guestFront = {bundle,pid}`. Returning to the same app confirms
@@ -436,15 +534,21 @@ works with the legacy slot mounts, but v22 is the 1x/streaming/synced base).
 - `scripts/lean-homescreen.m`, `scripts/build-lean-host.sh`,
   `scripts/lean-host-Info.plist`, `scripts/lean-host-entitlements.plist` — lean
   host source/build.
-- `samples/{UIKitDemo,SwiftUIDemo,Playground}/` — Xcode projects and sources.
+- `samples/{UIKitDemo,SwiftUIDemo,AnimationDemo,Playground}/` — Xcode projects and sources
+  (`AnimationDemo` is the deployable GPU animation demo).
 - `scripts/build-demo-apps.sh` — xcodebuild + slot Info.plist generation.
 - `scripts/create-lean-snapshot.mjs` — v22-base → v22 preload/save pipeline.
 - `public/live.html`, `public/live-fs.mjs`, `public/live-runtime.mjs`,
-  `public/live-guest.mjs`, `unkernel/live-worker.js` — browser runner/runtime.
-- `scripts/live-browser-server.mjs` — static + ranged snapshot/cache + `/fs/*` +
-  `/live/manifest` + `/live/stats` (prefers v22, then v21/v20; versioned cache
-  URL keeps already-open older tabs working).
+  `public/live-guest.mjs`, `public/live-m2w.mjs`, `public/m2w/*` (WebGPU executor,
+  `gpustate.mjs`, `statefile.mjs`, formats/framerate; `airwgsl_js.wasm` is local/gitignored),
+  `unkernel/live-worker.js` — browser runner/runtime.
+- `scripts/live-browser-server.mjs` — static + ranged snapshot/cache + `/live/m2wgpu` +
+  `/live/builtin-apps` + `/live/builtin-app-file` + `POST /live/slot-plist` + `/fs/*` +
+  `/live/manifest` + `/live/stats` (prefers the 27.3 m2w snapshot, then the 27.3 CPU fallback,
+  then v21/v20; versioned cache URL keeps already-open older tabs working).
 - `test/lean-app-runner.mjs` — end-to-end Playwright verification.
+- `test/lean-animation-deploy.mjs` — Playwright verification for built-in/local app
+  deployment, the GPU animation demo, and Pause/Resume frame+m2w control.
 - `docs/patches/x86sim-metalhostd-stream-sync.patch` — streaming `vkmtl` buffer
   sync (no per-frame malloc/realloc).
 - `docs/patches/x86sim-simfb-sync-surfaces.patch` — synced display surfaces +
@@ -461,6 +565,50 @@ works with the legacy slot mounts, but v22 is the 1x/streaming/synced base).
   `preload-*.png`, `appout.log`, `apperr.log`, `leanhost.log`, `slot-*.plist`,
   `gpu/a64/mtlvk.log`, `simfb.ring`).
 - `/tmp/opencode/attrapp/` — reference attrapp clone.
+
+## Evidence (final m2w run, 2026-12-24)
+
+From `/tmp/opencode/lean-app-runner-final.log` (`node test/lean-app-runner.mjs`
+against the default server on port 5192, exit 0, all assertions passed):
+
+- Snapshot: `.simuweb-x86/snapshots/warm-lean-snapshot-27.3-m2w.snap` (2,701,745,040
+  bytes, 41,221 chunks) + `.m2wgpu` (6,008,009 bytes), built from the rebuilt
+  `-m2w-base` snapshot (2,519,562,109 bytes, sidecar 4,515,950 bytes).
+- Browser restore: `restoreMs = 1899 ms`, page live in 3307 ms; guest at home
+  ~1.93 GiB used / ~1.96 GiB available.
+- UIKit Demo front in 1421 ms; Tap +1 visible in 992 ms; Push Page visible in
+  1097 ms; Home overlay 1 ms; return to UIKit 204 ms.
+- SwiftUI Demo switch 1425 ms; Increment new ring frame in 408 ms; Open Detail
+  visible in 390 ms; Home 0 ms.
+- End of flow: ~1.94 GiB used / ~1.95 GiB available; `m2w` report shows
+  `droppedDraws: 0`, `droppedDispatches: 0`, `droppedBatches: 0`, `refusals: 0`,
+  `pipelineErrors: 0` (the sidecar carries `GPU batch 1959/2084 timed out`
+  notes from the Deno base/warm build; see the m2w caveat above).
+- Direct perf diagnostic: `/tmp/opencode/diag-perf-rich60.log`.
+
+### In-page deploy + GPU animation evidence (2026-12-24)
+
+From `/tmp/opencode/lean-animation-deploy-new.log` (`node test/lean-animation-deploy.mjs`,
+default server, Chrome; exit 0):
+
+- `GPU Demo` tile deployed built-in `artifacts/demo-apps/AnimationDemo.app`
+  into the free `MobileSafari.app` slot (`com.apple.mobilesafari`), mounted the
+  whole `.app` directory, launched cold to front in ~7.8 s.
+- Once first-frame pipelines compiled, frames and `m2w` batches advanced
+  together (`draws 15 → 58`, `m2w 24 → 67` over 2 s in the test; steady
+  `fpsMeasured = 28.62` over 8.14 s in `/tmp/opencode/diag-perf-rich60.log`),
+  with 19.1 draws and 63.2 commands per frame, ~2.55 ms host WebGPU work per
+  batch, and 0 dropped draws/batches. Signal-storm RPCs dropped from the
+  dominant rate to negligible/absent; darlingserver ~49% and backboardd
+  CoreAnimation ~23% CPU (down from the pre-fix RPC starvation).
+- Tapping **Pause Animation** logged `ANIM_DEMO paused` and froze both frames
+  and m2w batches with the FPS badge dropping to `0.0`; **Resume Animation**
+  logged `ANIM_DEMO resumed` and frames resumed.
+- Selecting local `artifacts/demo-apps/Playground.app` through `#deploy-input`
+  (the `Deploy App` path) deployed it into the next free slot
+  (`Preferences.app` / `com.apple.Preferences`), added a `Playground` home
+  icon, and launched cold to front in ~7.0 s; final report showed
+  `droppedDraws: 0`, `droppedDispatches: 0`, `droppedBatches: 0`, no page errors.
 
 ## Evidence (final v22 run)
 

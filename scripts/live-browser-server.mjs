@@ -11,6 +11,7 @@
 import http from 'node:http'
 import fs from 'node:fs'
 import fsp from 'node:fs/promises'
+import os from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -60,17 +61,110 @@ const hasSnapshotOverride = process.env.LIVE_SNAPSHOT || process.env.LIVE_CACHE_
 const versions = ['22', '21', '20']
 const snapshotFor = (version) => `/tmp/opencode/warm-lean-snapshot-smp4v${version}.snap`
 const cacheFor = (version) => `/tmp/opencode/cache-smp4v${version}.img`
+const snapshot273m2w = path.join(SNAP_DIR, 'warm-lean-snapshot-27.3-m2w.snap')
+const cache273m2w = path.join(SNAP_DIR, 'cache-27.3-m2w.img')
+const useDefault273m2w = fs.existsSync(snapshot273m2w) && fs.existsSync(cache273m2w) && fs.existsSync(snapshot273m2w + '.m2wgpu')
 const snapshot273 = path.join(SNAP_DIR, 'warm-lean-snapshot-27.3.snap')
 const cache273 = path.join(SNAP_DIR, 'cache-27.3.img')
 const useDefault273 = fs.existsSync(snapshot273) && fs.existsSync(cache273)
-const version = hasSnapshotOverride ? '20' : useDefault273 ? '27.3' : versions.find((v) => fs.existsSync(snapshotFor(v)) && fs.existsSync(cacheFor(v))) ?? '20'
-const SNAPSHOT = process.env.LIVE_SNAPSHOT || (useDefault273 ? snapshot273 : snapshotFor(version))
-const CACHE = process.env.LIVE_CACHE_IMG || (useDefault273 ? cache273 : cacheFor(version))
+const version = hasSnapshotOverride ? '20' : useDefault273m2w || useDefault273 ? '27.3' : versions.find((v) => fs.existsSync(snapshotFor(v)) && fs.existsSync(cacheFor(v))) ?? '20'
+const SNAPSHOT = process.env.LIVE_SNAPSHOT || (useDefault273m2w ? snapshot273m2w : useDefault273 ? snapshot273 : snapshotFor(version))
+const CACHE = process.env.LIVE_CACHE_IMG || (useDefault273m2w ? cache273m2w : useDefault273 ? cache273 : cacheFor(version))
+const M2W_STATE = process.env.LIVE_M2W_STATE || (SNAPSHOT + '.m2wgpu')
 const cacheUrl = version === '20' || version === '27.3' ? '/live/cache.img' : `/live/cache.img?v=${version}`
 const METAL = process.env.LIVE_METAL_HOST_DIR || path.join(ROOT, '.simuweb-x86/metal-host')
+const DEPLOY_APPS_DIR = process.env.LIVE_DEPLOY_APPS_DIR || path.join(ROOT, 'artifacts/demo-apps')
 const PORT = Number(process.env.PORT || 5192)
 
+// Seed the gitignored work tree with tracked guest helper files and the
+// current mallocshim on a fresh checkout (mirrors run-live-node.mjs).
+{
+  fs.mkdirSync(WORK, { recursive: true })
+  const guestSrc = path.join(ROOT, 'scripts/live-guest')
+  for (const name of fs.readdirSync(guestSrc)) {
+    const dst = path.join(WORK, name)
+    if (!fs.existsSync(dst)) {
+      fs.copyFileSync(path.join(guestSrc, name), dst)
+      try { fs.chmodSync(dst, name === 'fixldapr2' || name === 'fixudot_once' ? 0o755 : 0o644) } catch {}
+    }
+  }
+  const mallocDst = path.join(WORK, 'mallocshim.dylib')
+  const mallocSrc = path.join(ROOT, 'port/mallocshim/mallocshim.dylib')
+  if (!fs.existsSync(mallocDst) && fs.existsSync(mallocSrc)) {
+    fs.copyFileSync(mallocSrc, mallocDst)
+    try { fs.chmodSync(mallocDst, 0o755) } catch {}
+  }
+}
+
 const roots = createRoots({ workRoot: WORK, runtimeRoot: RUNTIME, metalRoot: METAL })
+
+function listAppFiles(dir, rel = '') {
+  let out = []
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (ent.name === '.build' || ent.name === '.DS_Store' || ent.name === '__MACOSX') continue
+    const abs = path.join(dir, ent.name)
+    const r = rel ? rel + '/' + ent.name : ent.name
+    if (ent.isDirectory()) out = out.concat(listAppFiles(abs, r))
+    else if (ent.isFile()) out.push({ path: r, size: fs.statSync(abs).size })
+  }
+  return out
+}
+function listBuiltinApps() {
+  let names = []
+  try { names = fs.readdirSync(DEPLOY_APPS_DIR).filter((n) => n.endsWith('.app')).sort() } catch {}
+  return names.map((name) => ({
+    name,
+    files: listAppFiles(path.join(DEPLOY_APPS_DIR, name)),
+  })).filter((a) => a.files.some((f) => f.path === 'Info.plist'))
+}
+function resolveBuiltinAppFile(name, rel) {
+  if (!name || !name.endsWith('.app') || name.includes('/') || name.includes('\\') || name === '.' || name === '..') return null
+  const appDir = path.resolve(DEPLOY_APPS_DIR, name)
+  if (path.dirname(appDir) !== path.resolve(DEPLOY_APPS_DIR)) return null
+  const file = path.resolve(appDir, rel || '')
+  if (!file.startsWith(appDir + path.sep)) return null
+  try { const st = fs.statSync(file); return st.isFile() ? file : null } catch { return null }
+}
+async function readRequestBody(req, limit = 4 * 1024 * 1024) {
+  const chunks = []
+  let total = 0
+  for await (const chunk of req) {
+    total += chunk.length
+    if (total > limit) throw new Error('request body too large')
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks)
+}
+function slotPlist(buffer, bundle, exec, name) {
+  if (!bundle || !exec) throw new Error('bundle and exec are required')
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'simuweb-plist-'))
+  try {
+    const inFile = path.join(tmp, 'Info.plist')
+    fs.writeFileSync(inFile, buffer)
+    const conv = spawnSync('/usr/bin/plutil', ['-convert', 'json', '-o', '-', inFile], { maxBuffer: 8 * 1024 * 1024 })
+    if (conv.status !== 0) throw new Error('Info.plist is not a readable plist: ' + conv.stderr.toString().trim().slice(0, 200))
+    const obj = JSON.parse(conv.stdout.toString('utf8'))
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('Info.plist root is not a dictionary')
+    const origExec = typeof obj.CFBundleExecutable === 'string' ? obj.CFBundleExecutable : ''
+    const origBundle = typeof obj.CFBundleIdentifier === 'string' ? obj.CFBundleIdentifier : ''
+    const appName = name || obj.CFBundleDisplayName || obj.CFBundleName || 'App'
+    obj.CFBundleIdentifier = bundle
+    obj.CFBundleExecutable = exec
+    obj.CFBundleDisplayName = appName
+    obj.CFBundleName = appName
+    obj.CFBundleSupportedPlatforms = ['iPhoneSimulator']
+    obj.MinimumOSVersion = obj.MinimumOSVersion || '17.0'
+    obj.UIDeviceFamily = [1]
+    if (!obj.UIApplicationSceneManifest) obj.UIApplicationSceneManifest = { UIApplicationSupportsMultipleScenes: false }
+    const jsonFile = path.join(tmp, 'Info.json')
+    fs.writeFileSync(jsonFile, JSON.stringify(obj))
+    const out = spawnSync('/usr/bin/plutil', ['-convert', 'xml1', '-o', '-', jsonFile], { maxBuffer: 8 * 1024 * 1024 })
+    if (out.status !== 0) throw new Error('slot plist conversion failed: ' + out.stderr.toString().trim().slice(0, 200))
+    return { executable: origExec, bundleId: origBundle, appName: String(appName), plist: out.stdout.toString('utf8') }
+  } finally {
+    try { fs.rmSync(tmp, { recursive: true, force: true }) } catch {}
+  }
+}
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -175,9 +269,38 @@ const server = http.createServer(async (req, res) => {
       res.end()
       return
     }
+    if (u.pathname === '/live/builtin-apps') {
+      const body = Buffer.from(JSON.stringify({ apps: listBuiltinApps() }))
+      res.writeHead(200, { 'content-type': 'application/json', 'content-length': body.length, 'cache-control': 'no-store' })
+      res.end(body)
+      return
+    }
+    if (u.pathname === '/live/builtin-app-file') {
+      const file = resolveBuiltinAppFile(u.searchParams.get('name') || '', u.searchParams.get('path') || '')
+      if (!file) { res.writeHead(404); res.end('no such built-in app file'); return }
+      return await serveFile(req, res, file, { noStore: true })
+    }
+    if (u.pathname === '/live/slot-plist' && req.method === 'POST') {
+      try {
+        const body = await readRequestBody(req)
+        const result = slotPlist(body, u.searchParams.get('bundle') || '', u.searchParams.get('exec') || '', u.searchParams.get('name') || '')
+        const out = Buffer.from(JSON.stringify(result))
+        res.writeHead(200, { 'content-type': 'application/json', 'content-length': out.length, 'cache-control': 'no-store' })
+        res.end(out)
+      } catch (e) {
+        const out = Buffer.from(JSON.stringify({ error: String(e?.message || e) }))
+        res.writeHead(400, { 'content-type': 'application/json', 'content-length': out.length, 'cache-control': 'no-store' })
+        res.end(out)
+      }
+      return
+    }
     if (u.pathname === '/live/snapshot') {
       res.setHeader('X-SimuWeb-Cache-URL', cacheUrl)
       return await serveFile(req, res, SNAPSHOT, { noStore: true, stats: liveStats.snapshot })
+    }
+    if (u.pathname === '/live/m2wgpu') {
+      if (!fs.existsSync(M2W_STATE)) { res.writeHead(404); res.end('no m2w GPU state'); return }
+      return await serveFile(req, res, M2W_STATE, { noStore: true })
     }
     if (u.pathname === '/live/cache.img') {
       // A tab already running an older snapshot can still read its original disk after the upgrade.
@@ -211,6 +334,7 @@ const server = http.createServer(async (req, res) => {
           disks: snap.header.disks,
         },
         cache: { url: cacheUrl, size: (await fsp.stat(CACHE)).size },
+        m2w: { state: '/live/m2wgpu', present: fs.existsSync(M2W_STATE), size: fs.existsSync(M2W_STATE) ? fs.statSync(M2W_STATE).size : 0 },
         distro: { url: '/unkernel/debian.erofs', size: (await fsp.stat(path.join(PUBLIC, 'unkernel/debian.erofs'))).size },
       }))
       res.writeHead(200, { 'content-type': 'application/json', 'content-length': body.length, 'cache-control': 'no-store' })
@@ -240,4 +364,5 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(`  inoMap=${RUNTIME_INO_MAP || '(none)'}`)
   console.log(`  snapshot=${SNAPSHOT}`)
   console.log(`  cache=${CACHE}`)
+  console.log(`  m2wState=${fs.existsSync(M2W_STATE) ? M2W_STATE : '(none)'}`)
 })

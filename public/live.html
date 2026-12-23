@@ -36,6 +36,9 @@
 
   /* crisp browser-drawn status bar over the app canvas (covers host bar glitches) */
   .app-status { position: absolute; top: 0; left: 0; right: 0; height: 13.4cqw; z-index: 6; display: flex; align-items: center; justify-content: space-between; padding: 3.2cqw 7.2cqw 0 8.4cqw; background: #fff; color: #000; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif; font-weight: 650; -webkit-font-smoothing: antialiased; pointer-events: none; user-select: none; }
+  .app-status.dark { color: #fff; }
+  .fps-counter { position: absolute; right: 5cqw; top: 16cqw; z-index: 7; padding: .9cqw 2.1cqw; border-radius: 999px; background: rgba(10,12,16,.64); border: 1px solid rgba(255,255,255,.22); color: #fff; font: 600 2.8cqw/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .02em; pointer-events: none; user-select: none; backdrop-filter: blur(8px); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .fps-counter b { font-weight: 700; }
   .app-status .clock { font-size: 4.35cqw; letter-spacing: .015em; font-variant-numeric: tabular-nums; }
   .app-status .icons { display: flex; align-items: center; gap: 1.5cqw; }
   .app-status svg { display: block; fill: currentColor; }
@@ -75,6 +78,10 @@
   .icon-uikit { background: linear-gradient(155deg, #64d2ff 0%, #0a84ff 52%, #0040c8 100%); }
   .icon-swiftui { background: linear-gradient(155deg, #ffd60a 0%, #ff9f0a 42%, #ff375f 100%); }
   .icon-playground { background: linear-gradient(155deg, #5e5ce6 0%, #bf5af2 46%, #ff375f 100%); }
+  .icon-gpu { background: linear-gradient(155deg, #64d2ff 0%, #5e5ce6 48%, #bf5af2 100%); }
+  .icon-deploy { background: rgba(255,255,255,.15); box-shadow: inset 0 0 0 .28cqw rgba(255,255,255,.42); }
+  .icon-deploy svg { width: 52%; height: 52%; }
+  .home-app.busy { opacity: .55; pointer-events: none; }
   .home-label { font-size: 3.25cqw; font-weight: 500; line-height: 1.15; letter-spacing: .005em; text-shadow: 0 .3cqw 1cqw rgba(0,0,0,.6); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .home-spacer { flex: 1; }
   .home-dots { display: flex; justify-content: center; gap: 1.7cqw; margin-bottom: 2.8cqw; }
@@ -121,6 +128,7 @@
             <svg class="s-battery" viewBox="0 0 27 14" aria-hidden="true"><rect x=".7" y=".7" width="22.6" height="12.6" rx="3.6" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".4"/><rect x="2.4" y="2.4" width="17.6" height="9.2" rx="2.2"/><path d="M24.9 4.6v4.8a2.4 2.4 0 0 0 0-4.8Z" opacity=".5"/></svg>
           </span>
         </div>
+        <div id="fps-counter" class="fps-counter hidden" aria-hidden="true"><b id="fps-value">0.0</b> FPS</div>
 
         <div id="home" class="home hidden">
           <div class="wallpaper"></div>
@@ -147,7 +155,16 @@
                 <span class="home-icon icon-swiftui"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M11.5 37.5c8.2-1 15.2-5 20-11.2-3 6-7.8 10.8-13.6 14 7-.2 13.2-2.6 18-6.6-3.6 7.8-10.2 12.8-18.4 14.8 3.7.8 7.6.7 11.5-.3-5.6 3.8-13 4.8-20.6 2.7 2.9-1.8 5.1-4.3 6.4-7.5-2.9 1.5-6 2.4-9.3 2.6 2.2-1.7 4.3-4.1 6-7.8Z" fill="#fff"/><path d="M37.8 20.2c3.4 3 5.3 6.7 5.6 10.7-2.6-1.2-5.6-1.9-8.7-1.9-2.9 0-5.8.7-8.4 2 4.4-2.6 8.3-6.2 11.5-10.8Z" fill="#fff" opacity=".82"/></svg></span>
                 <span class="home-label">SwiftUI Demo</span>
               </button>
+              <button class="home-app" data-deploy-builtin="AnimationDemo.app" data-name="GPU Demo" data-tint="#5e5ce6" data-dark="1">
+                <span class="home-icon icon-gpu"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="17" fill="none" stroke="#fff" stroke-width="3" opacity=".9"/><circle cx="30" cy="13" r="4.5" fill="#fff"/><circle cx="47" cy="30" r="3.6" fill="#fff" opacity=".86"/><circle cx="21" cy="43" r="3" fill="#fff" opacity=".7"/><circle cx="13" cy="25" r="2.6" fill="#fff" opacity=".62"/><circle cx="30" cy="30" r="5" fill="#fff"/></svg></span>
+                <span class="home-label">GPU Demo</span>
+              </button>
+              <button class="home-app" data-deploy-pick="1" data-name="Deploy App">
+                <span class="home-icon icon-deploy"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 14v32M14 30h32" fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/></svg></span>
+                <span class="home-label">Deploy App</span>
+              </button>
             </div>
+            <input id="deploy-input" type="file" webkitdirectory multiple hidden>
             <div class="home-spacer"></div>
             <div class="home-dots"><i class="on"></i><i></i></div>
             <div class="home-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.6" cy="8.6" r="5.6"/><path d="m13 13 4.2 4.2"/></svg>Search</div>
@@ -174,6 +191,7 @@
       <span style="margin-left:auto;display:flex;gap:6px">
         <button id="btn-home" title="Home">Home</button>
         <button id="btn-lock" title="Lock">Lock</button>
+        <button id="btn-deploy" title="Deploy a local .app bundle">Deploy</button>
       </span>
     </header>
     <pre id="log"></pre>
@@ -184,6 +202,7 @@
   import { makeHttpFs } from './live-fs.mjs'
   import { createLiveKernel, findSimfbRing } from './live-runtime.mjs'
   import { setupGuest } from './live-guest.mjs'
+  import { loadLiveM2wAssets, startLiveM2w } from './live-m2w.mjs'
 
   const state = window.__live = {
     stage: 'starting', text: '', error: null, frames: 0, draws: 0, fps: 0,
@@ -195,7 +214,8 @@
   const $ = (id) => document.getElementById(id)
   const logEl = $('log'), statusEl = $('status'), overlayEl = $('overlay-text'), statsEl = $('stats'), canvas = $('screen')
   const homeEl = $('home'), launchEl = $('launch'), launchIconEl = $('launch-icon'), launchNameEl = $('launch-name'),
-    launchStatusEl = $('launch-status'), homeIndicatorEl = $('home-indicator'), appStatusEl = $('app-status')
+    launchStatusEl = $('launch-status'), homeIndicatorEl = $('home-indicator'), appStatusEl = $('app-status'),
+    fpsCounterEl = $('fps-counter'), fpsValueEl = $('fps-value')
   const startedAt = performance.now()
   function log(s, cls) {
     const line = String(s)
@@ -615,14 +635,27 @@ while (defined(my $line = <STDIN>)) {
   // to another app lets the host background it as part of the launch.
   let guestFront = { bundle: null, pid: null }
   const APP_BG = { 'com.apple.Batteries': '#f2f2f7', 'com.apple.mobileslideshow': '#ffffff' }
-  let currentAppBg = '#ffffff'
+  const APP_DARK = {}
+  let currentAppBg = '#ffffff', currentAppDark = false
+  const DEPLOY_SLOTS = [
+    { bundle: 'com.apple.mobilesafari', app: 'MobileSafari.app', exec: 'MobileSafari' },
+    { bundle: 'com.apple.Preferences', app: 'Preferences.app', exec: 'Preferences' },
+    { bundle: 'com.apple.shortcuts', app: 'Shortcuts.app', exec: 'Shortcuts' },
+    { bundle: 'com.apple.DocumentsApp', app: 'Files.app', exec: 'Files' },
+    { bundle: 'com.apple.reminders', app: 'Reminders.app', exec: 'Reminders' },
+  ]
+  const deployedSlots = new Map()
+  let builtinAppsCache = null
+  let deployBusy = false
   function setView(next) {
     view = next
     state.view = next
     homeEl.classList.toggle('hidden', next !== 'home')
     launchEl.classList.toggle('hidden', next !== 'launching')
     appStatusEl.classList.toggle('hidden', next !== 'app')
+    appStatusEl.classList.toggle('dark', currentAppDark)
     appStatusEl.style.background = currentAppBg
+    fpsCounterEl.classList.toggle('hidden', next !== 'app')
     homeIndicatorEl.classList.toggle('visible', next === 'app')
   }
   function showHome() { setView('home') }
@@ -648,7 +681,8 @@ while (defined(my $line = <STDIN>)) {
     const bundle = app.bundle
     const request = Symbol(bundle)
     launching = request
-    currentAppBg = APP_BG[bundle] || '#ffffff'
+    currentAppBg = app.bg || APP_BG[bundle] || '#ffffff'
+    currentAppDark = app.dark !== undefined ? !!app.dark : !!APP_DARK[bundle]
     // Returning to the app that is still frontmost in the guest: no host
     // transition or composite needed, just reveal its live frame.
     if (guestFront.bundle === bundle && guestFront.pid) {
@@ -748,18 +782,226 @@ while (defined(my $line = <STDIN>)) {
     }
     setTimeout(poll, 250)
   }
-  document.querySelectorAll('.home-app').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const iconEl = btn.querySelector('.home-icon')
-      launchApp({
-        bundle: btn.dataset.bundle,
-        name: btn.dataset.name,
-        tint: btn.dataset.tint,
-        iconClass: iconEl ? [...iconEl.classList].find((c) => c.startsWith('icon-')) : '',
-        iconHTML: iconEl ? iconEl.innerHTML : '',
-      })
+  const homeGridEl = homeEl.querySelector('.home-grid')
+  function appFromButton(btn) {
+    const iconEl = btn.querySelector('.home-icon')
+    return {
+      bundle: btn.dataset.bundle,
+      name: btn.dataset.name,
+      tint: btn.dataset.tint,
+      iconClass: iconEl ? [...iconEl.classList].find((c) => c.startsWith('icon-')) : '',
+      iconHTML: iconEl ? iconEl.innerHTML : '',
+      dark: btn.dataset.dark === '1',
+    }
+  }
+  function wireHomeButton(btn) {
+    btn.addEventListener('click', async () => {
+      if (btn.dataset.deployPick) { $('deploy-input').click(); return }
+      if (btn.dataset.deployBuiltin) {
+        try { await deployBuiltinApp(btn.dataset.deployBuiltin, { tile: btn }) }
+        catch (e) { log('[deploy] ' + (e?.message || e), 'err') }
+        return
+      }
+      launchApp(appFromButton(btn))
     })
+  }
+  function safeRelPath(p) {
+    const parts = String(p || '').replace(/\\/g, '/').split('/').filter(Boolean)
+    if (!parts.length || parts.some((x) => x === '.' || x === '..')) throw new Error('invalid bundle path: ' + p)
+    return parts.join('/')
+  }
+  async function ensureWorkDir(p) {
+    const parts = p.split('/').filter(Boolean)
+    let cur = ''
+    for (const part of parts) {
+      cur += '/' + part
+      try { await workFs.mkdir(cur, 0o755) } catch (e) {
+        if (e?.code === 'EEXIST') continue
+        let isDir = false
+        try { isDir = (await workFs.getattr(cur)).type === 'dir' } catch {}
+        if (!isDir) throw e
+      }
+    }
+  }
+  async function writeWorkFile(p, bytes, mode = 0o644) {
+    const slash = p.lastIndexOf('/')
+    if (slash > 0) await ensureWorkDir(p.slice(0, slash))
+    let f
+    try { f = await workFs.create(p, mode) } catch {
+      f = await workFs.open(p, { write: true, create: true, truncate: true })
+      try { await f.setattr({ mode }) } catch {}
+    }
+    try { await f.write(0, bytes) } finally { await f.close() }
+  }
+  async function chooseDeploySlot() {
+    const used = new Set(deployedSlots.keys())
+    document.querySelectorAll('.home-app[data-bundle]').forEach((b) => used.add(b.dataset.bundle))
+    try {
+      const st = await ctl({ ask: 'state' }, 5000)
+      if (Array.isArray(st?.apps)) for (const a of st.apps) used.add(a.bundle)
+    } catch {}
+    for (const slot of DEPLOY_SLOTS) if (!used.has(slot.bundle)) return slot
+    throw new Error('no free runtime app slot (reload the tab to reset)')
+  }
+  async function getBuiltinApps() {
+    if (!builtinAppsCache) {
+      const r = await fetch('/live/builtin-apps', { cache: 'no-store' })
+      if (!r.ok) throw new Error('built-in app list HTTP ' + r.status)
+      builtinAppsCache = await r.json()
+    }
+    return builtinAppsCache.apps || []
+  }
+  async function fetchBuiltinAppFiles(name) {
+    const apps = await getBuiltinApps()
+    const app = apps.find((a) => a.name === name)
+    if (!app) throw new Error(`built-in app ${name} not found`)
+    const out = []
+    for (const f of app.files) {
+      const r = await fetch(`/live/builtin-app-file?name=${encodeURIComponent(name)}&path=${encodeURIComponent(f.path)}`, { cache: 'no-store' })
+      if (!r.ok) throw new Error(`fetching ${name}/${f.path}: HTTP ${r.status}`)
+      out.push({ path: f.path, data: new Uint8Array(await r.arrayBuffer()) })
+    }
+    return out
+  }
+  async function deployAppBundle(rawFiles, opts = {}) {
+    if (!state.host) throw new Error('host control socket is not available')
+    if (!workFs || !state.ldPid) throw new Error('guest filesystem is not ready yet')
+    if (deployBusy) throw new Error('another deploy is already in progress')
+    deployBusy = true
+    try {
+      const files = []
+      let total = 0
+      for (const f of rawFiles || []) {
+        const p = safeRelPath(f.path)
+        const data = f.data instanceof Uint8Array ? f.data : new Uint8Array(f.data)
+        total += data.length
+        if (total > (256 << 20)) throw new Error('app bundle is larger than 256 MiB')
+        files.push({ path: p, data })
+      }
+      const infoFile = files.find((f) => f.path === 'Info.plist')
+      if (!infoFile) throw new Error('app bundle has no root Info.plist')
+      const slot = await chooseDeploySlot()
+      const q = new URLSearchParams({ bundle: slot.bundle, exec: slot.exec })
+      if (opts.name) q.set('name', opts.name)
+      const pr = await fetch('/live/slot-plist?' + q.toString(), { method: 'POST', body: infoFile.data, cache: 'no-store' })
+      const meta = await pr.json().catch(() => ({}))
+      if (!pr.ok || meta.error) throw new Error(meta.error || ('Info.plist rewrite HTTP ' + pr.status))
+      const origExec = meta.executable || ''
+      let exeFile = origExec ? files.find((f) => f.path === origExec) : null
+      if (!exeFile && origExec) exeFile = files.find((f) => f.path.split('/').pop() === origExec)
+      if (!exeFile) throw new Error(`app executable ${origExec || '(CFBundleExecutable missing)'} not found in bundle`)
+      const id = 'slot-' + slot.app.replace(/[^a-zA-Z0-9]/g, '_')
+      const relRoot = `/deploy/${id}/App.app`
+      await ensureWorkDir(relRoot)
+      const execDir = exeFile.path.includes('/') ? exeFile.path.slice(0, exeFile.path.lastIndexOf('/')) : ''
+      const execDst = (execDir ? execDir + '/' : '') + slot.exec
+      for (const f of files) {
+        if (f === infoFile) continue
+        const dst = f === exeFile ? execDst : f.path
+        await writeWorkFile(relRoot + '/' + dst, f.data, f === exeFile ? 0o755 : 0o644)
+      }
+      await writeWorkFile(relRoot + '/Info.plist', new TextEncoder().encode(meta.plist), 0o644)
+      const workDir = '/work' + relRoot
+      const targetDir = `/runtime/Applications/${slot.app}`
+      const mountScript = `LD=${state.ldPid}; sudo -n nsenter -t $LD -m -- sh -c 'if mount --bind "${workDir}" "${targetDir}" 2>/dev/null; then echo DEPLOY_MOUNTED; elif mount --bind "${workDir}/${execDst}" "${targetDir}/${slot.exec}" && mount --bind "${workDir}/Info.plist" "${targetDir}/Info.plist"; then echo DEPLOY_MOUNTED; else echo DEPLOY_MOUNT_FAILED; fi'`
+      const mr = await state.exec(mountScript, 15000)
+      if (!/DEPLOY_MOUNTED/.test(mr?.stdout || '')) throw new Error('slot mount failed: ' + ((mr?.stderr || mr?.stdout || '').trim().slice(0, 300)))
+      const killCmd = `for p in $(ps -ww -eo pid,comm,args | awk '$2=="mldr" && index($0,"/Volumes/SystemRoot${targetDir}/") {print $1}'); do sudo -n kill -9 "$p" 2>/dev/null; done; echo DEPLOY_KILLED`
+      await state.exec(killCmd, 8000).catch(() => {})
+      const dark = !!opts.dark
+      if (dark) { APP_BG[slot.bundle] = '#05060a'; APP_DARK[slot.bundle] = true }
+      deployedSlots.set(slot.bundle, { ...slot, appName: meta.appName, workDir, dark })
+      let btn = opts.tile || null
+      if (!btn) {
+        btn = document.createElement('button')
+        btn.className = 'home-app'
+        btn.dataset.bundle = slot.bundle
+        btn.dataset.name = meta.appName
+        btn.dataset.tint = opts.tint || '#5e5ce6'
+        if (dark) btn.dataset.dark = '1'
+        const iconHTML = opts.iconHTML || '<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="12" y="12" width="36" height="36" rx="9" fill="none" stroke="#fff" stroke-width="3.4"/><path d="M20 24h20M20 32h14" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg>'
+        btn.innerHTML = `<span class="home-icon ${opts.iconClass || 'icon-playground'}">${iconHTML}</span><span class="home-label"></span>`
+        btn.querySelector('.home-label').textContent = meta.appName
+        homeGridEl.append(btn)
+        wireHomeButton(btn)
+      } else {
+        delete btn.dataset.deployBuiltin
+        btn.dataset.bundle = slot.bundle
+        btn.dataset.name = meta.appName
+        if (meta.appName) btn.querySelector('.home-label').textContent = meta.appName
+        if (opts.tint) btn.dataset.tint = opts.tint
+        if (dark) btn.dataset.dark = '1'
+      }
+      log(`[deploy] ${meta.appName} → ${slot.bundle} (${slot.app}) ${files.length} files, ${Math.round(total / 1024)} KiB`, 'ok')
+      if (opts.launch !== false) launchApp(appFromButton(btn))
+      return { bundle: slot.bundle, appName: meta.appName, slot, workDir, dark }
+    } finally {
+      deployBusy = false
+    }
+  }
+  async function deployBuiltinApp(name, opts = {}) {
+    const tile = opts.tile || document.querySelector(`.home-app[data-deploy-builtin="${CSS.escape(name)}"]`)
+    if (tile) tile.classList.add('busy')
+    try {
+      const files = await fetchBuiltinAppFiles(name)
+      return await deployAppBundle(files, {
+        ...opts,
+        tile,
+        dark: name === 'AnimationDemo.app' || !!opts.dark,
+        tint: opts.tint || tile?.dataset.tint || '#5e5ce6',
+        iconClass: 'icon-gpu',
+        iconHTML: tile?.querySelector('.home-icon')?.innerHTML,
+      })
+    } finally {
+      if (tile) tile.classList.remove('busy')
+    }
+  }
+  async function deployLocalFiles(rawFiles) {
+    const files = []
+    for (const f of rawFiles || []) {
+      if (!f || typeof f.path !== 'string') continue
+      const p = safeRelPath(f.path)
+      if (p.split('/').includes('.DS_Store') || p.startsWith('__MACOSX/')) continue
+      files.push({ path: p, data: f.data instanceof Uint8Array ? f.data : new Uint8Array(f.data) })
+    }
+    const infos = files.filter((f) => f.path.split('/').pop() === 'Info.plist')
+      .sort((a, b) => a.path.split('/').length - b.path.split('/').length)
+    if (!infos.length) throw new Error('No Info.plist found: choose an iOS Simulator .app folder')
+    const infoPath = infos[0].path
+    const prefix = infoPath === 'Info.plist' ? '' : infoPath.slice(0, infoPath.length - 'Info.plist'.length)
+    const appFiles = prefix
+      ? files.filter((f) => f.path.startsWith(prefix)).map((f) => ({ path: f.path.slice(prefix.length), data: f.data }))
+      : files
+    return deployAppBundle(appFiles, { source: 'local' })
+  }
+  async function deployLocalFileList(fileList) {
+    const raw = []
+    for (const f of Array.from(fileList || [])) {
+      const p = f.webkitRelativePath || f.name
+      if (!p || p.split('/').includes('.DS_Store') || p.startsWith('__MACOSX/')) continue
+      raw.push({ path: p, data: new Uint8Array(await f.arrayBuffer()) })
+    }
+    return deployLocalFiles(raw)
+  }
+  document.querySelectorAll('.home-app').forEach(wireHomeButton)
+  $('deploy-input').addEventListener('change', async (e) => {
+    const input = e.target
+    const files = Array.from(input.files || [])
+    input.value = ''
+    if (!files.length) return
+    try {
+      log(`[deploy] reading ${files.length} files…`)
+      await deployLocalFileList(files)
+    } catch (err) {
+      log('[deploy] ' + (err?.message || err), 'err')
+    }
   })
+  $('btn-deploy').addEventListener('click', () => $('deploy-input').click())
+  state.deployAppBundle = deployAppBundle
+  state.deployBuiltinApp = deployBuiltinApp
+  state.deployLocalFiles = deployLocalFiles
+  state.deployLocalFileList = deployLocalFileList
+  state.deployedSlots = deployedSlots
   $('launch-home').addEventListener('click', goHome)
   homeIndicatorEl.addEventListener('click', goHome)
   $('btn-home').addEventListener('click', goHome)
@@ -823,11 +1065,19 @@ sudo -n ps -ww -eo pid,comm,args | awk '
         log(`[page] WebGPU adapter: ${state.adapter}`)
       } catch (e) { log('[page] WebGPU probe: ' + (e?.message || e), 'err') }
     }
+    const params = new URLSearchParams(location.search)
     setStage('creating filesystems', 'HTTP base + in-memory overlay')
     workFs = makeHttpFs({ root: 'work', writable: true, cacheStats: workCache })
     runtimeFs = makeHttpFs({ root: 'runtime', writable: false, cacheStats: runtimeCache })
     state.workFs = workFs
     state.runtimeFs = runtimeFs
+    let m2wAssets = null
+    if (params.get('m2w') !== '0') {
+      try {
+        const head = await fetch('/live/m2wgpu', { method: 'HEAD', cache: 'no-store' })
+        if (head.ok) m2wAssets = await loadLiveM2wAssets((s) => log(s))
+      } catch (e) { log('[m2w] asset load failed: ' + (e?.message || e), 'err') }
+    }
 
     setStage('restoring snapshot', 'streaming guest RAM into worker')
     const tRestore = performance.now()
@@ -855,6 +1105,13 @@ sudo -n ps -ww -eo pid,comm,args | awk '
     state.header = { cpus: res.header.cpus, memoryBytes: res.header.memoryBytes, chunks: res.header.chunks, disks: res.header.disks?.map(d => d.name) }
     state.vm = vm
     state.exec = (cmd, timeout = 15000) => vm.exec('/bin/sh', ['-c', cmd], { timeout })
+    if (m2wAssets && memory) {
+      try {
+        state.m2w = startLiveM2w({ vm, memory, assets: m2wAssets, log: (s) => log(s), env: params.has('m2wTrace') ? { XNU_GPU_TRACE: '1' } : {} })
+        // A restored machine's m2w_server has the old tab's dead vsock link; tell it to reconnect.
+        vm.exec('/bin/sh', ['-c', 'sudo -n pkill -USR1 -x m2w_server 2>/dev/null || pkill -USR1 -x m2w_server 2>/dev/null || true'], { timeout: 8000 }).catch(() => {})
+      } catch (e) { log('[m2w] start failed: ' + (e?.stack || e), 'err') }
+    }
     log(`[boot] restored in ${state.restoreMs} ms: cpus=${vm.stats?.()?.cpus ?? res.header.cpus} memory=${res.header.memoryBytes / 1048576} MiB transport=${vm.transport}`, 'ok')
 
     setStage('scanning guest RAM', 'looking for the live SimFramebuffer ring')
@@ -877,13 +1134,12 @@ sudo -n ps -ww -eo pid,comm,args | awk '
       try { await startCtlDaemon(ldPid) } catch (e) { log('[ctl] daemon start failed: ' + (e?.message || e), 'err') }
     }
     if (bbPid && ring && !ringPfn) await refreshPagemap('initial')
-    const params = new URLSearchParams(location.search)
     const warm = params.get('setup') === '0' || /^HOST=1$/m.test(out)
     state.warm = warm
     if (warm) {
       log('[warm] lean host already running in this snapshot; skipping guest setup', 'ok')
       await refreshFocus()
-      const fx = await vm.exec('/bin/sh', ['-c', 'pgrep -x fixldapr2 >/dev/null || (setsid /work/fixldapr2 --daemon --interval 200 --rescan 20000 >/work/fixldapr2.log 2>&1 </dev/null &); echo FX=ok'], { timeout: 8000 }).catch(() => null)
+      const fx = await vm.exec('/bin/sh', ['-c', 'if [ -x /work/fixldapr2 ] && [ -f /work/ldapr-sites.txt ]; then sudo -n pkill -x fixldapr2 2>/dev/null || true; sudo -n /work/fixldapr2 >/tmp/fixldapr2-run.log 2>&1 || true; fi; echo FX=ok'], { timeout: 20000 }).catch(() => null)
       if (fx?.stdout) log('[warm] fixldapr2 check ' + fx.stdout.trim())
     } else {
       setStage('guest setup', 'patching fast paths, loading probe')
@@ -920,6 +1176,12 @@ sudo -n ps -ww -eo pid,comm,args | awk '
     } else {
       log('[host] control socket not reachable; launching apps will not work', 'err')
     }
+    if (state.m2w) {
+      const t0 = performance.now()
+      for (let i = 0; i < 400 && !state.m2w.ready && !state.m2w.error; i++) await sleep(50)
+      const m = state.m2w
+      log(`[m2w] ready=${m.ready} batches=${m.batches} conns=${m.conns}${m.error ? ' error=' + String(m.error).slice(0, 240) : ''} in ${Math.round(performance.now() - t0)} ms`, m.ready && !m.error ? 'ok' : 'err')
+    }
     setStage('live', 'iOS app runner restored in this tab')
     showHome()
     setInterval(updateStats, 500)
@@ -933,8 +1195,10 @@ sudo -n ps -ww -eo pid,comm,args | awk '
   function updateStats() {
     if (vm) { try { state.stats = vm.stats() } catch {} }
     refreshFocus().catch(() => {})
-    const recent = fpsWindow.length ? 1000 / (fpsWindow.reduce((a, b) => a + b, 0) / fpsWindow.length) : 0
+    const idle = !state.lastDrawAt || performance.now() - state.lastDrawAt > 1500
+    const recent = !idle && fpsWindow.length ? 1000 / (fpsWindow.reduce((a, b) => a + b, 0) / fpsWindow.length) : 0
     state.fps = Math.round(recent * 10) / 10
+    if (fpsValueEl) fpsValueEl.textContent = state.fps.toFixed(1)
     const s = state.stats
     const lines = []
     lines.push(`stage ${state.stage}${state.detail ? ' — ' + state.detail : ''} · view ${state.view}${state.frontBundle ? ' · ' + state.frontBundle : ''}`)
@@ -942,6 +1206,7 @@ sudo -n ps -ww -eo pid,comm,args | awk '
     if (state.restoreMs) lines.push(`restore ${state.restoreMs} ms`)
     if (ring) lines.push(`ring ${ring.width}x${ring.height} stride=${ring.stride} seq=${state.seq} draws=${state.draws} fps=${state.fps} pagemap=${pagemapFetches}`)
     if (s) lines.push(`guest cpus=${s.cpus} uptime=${Math.round((s.uptimeMs || 0) / 1000)}s jit=${s.jit?.live ?? '?'}/${s.jit?.compiled ?? '?'}`)
+    if (state.m2w) lines.push(`m2w ready=${state.m2w.ready} batches=${state.m2w.batches} conns=${state.m2w.conns} gpu=${state.m2w.g?.stats?.batches ?? 0} draws=${state.m2w.g?.stats?.draws ?? 0}${state.m2w.error ? ' error' : ''}`)
     lines.push(`fs work files=${workFs?._files.size ?? 0} stats=${workCache.stat || 0} read=${(workCache.whole || 0) + (workCache.block || 0)}B`)
     lines.push(`fs runtime stats=${runtimeCache.stat || 0} list=${runtimeCache.list || 0} read=${(runtimeCache.whole || 0) + (runtimeCache.block || 0)}B`)
     statsEl.textContent = lines.join('\n')

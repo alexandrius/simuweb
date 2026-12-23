@@ -27512,6 +27512,7 @@ function displayNow(opt, log) {
 	}
 }
 var WorkerKernel = class {
+	memory = null;
 	cmdline = "";
 	distro = void 0;
 	memoryMiB = 0;
@@ -27756,6 +27757,7 @@ var WorkerKernel = class {
 				this.distro = m.distro;
 				this.memoryMiB = m.memoryMiB;
 				this.memory64 = m.memory64;
+				this.memory = m.memory ?? null;
 				this.#setStats(m.stats);
 				this.#disks = m.disks;
 				this.#skipped = m.skipped;

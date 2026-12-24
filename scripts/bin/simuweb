@@ -1,0 +1,176 @@
+#!/usr/bin/env node
+// SimuWeb developer CLI, added to PATH inside the in-tab terminal.
+//
+//   simuweb run <path/to/App.app>      deploy + launch in the active tab
+//   simuweb build [project] [flags]    xcodebuild for the iOS Simulator, then
+//                                      deploy + launch in the active tab
+//
+// Flags for `build`: --scheme NAME, --target NAME, --configuration NAME,
+// --derived-data DIR, --no-run. The tab is identified by SIMUWEB_TAB (set by
+// the terminal bridge); SIMUWEB_SERVER defaults to http://127.0.0.1:5192.
+import crypto from 'node:crypto'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { spawn } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
+const SERVER = (process.env.SIMUWEB_SERVER || `http://127.0.0.1:${process.env.PORT || 5192}`).replace(/\/$/, '')
+
+function usage() {
+  console.log(`usage:
+  simuweb run <path/to/App.app>
+  simuweb build [project-dir|Project.xcodeproj] [--scheme NAME | --target NAME]
+                [--configuration Release] [--derived-data DIR] [--no-run]
+
+Examples:
+  simuweb build samples/AnimationDemo
+  xcodebuild -project samples/UIKitDemo/UIKitDemo.xcodeproj -scheme UIKitDemo \\
+    -sdk iphonesimulator -configuration Release build
+  simuweb run build/Release-iphonesimulator/UIKitDemo.app`)
+}
+
+async function postJson(pathname, obj) {
+  let res
+  try {
+    res = await fetch(SERVER + pathname, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(obj),
+    })
+  } catch (e) {
+    throw new Error(`cannot reach SimuWeb server at ${SERVER}: ${e?.message || e}`)
+  }
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok || body.error) throw new Error(body.error || `HTTP ${res.status}`)
+  return body
+}
+
+async function runApp(appArg) {
+  if (!appArg) throw new Error('usage: simuweb run <path/to/App.app>')
+  let abs = path.resolve(process.cwd(), appArg)
+  try { abs = fs.realpathSync(abs) } catch { throw new Error(`no such path: ${appArg}`) }
+  if (!fs.existsSync(path.join(abs, 'Info.plist'))) throw new Error(`${abs} is not an app bundle (no Info.plist)`)
+  const res = await postJson('/live/run-app', { tab: process.env.SIMUWEB_TAB || '', path: abs })
+  console.log(`simuweb: running ${res.appName} (${res.files} files, ${(res.bytes / 1024).toFixed(0)} KiB) in tab ${String(res.tab).slice(0, 8)}…`)
+  return res
+}
+
+function findProject(input) {
+  if (!input) {
+    const here = fs.readdirSync(process.cwd()).filter((n) => n.endsWith('.xcodeproj'))
+    if (here.length === 1) return path.resolve(process.cwd(), here[0])
+    let samples = []
+    try {
+      samples = fs.readdirSync(path.join(ROOT, 'samples'))
+        .map((n) => path.join(ROOT, 'samples', n, `${n}.xcodeproj`))
+        .filter((p) => fs.existsSync(p))
+    } catch {}
+    const hint = samples.length ? `\nTry one of: ${samples.map((p) => path.relative(process.cwd(), p) || p).join(', ')}` : ''
+    throw new Error(`no project specified (run from a directory with one .xcodeproj, or pass one)${hint}`)
+  }
+  let p = path.resolve(process.cwd(), input)
+  if (!fs.existsSync(p)) throw new Error(`no such project path: ${input}`)
+  if (fs.statSync(p).isDirectory()) {
+    const projects = fs.readdirSync(p).filter((n) => n.endsWith('.xcodeproj'))
+    if (projects.length === 1) return path.join(p, projects[0])
+    if (!projects.length) throw new Error(`no .xcodeproj found in ${p}`)
+    throw new Error(`multiple projects in ${p}: ${projects.join(', ')} — pass one explicitly`)
+  }
+  if (!p.endsWith('.xcodeproj')) throw new Error(`not an .xcodeproj: ${p}`)
+  return p
+}
+
+function findBuiltApp(derived, configuration, preferredNames) {
+  const products = path.join(derived, 'Build', 'Products')
+  const direct = path.join(products, `${configuration}-iphonesimulator`)
+  const candidates = []
+  const scan = (dir) => {
+    let ents = []
+    try { ents = fs.readdirSync(dir, { withFileTypes: true }) } catch { return }
+    for (const ent of ents) {
+      if (!ent.isDirectory()) continue
+      const p = path.join(dir, ent.name)
+      if (ent.name.endsWith('.app')) {
+        if (fs.existsSync(path.join(p, 'Info.plist'))) {
+          try { candidates.push({ path: p, mtime: fs.statSync(p).mtimeMs }) } catch {}
+        }
+      } else scan(p)
+    }
+  }
+  scan(direct)
+  if (!candidates.length) scan(products)
+  if (!candidates.length) return null
+  for (const name of preferredNames) {
+    if (!name) continue
+    const exact = candidates.find((c) => path.basename(c.path) === `${name}.app`)
+    if (exact) return exact.path
+  }
+  candidates.sort((a, b) => b.mtime - a.mtime)
+  return candidates[0].path
+}
+
+async function build(args) {
+  const opts = { configuration: 'Release', scheme: null, target: null, derivedData: null, run: true, project: null }
+  const positional = []
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i]
+    if (a === '--no-run') opts.run = false
+    else if (a === '--help' || a === '-h') { usage(); return }
+    else if (a === '--configuration' || a === '-c') opts.configuration = args[++i]
+    else if (a.startsWith('--configuration=')) opts.configuration = a.slice('--configuration='.length)
+    else if (a === '--scheme') opts.scheme = args[++i]
+    else if (a.startsWith('--scheme=')) opts.scheme = a.slice('--scheme='.length)
+    else if (a === '--target') opts.target = args[++i]
+    else if (a.startsWith('--target=')) opts.target = a.slice('--target='.length)
+    else if (a === '--derived-data') opts.derivedData = args[++i]
+    else if (a.startsWith('--derived-data=')) opts.derivedData = a.slice('--derived-data='.length)
+    else if (a === '--project') opts.project = args[++i]
+    else if (a.startsWith('--project=')) opts.project = a.slice('--project='.length)
+    else if (a.startsWith('-')) throw new Error(`unknown flag: ${a}`)
+    else positional.push(a)
+  }
+  if (!opts.configuration) throw new Error('--configuration needs a value')
+  const project = findProject(opts.project || positional[0])
+  const projectName = path.basename(project).replace(/\.xcodeproj$/, '')
+  const derived = path.resolve(opts.derivedData || path.join(os.tmpdir(), 'simuweb-xcodebuild', crypto.createHash('sha1').update(project).digest('hex').slice(0, 12)))
+  fs.mkdirSync(derived, { recursive: true })
+  const productDir = path.join(derived, 'Build', 'Products', `${opts.configuration}-iphonesimulator`)
+  const xargs = ['-project', project, '-configuration', opts.configuration, '-sdk', 'iphonesimulator']
+  if (opts.scheme) {
+    xargs.push('-scheme', opts.scheme, '-derivedDataPath', derived)
+  } else if (opts.target) {
+    // xcodebuild only accepts -derivedDataPath together with -scheme; for a
+    // bare target, steer products and intermediates into the same tree.
+    xargs.push('-target', opts.target,
+      `CONFIGURATION_BUILD_DIR=${productDir}`,
+      `SYMROOT=${path.join(derived, 'Build', 'Sym')}`,
+      `OBJROOT=${path.join(derived, 'Build', 'Obj')}`)
+  } else {
+    xargs.push('-scheme', projectName, '-derivedDataPath', derived)
+  }
+  xargs.push('ARCHS=arm64', 'ONLY_ACTIVE_ARCH=YES', 'CODE_SIGNING_ALLOWED=NO', 'build')
+  console.log(`simuweb: xcodebuild ${xargs.join(' ')}`)
+  const code = await new Promise((resolve, reject) => {
+    const child = spawn('/usr/bin/xcodebuild', xargs, { cwd: process.cwd(), stdio: 'inherit' })
+    child.on('error', reject)
+    child.on('exit', (c, sig) => resolve(c == null ? (sig ? 128 : 1) : c))
+  })
+  if (code !== 0) throw new Error(`xcodebuild failed (exit ${code})`)
+  const app = findBuiltApp(derived, opts.configuration, [opts.scheme, opts.target, projectName])
+  if (!app) throw new Error(`xcodebuild finished but no .app was found under ${path.join(derived, 'Build/Products')}`)
+  console.log(`simuweb: built ${app}`)
+  if (opts.run) await runApp(app)
+}
+
+try {
+  const [cmd, ...rest] = process.argv.slice(2)
+  if (!cmd || cmd === 'help' || cmd === '--help' || cmd === '-h') { usage() }
+  else if (cmd === 'run') await runApp(rest[0])
+  else if (cmd === 'build') await build(rest)
+  else throw new Error(`unknown command: ${cmd}`)
+} catch (e) {
+  console.error(`simuweb: ${e?.message || e}`)
+  process.exitCode = 1
+}

@@ -16,6 +16,7 @@ import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { createRoots, handleFsRequest } from './browser-fs-core.mjs'
+import { createHostBridge } from './live-host-bridge.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const PUBLIC = path.join(ROOT, 'public')
@@ -256,6 +257,19 @@ async function readSnapshotHeader(file) {
   }
 }
 
+const bridge = createHostBridge({
+  root: ROOT,
+  port: PORT,
+  listAppFiles,
+  serveFile,
+  log: (line) => console.log(line),
+})
+const XTERM_VENDOR = {
+  '/live/vendor/xterm.js': path.join(ROOT, 'node_modules/@xterm/xterm/lib/xterm.js'),
+  '/live/vendor/xterm.css': path.join(ROOT, 'node_modules/@xterm/xterm/css/xterm.css'),
+  '/live/vendor/addon-fit.js': path.join(ROOT, 'node_modules/@xterm/addon-fit/lib/addon-fit.js'),
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
@@ -264,6 +278,7 @@ const server = http.createServer(async (req, res) => {
     if (await handleFsRequest(req, res, roots)) return
 
     const u = new URL(req.url || '/', 'http://x')
+    if (bridge.handleHttp(req, res, u)) return
     if (u.pathname === '/') {
       res.writeHead(302, { location: '/live.html' })
       res.end()
@@ -274,6 +289,10 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'content-type': 'application/json', 'content-length': body.length, 'cache-control': 'no-store' })
       res.end(body)
       return
+    }
+    if (XTERM_VENDOR[u.pathname]) {
+      if (!fs.existsSync(XTERM_VENDOR[u.pathname])) { res.writeHead(404); res.end('run npm install to provide xterm assets'); return }
+      return await serveFile(req, res, XTERM_VENDOR[u.pathname], { noStore: true })
     }
     if (u.pathname === '/live/builtin-app-file') {
       const file = resolveBuiltinAppFile(u.searchParams.get('name') || '', u.searchParams.get('path') || '')
@@ -357,6 +376,11 @@ const server = http.createServer(async (req, res) => {
   }
 })
 
+bridge.attachUpgrade(server)
+for (const sig of ['SIGINT', 'SIGTERM']) {
+  process.once(sig, () => { bridge.shutdown(); process.exit(0) })
+}
+
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`live-browser-server http://127.0.0.1:${PORT}/live.html`)
   console.log(`  work=${WORK}`)
@@ -365,4 +389,5 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(`  snapshot=${SNAPSHOT}`)
   console.log(`  cache=${CACHE}`)
   console.log(`  m2wState=${fs.existsSync(M2W_STATE) ? M2W_STATE : '(none)'}`)
+  console.log(`  terminal=ws://127.0.0.1:${PORT}/live/terminal (local shell + simuweb helper)`)
 })

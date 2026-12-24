@@ -42,6 +42,14 @@ No backend VM, no video streaming, and no HTML imitations of the apps: **UIKit D
   - **Deploy App** — pick a local iOS Simulator `.app` folder; it is copied into the tab's
     writable `/work` overlay, its `Info.plist` is rewritten for a free runtime slot, bind-mounted
     over that slot, added as a home icon, and launched through the lean host.
+  - **Terminal + `simuweb` build/run** — the `Terminal` button opens an xterm.js shell attached to
+    a real local PTY at the repo root (through a same-origin WebSocket, no extra host service).
+    `simuweb build samples/AnimationDemo` runs `xcodebuild` for the iOS Simulator (`arm64`,
+    `Release`), streams the build output in the terminal, and automatically copies, deploys and
+    launches the built `.app` in that tab. `simuweb run path/to/App.app` deploys an already-built
+    bundle; raw `xcodebuild` is available too. Re-running an app reuses its runtime slot and home
+    icon. The shell runs with your macOS user privileges for local development, so keep the
+    server bound to `127.0.0.1` and do not expose the port.
 - Instant Home overlay, fast resume of the current app, app switching, and a browser-drawn status
   bar over the app canvas plus an FPS badge (ring draw rate; shows `0.0` when idle/paused).
 - Real touch input through `simhid`, real CoreAnimation frames through the `SFBR` frame ring.
@@ -214,6 +222,16 @@ Browser tab (public/live.html)
   slot (`MobileSafari`, `Preferences`, `Shortcuts`, `Files`, `Reminders`) inside launchd_sim's
   mount namespace, adds a home icon, and launches it. Built-in `AnimationDemo.app` (`GPU Demo`) is
   the default deployable app; arbitrary local `.app` folders can be picked via **Deploy App**.
+- **Host terminal + xcodebuild bridge**: `scripts/live-host-bridge.mjs` handles the
+  same-origin WebSocket `/live/terminal` and relays it through `scripts/pty-relay.py` to a local
+  login shell (`cwd` = repo root; `scripts/bin` is on `PATH`). The server also holds a per-tab SSE
+  stream (`/live/run-events`) and endpoints used by `scripts/bin/simuweb`:
+  `POST /live/run-app`, `/live/host-app-manifest` and `/live/host-app-file`. `simuweb build`
+  invokes `xcodebuild -sdk iphonesimulator -derivedDataPath <temp>` and registers the resulting
+  `.app`; the tab receives the run event, fetches the bundle over HTTP and deploys it through the
+  normal slot pipeline above. xterm.js assets are served from `node_modules` at
+  `/live/vendor/{xterm.js,xterm.css,addon-fit.js}` (run `npm install`). This bridge is local
+  build-tool plumbing only and does not participate in guest GPU acceleration.
 
 ## Verification
 
@@ -235,6 +253,14 @@ Latest local iOS 27.3 (24C64) result with the WebGPU `m2w` snapshot (snapshots a
 - After the full flow: ~1.9 GiB guest RAM used / ~2.0 GiB available; the warm snapshot is
   2,701,745,040 bytes (41,221 chunks) with a 6,008,009-byte `.m2wgpu` sidecar; the restored
   `m2w` report has 0 dropped draws/dispatches/batches and 0 refusals/pipeline errors.
+
+In-page terminal / xcodebuild check (`node test/lean-terminal-build.mjs`):
+
+- Opens the xterm.js **Terminal**, verifies it is a real shell in the repo root with `simuweb`
+  and `xcodebuild` on `PATH`.
+- Runs `simuweb build samples/Playground`: `xcodebuild` succeeds in the terminal, the built `.app`
+  is automatically deployed into the `MobileSafari` slot and launched; `simuweb run` of the local
+  `Playground.app` kills and relaunches it in the same slot without duplicating the home icon.
 
 In-page app deployment / GPU animation check (`node test/lean-animation-deploy.mjs`):
 

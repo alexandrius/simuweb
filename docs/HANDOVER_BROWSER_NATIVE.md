@@ -384,6 +384,40 @@ synced display surfaces in `simfb.c`.
   shown) displays the ring frame rate from `state.fps`; it counts real ring
   draws, drops to `0.0` after 1.5 s without frames (e.g. paused/idle apps), and
   is updated by `updateStats()` every 500 ms.
+- **In-tab host terminal + xcodebuild run bridge.** The `Terminal` button opens
+  `#terminal-panel` with xterm.js (`@xterm/xterm`, `@xterm/addon-fit` served
+  from `node_modules` at `/live/vendor/*`). A same-origin WebSocket to
+  `/live/terminal?tab=…` is handled by `scripts/live-host-bridge.mjs`
+  (minimal RFC6455 server; validates `Origin` is localhost on the server port)
+  and relays through `scripts/pty-relay.py` to a real pty running the local
+  login shell with `cwd` = repo root, `SIMUWEB_TAB`, `SIMUWEB_SERVER` and
+  `scripts/bin` prepended to `PATH`. Input is sent as binary WebSocket frames
+  (or JSON resize control), output as binary frames; closing the socket closes
+  the shell's process group.
+  - `scripts/bin/simuweb` provides `simuweb run <App.app>` and
+    `simuweb build [project] [--scheme|--target|--configuration|--derived-data|--no-run]`.
+    `build` runs `/usr/bin/xcodebuild -project … -scheme … -configuration Release
+    -sdk iphonesimulator -derivedDataPath <tmp> ARCHS=arm64 ONLY_ACTIVE_ARCH=YES
+    CODE_SIGNING_ALLOWED=NO build` with inherited stdio (so output streams into
+    the terminal), locates the resulting `.app` under `Build/Products`, then
+    calls `run`.
+  - Each tab opens an EventSource `/live/run-events?tab=<tabId>` and exposes
+    its random `tabId` in `window.__live`; the terminal shell gets it as
+    `SIMUWEB_TAB`. `POST /live/run-app {tab, path}` registers the host `.app`
+    under an opaque id and pushes a `run` event; the page fetches
+    `/live/host-app-manifest?id=…` + `/live/host-app-file?id=…&path=…` and
+    passes the files to `deployAppBundle` with `reuseKey: host:<bundleId>`, so
+    rebuilding/relaunching an app reuses its runtime slot and home icon. The
+    slot's old process is killed (and waited for) before the new binary is
+    written/mounted.
+  - `simuweb run` from another terminal uses the most recently connected tab
+    when `SIMUWEB_TAB` is unset. This is local developer build tooling only;
+    the shell runs with the local macOS user's privileges, so keep the server
+    on `127.0.0.1` and never expose the port. Guest GPU acceleration remains
+    entirely in-browser.
+  - Tested by `node test/lean-terminal-build.mjs` (real shell echo/probe,
+    `simuweb build samples/Playground` -> xcodebuild -> auto-deploy/launch,
+    then `simuweb run` relaunch in the same slot with a new pid).
 - **Home is a pure browser overlay.** `goHome()` does not send the host's
   `goHome` command; it hides the app canvas behind the HTML home screen and
   remembers `guestFront = {bundle,pid}`. Returning to the same app confirms

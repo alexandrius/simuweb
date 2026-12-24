@@ -369,7 +369,10 @@ synced display surfaces in `simfb.c`.
   animation demo has a Pause/Resume button; while paused, frames and m2w batches
   stop completely. Its CoreAnimation animations settle at a steady ~29 fps in
   headless Chrome after the first-frame pipeline compile (28.6 fps measured over
-  8.1 s, 19 draws / 63 commands per frame).
+  8.1 s, 19 draws / 63 commands per frame). CoreAnimation drops layer animations
+  while a scene is backgrounded, so the demo rebuilds its scene and re-adds the
+  animations when it returns to the foreground; switching away and back keeps
+  it animating.
 - **Browser-drawn status bar over apps.** The host's status bar sometimes
   leaves the clock as a white box or drops it after partial updates, so the
   page draws its own crisp status bar (`#app-status`, matching the app's

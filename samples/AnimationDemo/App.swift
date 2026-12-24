@@ -51,6 +51,7 @@ class AnimationViewController: UIViewController {
     private var sceneActive = false
     private var userPaused = false
     private var treePaused = false
+    private var needsAnimationRebuild = false
 
     private let palette: [UIColor] = [
         UIColor(red: 0.24, green: 0.82, blue: 1.00, alpha: 1),
@@ -118,10 +119,22 @@ class AnimationViewController: UIViewController {
     }
 
     func setSceneActive(_ active: Bool) {
-        sceneActive = active
-        if active {
-            if !treePaused { /* already running */ }
+        if active && needsAnimationRebuild {
+            // CoreAnimation drops layer animations while the scene is in the
+            // background. Restore a running root clock and re-add the scene's
+            // animations before applying the user's Pause state.
+            needsAnimationRebuild = false
+            rootLayer.speed = 1
+            rootLayer.timeOffset = 0
+            rootLayer.beginTime = 0
+            if builtSize.width > 0 && builtSize.height > 0 {
+                buildScene(size: builtSize)
+            }
+            treePaused = false
+        } else if !active {
+            needsAnimationRebuild = true
         }
+        sceneActive = active
         applyPausedState()
     }
 
@@ -144,30 +157,22 @@ class AnimationViewController: UIViewController {
     }
 
     private func setLayerTreePaused(_ paused: Bool) {
+        // Pause and resume the root layer's local clock. Child layers inherit
+        // that clock, so walking/tweaking every sublayer (or resetting
+        // beginTime without compensating for the paused interval) can leave
+        // their repeating animations stuck after returning to the app.
         let now = CACurrentMediaTime()
-        func walk(_ layer: CALayer) {
-            if paused {
-                let pausedTime = layer.convertTime(now, from: nil)
-                layer.speed = 0
-                layer.timeOffset = pausedTime
-            } else {
-                layer.speed = 1
-                layer.timeOffset = 0
-                layer.beginTime = 0
-            }
-            for child in layer.sublayers ?? [] { walk(child) }
-        }
         if paused {
-            walk(rootLayer)
+            let pausedTime = rootLayer.convertTime(now, from: nil)
+            rootLayer.speed = 0
+            rootLayer.timeOffset = pausedTime
         } else {
-            // Resume from the top so child time conversions use the running clock.
-            func walkResume(_ layer: CALayer) {
-                layer.speed = 1
-                layer.timeOffset = 0
-                layer.beginTime = 0
-                for child in layer.sublayers ?? [] { walkResume(child) }
-            }
-            walkResume(rootLayer)
+            let pausedTime = rootLayer.timeOffset
+            rootLayer.speed = 1
+            rootLayer.timeOffset = 0
+            rootLayer.beginTime = 0
+            let sincePause = rootLayer.convertTime(now, from: nil) - pausedTime
+            rootLayer.beginTime = sincePause
         }
     }
 

@@ -115,7 +115,26 @@ try {
   await page.waitForFunction((d) => window.__live.draws > d, r1.draws, { timeout: 10000 })
   const r2 = await st()
   assert.ok(r2.draws > r1.draws, 'frames did not resume after Resume')
-  console.log('RESUMED draws', r1.draws, '->', r2.draws)
+  await page.waitForTimeout(1500)
+  const r3 = await st()
+  assert.ok(r3.draws > r2.draws + 2, 'animation stopped again after Resume')
+  console.log('RESUMED draws', r1.draws, '->', r2.draws, '->', r3.draws)
+
+  // 2b. Switching to another app and back must keep the GPU demo animating.
+  await page.locator('#home-indicator').click()
+  await page.waitForFunction(() => window.__live?.view === 'home', null, { timeout: 5000 })
+  await page.locator('.home-app', { hasText: 'SwiftUI Demo' }).first().click()
+  await page.waitForFunction(() => window.__live?.view === 'app' && window.__live?.frontBundle === 'com.apple.mobileslideshow', null, { timeout: 60000 })
+  await page.locator('#home-indicator').click()
+  await page.waitForFunction(() => window.__live?.view === 'home', null, { timeout: 5000 })
+  await page.locator('.home-app', { hasText: 'GPU Demo' }).first().click()
+  await page.waitForFunction(() => window.__live?.view === 'app' && window.__live?.frontBundle === 'com.apple.mobilesafari', null, { timeout: 60000 })
+  const w1 = await st()
+  await page.waitForTimeout(2500)
+  const w2 = await st()
+  assert.ok(w2.draws > w1.draws, 'frames did not advance after returning to GPU Demo')
+  assert.ok(w2.m2wBatches > w1.m2wBatches, 'm2w batches did not advance after returning to GPU Demo')
+  console.log('SWITCH_BACK draws', w1.draws, '->', w2.draws, 'm2w', w1.m2wBatches, '->', w2.m2wBatches)
 
   // 3. Deploy a local .app folder through the Deploy App file input.
   await page.locator('#home-indicator').click()

@@ -537,3 +537,149 @@ export function makeHttpFs({ root, writable = false, cacheStats }) {
   }
   return fs
 }
+
+// Writable 9p file system backed directly by the host workspace tree. Unlike
+// makeHttpFs (copy-on-write overlay), every mutation goes through the local
+// server's /fs/* POST endpoints so edits made by the in-guest terminal are
+// visible to Metro and the host workspace immediately.
+export function makeWorkspaceFs({ root = 'workspace' } = {}) {
+  const enc = encodeURIComponent
+  const err = (code, msg) => Object.assign(new Error(msg || code), { code })
+  const qs = (params) => {
+    const q = new URLSearchParams({ root })
+    for (const [k, v] of Object.entries(params || {})) if (v !== undefined && v !== null) q.set(k, String(v))
+    return q.toString()
+  }
+  async function readJson(url) {
+    const r = await fetch(url, { cache: 'no-store' })
+    if (!r.ok) throw err('EIO', `HTTP ${r.status}`)
+    const a = await r.json().catch(() => ({ error: 'EIO' }))
+    if (a?.error) throw err(a.error, a.detail || `${url}: ${a.error}`)
+    return a
+  }
+  function mapAttr(a) {
+    if (!a || a.error) throw err(a?.error || 'EIO', a?.detail || a?.error)
+    const dir = a.type === 'dir'
+    const t = a.mtimeMs ?? Date.now()
+    return {
+      type: a.type,
+      size: dir ? 4096 : (a.type === 'symlink' && a.target !== undefined ? a.target.length : (a.size ?? 0)),
+      mode: a.mode ?? (dir ? 0o755 : a.type === 'symlink' ? 0o777 : 0o644),
+      uid: 1000,
+      gid: 1000,
+      nlink: a.nlink ?? (dir ? 2 : 1),
+      ino: a.ino ?? 0,
+      ...(a.dev !== undefined ? { dev: a.dev } : {}),
+      atimeMs: a.atimeMs ?? t,
+      mtimeMs: t,
+      ctimeMs: a.ctimeMs ?? t,
+      version: a.version ?? t,
+      ...(a.target !== undefined ? { target: a.target } : {}),
+    }
+  }
+  const getattr = async (p) => mapAttr(await readJson(`/fs/stat?${qs({ path: p })}`))
+  const readRange = async (p, offset, length) => {
+    const r = await fetch(`/fs/read?${qs({ path: p, offset, length })}`, { cache: 'no-store' })
+    if (!r.ok) throw err('EIO', `read ${p}: HTTP ${r.status}`)
+    return new Uint8Array(await r.arrayBuffer())
+  }
+  const post = async (action, params, body, p) => {
+    const r = await fetch(`/fs/${action}?${qs(params)}`, { method: 'POST', body, cache: 'no-store' })
+    if (!r.ok) throw err('EIO', `POST ${action}: HTTP ${r.status}`)
+    const a = await r.json().catch(() => ({ error: 'EIO' }))
+    if (a?.error) throw err(a.error, a.detail || `${p || ''}: ${a.error}`)
+    return a
+  }
+  const setattrPath = async (p, attr) => {
+    const body = {}
+    if (attr.size !== undefined) body.size = attr.size
+    if (attr.mode !== undefined) body.mode = attr.mode
+    if (attr.mtimeMs !== undefined) body.mtimeMs = attr.mtimeMs
+    if (attr.atimeMs !== undefined) body.atimeMs = attr.atimeMs
+    await post('setattr', { path: p }, new TextEncoder().encode(JSON.stringify(body)), p)
+  }
+  function writeHandle(p, initialAttr) {
+    let cur = initialAttr
+    return {
+      getattr: async () => (cur = await getattr(p)),
+      read: async (offset, length) => readRange(p, offset, length),
+      write: async (offset, data) => {
+        const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data
+        const a = await post('write', { path: p, offset }, bytes, p)
+        cur = mapAttr(a)
+        return bytes.length
+      },
+      setattr: async (attr) => {
+        await setattrPath(p, attr)
+        cur = await getattr(p)
+      },
+      fsync: async () => {},
+      close: async () => {},
+    }
+  }
+  const fs = {
+    root,
+    async getattr(p) { return await getattr(p) },
+    async readdir(p) {
+      const a = await readJson(`/fs/list?${qs({ path: p })}`)
+      const base = p === '/' ? '' : p
+      return (a.entries || []).map((e) => ({
+        name: e.name,
+        type: e.type,
+        ino: e.ino ?? 0,
+        dev: e.dev,
+      }))
+    },
+    async readlink(p) {
+      const a = await readJson(`/fs/readlink?${qs({ path: p })}`)
+      if (a.target === undefined) throw err('EINVAL')
+      return a.target
+    },
+    async open(p, flags = {}) {
+      const writable = !!flags.write || !!flags.truncate || !!flags.append
+      if (writable) {
+        let attr = await getattr(p)
+        if (attr.type === 'dir') throw err('EISDIR')
+        if (flags.truncate) {
+          const a = await post('write', { path: p, offset: 0, truncate: 1 }, new Uint8Array(0), p)
+          attr = mapAttr(a)
+        }
+        return writeHandle(p, attr)
+      }
+      const attr = await getattr(p)
+      if (attr.type === 'dir') throw err('EISDIR')
+      return {
+        getattr: async () => getattr(p),
+        read: async (offset, length) => readRange(p, offset, length),
+        close: async () => {},
+      }
+    },
+    async create(p, mode) {
+      const a = await post('create', { path: p, mode: mode ?? 0o644 }, new Uint8Array(0), p)
+      return writeHandle(p, mapAttr(a))
+    },
+    async mkdir(p, mode) {
+      await post('mkdir', { path: p, mode: mode ?? 0o755 }, new Uint8Array(0), p)
+    },
+    async symlink(p, target) {
+      await post('symlink', { path: p, target }, new Uint8Array(0), p)
+    },
+    async remove(p, isDir) {
+      await post('remove', { path: p, dir: isDir ? 1 : 0 }, new Uint8Array(0), p)
+    },
+    async rename(from, to) {
+      await post('rename', { path: from, to }, new Uint8Array(0), from)
+    },
+    async link(target, p) {
+      await post('link', { path: p, target }, new Uint8Array(0), p)
+    },
+    async setattr(p, attr) {
+      await setattrPath(p, attr)
+    },
+    async statfs() {
+      return { bsize: 4096, blocks: 4 * 1024 * 1024, bfree: 1024 * 1024, bavail: 1024 * 1024, files: 1000000, ffree: 500000, namelen: 255 }
+    },
+    async close() {},
+  }
+  return fs
+}

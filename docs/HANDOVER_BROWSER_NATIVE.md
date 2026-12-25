@@ -1,8 +1,9 @@
-# Browser-native lean iOS app runner (updated 2026-12-24)
+# Browser-native lean iOS app runner (updated 2026-12-25)
 
 Each browser tab restores the warm **lean-host** snapshot in its own
 `WorkerKernel` (4 vCPUs, 4 GiB, shared transport, HTTP-backed `/work` +
-`/runtime` 9p mounts) and draws the **real SimFramebuffer ring** from guest RAM.
+`/runtime` 9p mounts, plus a writable `/workspace` mount in workspace mode) and
+draws the **real SimFramebuffer ring** from guest RAM.
 No server VM, no controller and no screenshot pipeline are involved in the
 normal path.
 
@@ -402,10 +403,25 @@ synced display surfaces in `simfb.c`.
   shown) displays the ring frame rate from `state.fps`; it counts real ring
   draws, drops to `0.0` after 1.5 s without frames (e.g. paused/idle apps), and
   is updated by `updateStats()` every 500 ms.
-- **In-tab host terminal + xcodebuild run bridge.** The `Terminal` button opens
-  `#terminal-panel` with xterm.js (`@xterm/xterm`, `@xterm/addon-fit` served
-  from `node_modules` at `/live/vendor/*`). A same-origin WebSocket to
-  `/live/terminal?tab=…` is handled by `scripts/live-host-bridge.mjs`
+- **In-tab workspace terminal (Linux guest PTY).** In default workspace mode
+  xterm.js (`@xterm/xterm`, `@xterm/addon-fit` served from `node_modules` at
+  `/live/vendor/*`) is connected directly to a real `PtySession` inside the WASM
+  Linux guest. Once the snapshot is live, `public/live.html` calls
+  `vm.spawn('/bin/bash', ['-i'], { cwd: '/workspace', user: 'user', cols, rows,
+  env: { TERM: 'xterm-256color', … } })`; `session.output` feeds xterm.js,
+  `session.write` sends keyboard input, `session.resize` updates `stty size`,
+  and **New shell** kills the old session and spawns a fresh one (no host shell
+  or `/live/terminal` WebSocket is used). `/workspace` is mounted by
+  `public/live-runtime.mjs` from `makeWorkspaceFs` (`public/live-fs.mjs`), a
+  writable 9p Fs backed directly by the local server's `/fs/*` GET/POST
+  endpoints rooted at `workspaces/ReactNativeDemo/`
+  (`scripts/browser-fs-core.mjs`); guest `create`/`write`/`rename`/`unlink`
+  operations write the host workspace files immediately, which is what the
+  Metro watcher and RN live reload observe.
+- **In-tab host terminal + xcodebuild run bridge (classic `?setup=0` mode).**
+  The `Terminal` button (classic layout) opens `#terminal-panel` with xterm.js.
+  A same-origin WebSocket to `/live/terminal?tab=…` is handled by
+  `scripts/live-host-bridge.mjs`
   (minimal RFC6455 server; validates `Origin` is localhost on the server port)
   and relays through `scripts/pty-relay.py` to a real pty running the local
   login shell with `cwd` = repo root, `SIMUWEB_TAB`, `SIMUWEB_SERVER` and
@@ -438,9 +454,9 @@ synced display surfaces in `simfb.c`.
     then `simuweb run` relaunch in the same slot with a new pid).
 - **Workspace landing page + React Native live reload.** `live.html` (no query) enters
   `workspace-mode`: CSS orders `#terminal-panel` as a left flex column (`order:-1`, clamp width
-  ~42vw) and leaves `#stage` (the phone) on the right; the terminal auto-connects with
-  `?cwd=workspace`, which the host bridge maps to `workspaces/ReactNativeDemo`. `?setup=0` (or
-  `?workspace=0`) keeps the classic home-screen layout/tests.
+  ~42vw) and leaves `#stage` (the phone) on the right. The left terminal auto-connects to the
+  in-browser Linux guest shell (above) in `/workspace`; `?setup=0` (or `?workspace=0`) keeps the
+  classic home-screen layout and its host `/live/terminal` build bridge.
   - `workspaces/ReactNativeDemo` is a React Native 0.89.1 project (sources, Podfile.lock,
     workspace, modified `SceneDelegate.swift`, `LiveTrapFix.c` and `RnFixes.m` tracked;
     node_modules/Pods/build gitignored). `scripts/build-rn-app.sh` builds a Release arm64
@@ -471,8 +487,8 @@ synced display surfaces in `simfb.c`.
   - Native shell still rebuilds on the host for now (`scripts/build-rn-app.sh`); moving
     `clang`/`swift-frontend`/`ld` into the WASM guest (option 1) remains the next step for native
     edits. JS/TS edits need no native rebuild. Verified end-to-end by `node test/lean-rn-live.mjs`
-    (workspace layout, RN boot, terminal edit of `App.tsx`, Metro/HBC resync, native reload and
-    repainted background).
+    (workspace layout, in-guest Linux shell probe in `/workspace`, RN boot, in-guest terminal edit
+    of `App.tsx`, Metro/HBC resync, native reload and repainted background).
 - **Home is a pure browser overlay.** `goHome()` does not send the host's
   `goHome` command; it hides the app canvas behind the HTML home screen and
   remembers `guestFront = {bundle,pid}`. Returning to the same app confirms

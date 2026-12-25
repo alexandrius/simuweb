@@ -84,6 +84,7 @@ export async function createLiveKernel({
   cacheUrl,
   workFs,
   runtimeFs,
+  workspaceFs,
   vk = true,
   onMemory,
   onLog,
@@ -134,6 +135,7 @@ export async function createLiveKernel({
     mounts: {
       '/work': { fs: workFs, readOnly: false },
       '/runtime': { fs: runtimeFs, readOnly: true },
+      ...(workspaceFs ? { '/workspace': { fs: workspaceFs, readOnly: false } } : {}),
     },
     vk,
     onOutput,

@@ -3,7 +3,8 @@
 // simulator (public/live.html). Each tab restores the warm iOS snapshot in its
 // own WorkerKernel and talks to this server only for:
 //   - static assets under public/
-//   - /fs/* 9p file operations on the work tree (writable) and iOS runtime (ro)
+//   - /fs/* 9p file operations on the work tree (writable), iOS runtime (ro),
+//     and workspace tree (writable; mounted as /workspace in workspace mode)
 //   - /live/snapshot  ranged reads of the warm snapshot (streamed into guest RAM)
 //   - /live/cache.img ranged reads of the snapshot's cache disk image
 //
@@ -102,7 +103,7 @@ const PORT = Number(process.env.PORT || 5192)
   }
 }
 
-const roots = createRoots({ workRoot: WORK, runtimeRoot: RUNTIME, metalRoot: METAL })
+const roots = createRoots({ workRoot: WORK, runtimeRoot: RUNTIME, metalRoot: METAL, workspaceRoot: RN_PROJECT })
 
 function listAppFiles(dir, rel = '') {
   let out = []
@@ -411,7 +412,7 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(`  snapshot=${SNAPSHOT}`)
   console.log(`  cache=${CACHE}`)
   console.log(`  m2wState=${fs.existsSync(M2W_STATE) ? M2W_STATE : '(none)'}`)
-  console.log(`  terminal=ws://127.0.0.1:${PORT}/live/terminal (local shell + simuweb helper)`)
+  console.log(`  classic terminal=ws://127.0.0.1:${PORT}/live/terminal (host shell + simuweb helper; ?setup=0)`)
   console.log(`  rnProject=${RN_PROJECT}${fs.existsSync(RN_PROJECT) ? '' : ' (missing)'} metroPort=${RN_METRO_PORT}`)
   rnLive.prewarm()
 })

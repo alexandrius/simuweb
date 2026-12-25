@@ -1,8 +1,8 @@
 // Workspace landing page smoke test:
-//   default page = terminal on the left + simulator on the right
+//   default page = in-browser Linux guest terminal on the left + simulator on the right
 //   prebuilt React Native app boots from a live Metro bundle synced into /work
-//   a shell command edits App.tsx (as a coding harness would), the app reloads
-//   live and the rendered screen changes.
+//   a shell command inside the guest edits /workspace/App.tsx (as a coding harness
+//   would), the app reloads live and the rendered screen changes.
 //
 //   node test/lean-rn-live.mjs
 //
@@ -62,19 +62,38 @@ try {
   assert.ok(boxes.cls.includes('workspace-mode'), 'workspace mode class missing')
   console.log('WORKSPACE_LAYOUT_OK', Math.round(boxes.term.width), Math.round(boxes.stage.width))
 
-  // 2. Prebuilt RN app boots and renders.
+  // 2. Terminal is the in-browser Linux guest shell in /workspace (not the host shell).
+  const termMeta = await page.evaluate(() => ({
+    kind: window.__live.terminalKind,
+    subtitle: document.getElementById('term-subtitle').textContent,
+  }))
+  assert.equal(termMeta.kind, 'guest-linux', 'workspace terminal is not the guest Linux shell')
+  assert.match(termMeta.subtitle, /Linux guest shell/i, 'terminal subtitle does not describe the guest shell: ' + termMeta.subtitle)
+  await typeCmd('echo GUEST_TERM_$(id -un)_$(pwd); uname -s')
+  await page.waitForFunction(() => {
+    const t = window.__live.getTerminalText?.() || ''
+    return t.includes('GUEST_TERM_user_/workspace') && /\bLinux\b/.test(t)
+  }, null, { timeout: 15000 })
+  console.log('GUEST_TERMINAL_OK', JSON.stringify(termMeta))
+
+  // 3. Prebuilt RN app boots and renders.
   await page.waitForFunction(() => window.__live?.view === 'app' && window.__live?.frontBundle === 'com.apple.mobilesafari', null, { timeout: 120000 })
   const boot = await st()
   assert.ok(boot.frontPid > 0, 'RN app has no pid')
-  await page.waitForTimeout(2500)
+  await page.waitForFunction((prev) => (window.__live?.draws ?? 0) > prev, boot.draws, { timeout: 20000 })
   const before = await st()
   assert.ok(before.draws > boot.draws, 'RN app did not paint frames')
   assert.ok(before.rn.version, 'RN version missing')
-  const bgBefore = await samplePixel(0.5, 0.08)
+  let bgBefore = await samplePixel(0.5, 0.08)
+  const paintDeadline = Date.now() + 15000
+  while (!near(bgBefore, [7, 17, 31], 24) && Date.now() < paintDeadline) {
+    await page.waitForTimeout(250)
+    bgBefore = await samplePixel(0.5, 0.08)
+  }
   assert.ok(near(bgBefore, [7, 17, 31], 24), 'RN root background did not paint: ' + JSON.stringify(bgBefore))
   console.log('RN_APP_LAUNCHED', JSON.stringify({ pid: boot.frontPid, draws: before.draws, rn: before.rn.status, bg: bgBefore }))
 
-  // 3. Simulate a harness editing App.tsx from the in-tab terminal.
+  // 4. Simulate a harness editing /workspace/App.tsx from the in-guest terminal.
   const marker = 'LIVE_RELOAD_' + Date.now()
   await typeCmd(`perl -pi -e 's/React Native/${marker}/; s/#07111f/#3a0a5a/' App.tsx`)
   await page.waitForFunction(() => window.__live?.rn?.reloads >= 1, null, { timeout: 60000 })

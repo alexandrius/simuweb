@@ -217,7 +217,7 @@
       </div>
     </div>
     <div id="status">booting…</div>
-    <button id="term-toggle" title="Toggle host terminal (local shell)" aria-label="Toggle host terminal">Terminal</button>
+    <button id="term-toggle" title="Toggle terminal" aria-label="Toggle terminal">Terminal</button>
     <button id="panel-toggle" title="Toggle logs">Logs</button>
   </div>
   <aside id="panel">
@@ -232,7 +232,7 @@
     <div id="stats"></div>
   </aside>
   <aside id="terminal-panel">
-    <header><b>Terminal</b><span id="term-subtitle">local shell · repo root · xcodebuild ready</span>
+    <header><b>Terminal</b><span id="term-subtitle">starting terminal…</span>
       <span style="margin-left:auto;display:flex;gap:6px">
         <button id="term-reconnect" title="Start a fresh shell">New shell</button>
         <button id="term-clear" title="Clear scrollback">Clear</button>
@@ -244,14 +244,14 @@
       <span id="rn-status">Live reload: starting…</span>
       <code id="hint-build" title="Click to run">simuweb build samples/AnimationDemo</code>
       <code id="hint-run" title="Click to run">simuweb run artifacts/demo-apps/Playground.app</code>
-      <span style="margin-left:auto;color:#657086">xcodebuild + auto-deploy into this tab</span>
+      <span id="hint-note" style="margin-left:auto;color:#657086">xcodebuild + auto-deploy into this tab</span>
     </div>
   </aside>
 </div>
 <script src="/live/vendor/xterm.js"></script>
 <script src="/live/vendor/addon-fit.js"></script>
 <script type="module">
-  import { makeHttpFs } from './live-fs.mjs'
+  import { makeHttpFs, makeWorkspaceFs } from './live-fs.mjs'
   import { createLiveKernel, findSimfbRing } from './live-runtime.mjs'
   import { setupGuest } from './live-guest.mjs'
   import { loadLiveM2wAssets, startLiveM2w } from './live-m2w.mjs'
@@ -262,6 +262,7 @@
   const state = window.__live = {
     stage: 'starting', text: '', error: null, frames: 0, draws: 0, fps: 0,
     workspaceMode,
+    terminalKind: workspaceMode ? 'guest-linux' : 'host',
     rn: { version: null, token: null, status: 'idle', reloads: 0, lastError: null, seq: 0 },
     tabId: (globalThis.crypto?.randomUUID?.() || ('tab-' + Math.random().toString(36).slice(2) + Date.now().toString(36))),
     ring: null, seq: 0, webgpu: !!navigator.gpu, adapter: null, isolated: crossOriginIsolated,
@@ -317,7 +318,7 @@
   let lastSeq = -1, lastSeqAt = 0, drawCount = 0, fpsWindow = []
   let ringPfn = null, ringVaddr = null, pagemapBusy = false, pagemapFetches = 0, nextPagemapAt = 0, idleRefreshDone = false
   let bbPid = null, ldPid = null
-  let vm = null, workFs = null, runtimeFs = null
+  let vm = null, workFs = null, runtimeFs = null, workspaceFs = null
 
   const b64ToBytes = (b64) => {
     const bin = atob(b64)
@@ -1075,7 +1076,7 @@ while (defined(my $line = <STDIN>)) {
     document.body.classList.toggle('logs-open')
   })
 
-  // ---------- host shell terminal + simuweb run/build bridge ----------
+  // ---------- terminal (guest workspace shell / classic host shell) + run bridge ----------
   let hostRunQueue = Promise.resolve()
   function connectRunEvents() {
     if (!window.EventSource) return
@@ -1116,8 +1117,19 @@ while (defined(my $line = <STDIN>)) {
   }
 
   let term = null, termFit = null, termWs = null, termPending = []
+  let guestTerm = null, guestTermReader = null, guestTermConnecting = false, guestTermSeq = 0
   const termEncoder = new TextEncoder()
+
   function termSend(data) {
+    if (workspaceMode) {
+      if (guestTerm && !guestTerm.done) {
+        guestTerm.write(data).catch((e) => log('[terminal] write failed: ' + (e?.message || e), 'err'))
+      } else {
+        termPending.push(data)
+        if (!guestTermConnecting) connectTerminal()
+      }
+      return
+    }
     if (termWs && termWs.readyState === 1) {
       termWs.send(termEncoder.encode(data))
     } else {
@@ -1126,21 +1138,111 @@ while (defined(my $line = <STDIN>)) {
     }
   }
   function sendTermResize() {
-    if (term && termWs?.readyState === 1) termWs.send(JSON.stringify({ type: 'resize', cols: term.cols, rows: term.rows }))
+    if (!term) return
+    if (workspaceMode) {
+      if (guestTerm && !guestTerm.done) {
+        try { guestTerm.resize(term.cols, term.rows) } catch {}
+      }
+      return
+    }
+    if (termWs?.readyState === 1) termWs.send(JSON.stringify({ type: 'resize', cols: term.cols, rows: term.rows }))
   }
   function fitTerminal() {
     if (!term || !termFit) return
     try { termFit.fit() } catch {}
     sendTermResize()
   }
+  function stopGuestTerm() {
+    const old = guestTerm
+    guestTerm = null
+    try { guestTermReader?.cancel() } catch {}
+    guestTermReader = null
+    if (old) {
+      try { old.kill('SIGHUP') } catch {}
+      setTimeout(() => { try { old.close?.().catch?.(() => {}) } catch {} }, 250)
+    }
+  }
+  async function connectGuestTerminal() {
+    if (!term) return
+    const gen = ++guestTermSeq
+    guestTermConnecting = true
+    state.terminalConnected = false
+    state.terminalError = null
+    stopGuestTerm()
+    try {
+      while ((state.stage !== 'live' && state.stage !== 'error') || (!vm && state.stage !== 'error')) {
+        if (gen !== guestTermSeq) return
+        await sleep(100)
+      }
+      if (gen !== guestTermSeq) return
+      if (!vm) throw new Error(state.error || 'guest kernel did not start')
+      const session = await vm.spawn('/bin/bash', ['-i'], {
+        cols: Math.max(2, term.cols || 80),
+        rows: Math.max(1, term.rows || 24),
+        cwd: '/workspace',
+        user: 'user',
+        env: { TERM: 'xterm-256color', COLORTERM: 'truecolor', LANG: 'C.UTF-8', HOME: '/home/user' },
+        timeout: 20000,
+      })
+      if (gen !== guestTermSeq) {
+        try { session.kill('SIGHUP') } catch {}
+        return
+      }
+      guestTerm = session
+      guestTermConnecting = false
+      state.terminalConnected = true
+      state.terminalError = null
+      state.guestTermPid = session.pid
+      state.guestTermPts = session.pts
+      log(`[terminal] in-browser guest shell ready: pid=${session.pid} pts=${session.pts} /bin/bash in /workspace`, 'ok')
+      const reader = session.output.getReader()
+      guestTermReader = reader
+      ;(async () => {
+        try {
+          for (;;) {
+            const { value, done } = await reader.read()
+            if (done) break
+            if (guestTerm === session && term && value?.length) term.write(value)
+          }
+        } catch (e) {
+          if (guestTerm === session) log('[terminal] guest output error: ' + (e?.message || e), 'err')
+        }
+      })()
+      session.ended.then((end) => {
+        if (guestTerm !== session) return
+        guestTerm = null
+        guestTermReader = null
+        state.terminalConnected = false
+        const why = end.type === 'exit' ? `exit ${end.code}` : end.type === 'signal' ? `signal ${end.signal}` : String(end.type)
+        try { term?.write(`\r\n\x1b[33m[guest shell ended (${why}) — press New shell]\x1b[0m\r\n`) } catch {}
+      }, (e) => {
+        if (guestTerm !== session) return
+        guestTerm = null
+        guestTermReader = null
+        state.terminalConnected = false
+        state.terminalError = String(e?.message || e)
+        try { term?.write(`\r\n\x1b[31m[guest shell error: ${state.terminalError}]\x1b[0m\r\n`) } catch {}
+      })
+      for (const data of termPending.splice(0)) {
+        guestTerm.write(data).catch((e) => log('[terminal] write failed: ' + (e?.message || e), 'err'))
+      }
+    } catch (e) {
+      if (gen !== guestTermSeq) return
+      guestTermConnecting = false
+      state.terminalConnected = false
+      state.terminalError = String(e?.message || e)
+      log('[terminal] guest shell failed: ' + (e?.stack || e), 'err')
+      try { term?.write(`\r\n\x1b[31m[guest shell unavailable: ${state.terminalError}]\x1b[0m\r\n`) } catch {}
+    }
+  }
   function connectTerminal() {
     if (!term) return
+    if (workspaceMode) { connectGuestTerminal(); return }
     const old = termWs
     termWs = null
     if (old) { try { old.onclose = null; old.close() } catch {} }
     const proto = location.protocol === 'https:' ? 'wss' : 'ws'
-    const cwdParam = workspaceMode ? '&cwd=workspace' : ''
-    const ws = new WebSocket(`${proto}://${location.host}/live/terminal?tab=${encodeURIComponent(state.tabId)}&cols=${term.cols}&rows=${term.rows}${cwdParam}`)
+    const ws = new WebSocket(`${proto}://${location.host}/live/terminal?tab=${encodeURIComponent(state.tabId)}&cols=${term.cols}&rows=${term.rows}`)
     termWs = ws
     ws.binaryType = 'arraybuffer'
     ws.onopen = () => {
@@ -1182,9 +1284,7 @@ while (defined(my $line = <STDIN>)) {
     termFit = new FitCtor()
     term.loadAddon(termFit)
     term.open($('terminal'))
-    term.onData((data) => {
-      if (termWs?.readyState === 1) termWs.send(termEncoder.encode(data))
-    })
+    term.onData((data) => termSend(data))
     term.onResize(() => sendTermResize())
     state.term = term
     state.getTerminalText = () => {
@@ -1195,6 +1295,7 @@ while (defined(my $line = <STDIN>)) {
       while (out.length && !out[out.length - 1]) out.pop()
       return out.join('\n')
     }
+    if (workspaceMode) term.write('\x1b[2m[connecting to in-browser Linux guest shell…]\x1b[0m\r\n')
     connectTerminal()
     return term
   }
@@ -1311,7 +1412,7 @@ while (defined(my $line = <STDIN>)) {
       const info = await fetch('/live/rn/info', { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).catch(() => null)
       if (info?.name) {
         const sub = $('term-subtitle')
-        if (sub) sub.textContent = `${info.name} · live reload · harness edits appear live`
+        if (sub) sub.textContent = `${info.name} · in-browser Linux guest shell · /workspace · edits live-reload`
       }
     } catch {}
     let version = null
@@ -1411,8 +1512,10 @@ sudo -n ps -ww -eo pid,comm,args | awk '
     setStage('creating filesystems', 'HTTP base + in-memory overlay')
     workFs = makeHttpFs({ root: 'work', writable: true, cacheStats: workCache })
     runtimeFs = makeHttpFs({ root: 'runtime', writable: false, cacheStats: runtimeCache })
+    if (workspaceMode) workspaceFs = makeWorkspaceFs({ root: 'workspace' })
     state.workFs = workFs
     state.runtimeFs = runtimeFs
+    state.workspaceFs = workspaceFs
     let m2wAssets = null
     if (params.get('m2w') !== '0') {
       try {
@@ -1424,7 +1527,7 @@ sudo -n ps -ww -eo pid,comm,args | awk '
     setStage('restoring snapshot', 'streaming guest RAM into worker')
     const tRestore = performance.now()
     const res = await createLiveKernel({
-      workFs, runtimeFs,
+      workFs, runtimeFs, workspaceFs,
       vk: true,
       onMemory: (m) => {
         memory = m
@@ -1560,8 +1663,17 @@ sudo -n ps -ww -eo pid,comm,args | awk '
 
   if (workspaceMode) {
     document.body.classList.add('terminal-open')
+    $('term-subtitle').textContent = 'in-browser Linux guest shell · /workspace · live reload'
+    $('hint-note').textContent = 'guest edits → Metro live reload'
+    $('term-toggle').title = 'Toggle in-browser guest terminal'
+    $('term-toggle').setAttribute('aria-label', 'Toggle in-browser guest terminal')
+    $('term-reconnect').title = 'Start a fresh in-guest shell'
     ensureTerminal()
     requestAnimationFrame(() => { fitTerminal(); term?.focus() })
+  } else {
+    $('term-subtitle').textContent = 'local shell · repo root · xcodebuild ready'
+    $('term-toggle').title = 'Toggle host terminal (local shell)'
+    $('term-toggle').setAttribute('aria-label', 'Toggle host terminal')
   }
   connectRunEvents()
   main().catch((e) => {

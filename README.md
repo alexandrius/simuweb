@@ -26,7 +26,7 @@ No backend VM, no video streaming, and no HTML imitations of the apps: **UIKit D
 
 ![SimuWeb workspace — browser-native iOS app runner](docs/screenshot.png)
 
-*The default workspace landing page: a real terminal on the left and the browser-native simulator on the right. The HTML/CSS home screen launches real Xcode-built UIKit, SwiftUI and GPU demos plus the prebuilt React Native `RN Live` workspace app.*
+*The default workspace landing page: an in-browser Linux guest terminal on the left and the browser-native simulator on the right. The HTML/CSS home screen launches real Xcode-built UIKit, SwiftUI and GPU demos plus the prebuilt React Native `RN Live` workspace app.*
 
 ## What runs today
 
@@ -34,14 +34,16 @@ No backend VM, no video streaming, and no HTML imitations of the apps: **UIKit D
 
 - `public/live.html` restores a warm snapshot in a worker thread (4 vCPUs, 4 GiB guest RAM, shared
   memory/WebGPU) and talks to the guest over HTTP 9p.
-- **Workspace landing page (default `live.html`)**: terminal on the left, simulator on the right.
-  It opens the prebuilt React Native shell (`artifacts/prebuilt/ReactNativeDemo.app`) in the
-  simulator and starts the host shell in `workspaces/ReactNativeDemo/`. Run any coding harness or
-  log in to the CLI of your choice there; when a harness/editor saves JS/TS files, a local Metro
-  watcher rebuilds the iOS bundle, the page syncs `/work/rn/index.bundle` + `/work/rn/reload.token`
-  into the WASM guest, and the app's native `SceneDelegate` calls React Native's reload command.
-  Edits land on screen without rebuilding the native app and without leaving the tab. Add
-  `?setup=0` (or `?workspace=0`) for the classic home-screen test layout instead.
+- **Workspace landing page (default `live.html`)**: in-browser Linux guest terminal on the left,
+  simulator on the right. It opens the prebuilt React Native shell
+  (`artifacts/prebuilt/ReactNativeDemo.app`) in the simulator and starts a real `bash` PTY **inside
+  the WASM Linux guest**, with `cwd=/workspace`. `/workspace` is a writable 9p mount of
+  `workspaces/ReactNativeDemo/`: edits made in the guest shell (or by a coding harness/editor on
+  the host) land in the same files. When JS/TS files change, a local Metro watcher rebuilds the
+  iOS bundle, the page syncs `/work/rn/index.bundle` + `/work/rn/reload.token` into the WASM
+  guest, and the app's native `SceneDelegate` calls React Native's reload command. Edits land on
+  screen without rebuilding the native app and without leaving the tab. Add `?setup=0` (or
+  `?workspace=0`) for the classic home-screen test layout instead.
 - Fake HTML home screen with real app tiles:
   - **UIKit Demo** (`com.apple.Batteries`) — tap counter, Push Page / Back navigation.
   - **SwiftUI Demo** (`com.apple.mobileslideshow`) — Increment counter, Open Detail page, Back.
@@ -50,15 +52,20 @@ No backend VM, no video streaming, and no HTML imitations of the apps: **UIKit D
   - **Deploy App** — pick a local iOS Simulator `.app` folder; it is copied into the tab's
     writable `/work` overlay, its `Info.plist` is rewritten for a free runtime slot, bind-mounted
     over that slot, added as a home icon, and launched through the lean host.
-  - **Terminal + `simuweb` build/run** — an xterm.js shell attached to a real local PTY
-    (through a same-origin WebSocket, no extra host service). In workspace mode it fills the left
-    pane with cwd `workspaces/ReactNativeDemo`; in the classic `?setup=0` layout it opens from the
-    `Terminal` button at the repo root. `simuweb build samples/AnimationDemo` runs `xcodebuild` for
-    the iOS Simulator (`arm64`, `Release`), streams build output into the terminal, and
-    automatically copies, deploys and launches the built `.app` in that tab. `simuweb run
-    path/to/App.app` deploys an already-built bundle; raw `xcodebuild` is available too. Re-running
-    an app reuses its runtime slot and home icon. The shell runs with your macOS user privileges
-    for local development, so keep the server bound to `127.0.0.1` and do not expose the port.
+  - **Terminal (xterm.js)** — two backing PTYs:
+    - **Default workspace mode**: the terminal is a real Linux PTY inside the browser's WASM guest
+      (`vm.spawn('/bin/bash', …)`, `cwd=/workspace`), not a local host shell. Output streams into
+      xterm.js, input and resize events go back over vsock/kwtty, and `/workspace` writes go
+      straight to `workspaces/ReactNativeDemo/` (writable HTTP-backed 9p mount) so Metro/RN live
+      reload picks them up immediately. **New shell** starts a fresh in-guest shell.
+    - **Classic `?setup=0` / `?workspace=0`**: the `Terminal` button opens a local host PTY at the
+      repo root over a same-origin WebSocket. `simuweb build samples/AnimationDemo` runs
+      `xcodebuild` for the iOS Simulator (`arm64`, `Release`), streams build output into the
+      terminal, and automatically copies, deploys and launches the built `.app` in that tab.
+      `simuweb run path/to/App.app` deploys an already-built bundle; raw `xcodebuild` is available
+      too. Re-running an app reuses its runtime slot and home icon. This classic host shell runs
+      with your macOS user privileges, so keep the server bound to `127.0.0.1` and do not expose
+      the port.
 - Instant Home overlay, fast resume of the current app, app switching, and a browser-drawn status
   bar over the app canvas plus an FPS badge (ring draw rate; shows `0.0` when idle/paused).
 - Real touch input through `simhid`, real CoreAnimation frames through the `SFBR` frame ring.
@@ -255,9 +262,17 @@ Browser tab (public/live.html)
   slot (`MobileSafari`, `Preferences`, `Shortcuts`, `Files`, `Reminders`) inside launchd_sim's
   mount namespace, adds a home icon, and launches it. Built-in `AnimationDemo.app` (`GPU Demo`) is
   the default deployable app; arbitrary local `.app` folders can be picked via **Deploy App**.
-- **Host terminal + xcodebuild bridge**: `scripts/live-host-bridge.mjs` handles the
-  same-origin WebSocket `/live/terminal` and relays it through `scripts/pty-relay.py` to a local
-  login shell (`cwd` = repo root; `scripts/bin` is on `PATH`). The server also holds a per-tab SSE
+- **In-browser workspace terminal**: in default workspace mode `public/live.html` spawns
+  `/bin/bash -i` as a PTY in the WASM Linux guest (`vm.spawn`, `cwd=/workspace`, user `user`) and
+  connects xterm.js output/input/resize directly to that `PtySession`; no host shell or WebSocket
+  is involved. `/workspace` is a writable 9p mount (`makeWorkspaceFs` in `public/live-fs.mjs`)
+  whose reads and mutations go through the local server's `/fs/*` GET/POST endpoints rooted at
+  `workspaces/ReactNativeDemo/` (`scripts/browser-fs-core.mjs`), mounted by
+  `public/live-runtime.mjs`. Guest writes reach the host workspace immediately, so Metro's watcher
+  and React Native live reload see them.
+- **Host terminal + xcodebuild bridge (classic `?setup=0` mode)**: `scripts/live-host-bridge.mjs`
+  handles the same-origin WebSocket `/live/terminal` and relays it through `scripts/pty-relay.py`
+  to a local login shell (`cwd` = repo root; `scripts/bin` is on `PATH`). The server also holds a per-tab SSE
   stream (`/live/run-events`) and endpoints used by `scripts/bin/simuweb`:
   `POST /live/run-app`, `/live/host-app-manifest` and `/live/host-app-file`. `simuweb build`
   invokes `xcodebuild -sdk iphonesimulator -derivedDataPath <temp>` and registers the resulting
@@ -289,16 +304,17 @@ Latest local iOS 27.3 (24C64) result with the WebGPU `m2w` snapshot (snapshots a
 
 React Native live workspace check (`node test/lean-rn-live.mjs`):
 
-- Default `/live.html` opens with the xterm terminal left of the simulator stage and the prebuilt
-  RN app running on the right.
-- Editing `App.tsx` from the in-tab terminal (as a harness would) changes the Metro fingerprint,
-  syncs the new bundle, triggers the native reload watcher, and repaints the simulator with the
-  edited UI.
+- Default `/live.html` opens with the in-browser Linux guest xterm terminal left of the simulator
+  stage and the prebuilt RN app running on the right. The test verifies the terminal is the guest
+  Linux shell (`uname -s` → `Linux`, `id -un` → `user`, `cwd` → `/workspace`).
+- Editing `App.tsx` from the in-guest terminal (as a harness would) changes the host workspace
+  file, updates the Metro fingerprint, syncs the new bundle, triggers the native reload watcher,
+  and repaints the simulator with the edited UI.
 
-In-page terminal / xcodebuild check (`node test/lean-terminal-build.mjs`):
+Classic in-page host terminal / xcodebuild check (`node test/lean-terminal-build.mjs`, `?setup=0`):
 
-- Opens the xterm.js **Terminal**, verifies it is a real shell in the repo root with `simuweb`
-  and `xcodebuild` on `PATH`.
+- Opens the xterm.js **Terminal**, verifies it is a real local shell in the repo root with
+  `simuweb` and `xcodebuild` on `PATH`.
 - Runs `simuweb build samples/Playground`: `xcodebuild` succeeds in the terminal, the built `.app`
   is automatically deployed into the `MobileSafari` slot and launched; `simuweb run` of the local
   `Playground.app` kills and relaunches it in the same slot without duplicating the home icon.
@@ -325,7 +341,7 @@ earlier v22 compositor/perf notes.
 public/              live runner (live.html, live-*.mjs), unkernel open-source assets,
                      legacy unkernel/QEMU pages
 samples/             Xcode projects: UIKitDemo, SwiftUIDemo, AnimationDemo, Playground
-workspaces/          editable app workspaces opened by the browser terminal (ReactNativeDemo)
+workspaces/          editable app workspaces mounted at /workspace in the in-browser guest terminal (ReactNativeDemo)
 scripts/             lean host, demo app build, snapshot pipeline, live server, x86sim patches
 docs/                architecture, handovers, roadmap, patches/ (x86sim shim patches)
 test/                Playwright tests and fixtures

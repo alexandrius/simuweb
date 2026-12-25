@@ -1,4 +1,4 @@
-// In-tab host terminal + xcodebuild -> auto-deploy smoke test:
+// Classic in-tab host terminal (?setup=0) + xcodebuild -> auto-deploy smoke test:
 //   open Terminal panel -> real local shell over WebSocket -> `simuweb build`
 //   runs xcodebuild for the iOS Simulator, ships the .app to this tab, deploys
 //   and launches it; `simuweb run` relaunches in the reused slot.

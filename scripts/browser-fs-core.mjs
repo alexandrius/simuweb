@@ -53,11 +53,12 @@ function runtimeIdentity(pathStr, hostIno, hostDev) {
   return { ino: hostIno, dev }
 }
 
-export function createRoots({ workRoot, runtimeRoot, metalRoot }) {
+export function createRoots({ workRoot, runtimeRoot, metalRoot, workspaceRoot }) {
   const roots = {}
   if (workRoot) roots.work = path.resolve(workRoot)
   if (runtimeRoot) roots.runtime = path.resolve(runtimeRoot)
   if (metalRoot) roots.metal = path.resolve(metalRoot)
+  if (workspaceRoot) roots.workspace = path.resolve(workspaceRoot)
   return roots
 }
 
@@ -203,10 +204,114 @@ function json(res, v, code = 200) {
   res.end(b)
 }
 
-// Handles /fs/stat, /fs/list, /fs/readlink and /fs/read. Returns true when handled.
+async function readBody(req, limit = 64 * 1024 * 1024) {
+  const chunks = []
+  let total = 0
+  for await (const chunk of req) {
+    total += chunk.length
+    if (total > limit) throw Object.assign(new Error('request body too large'), { code: 'EFBIG' })
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks)
+}
+
+async function handleWorkspaceWrite(req, res, roots, u) {
+  if (!roots.workspace) { json(res, { error: 'ENOSYS' }, 503); return }
+  const action = u.pathname.slice(4)
+  const rel = u.searchParams.get('path') || '/'
+  const full = safe(roots, 'workspace', rel)
+  if (!full) { json(res, { error: 'EACCES' }); return }
+  const target = (key) => safe(roots, 'workspace', u.searchParams.get(key) || '/')
+  const reply = async (attrPath) => {
+    if (!attrPath) { json(res, { ok: true }); return }
+    const a = await stat(roots, 'workspace', attrPath)
+    json(res, a)
+  }
+  try {
+    switch (action) {
+      case 'write': {
+        const offset = Math.max(0, Number(u.searchParams.get('offset') || 0))
+        const truncate = u.searchParams.get('truncate') === '1'
+        const data = await readBody(req)
+        const fh = await fsp.open(full, truncate ? 'w' : 'r+')
+        try {
+          if (truncate) await fh.truncate(0)
+          if (data.length) await fh.write(data, 0, data.length, offset)
+        } finally { await fh.close() }
+        await reply(rel)
+        return
+      }
+      case 'create': {
+        const mode = Number(u.searchParams.get('mode') || 0o644) & 0o7777
+        const fh = await fsp.open(full, 'wx', mode || 0o644)
+        await fh.close()
+        await reply(rel)
+        return
+      }
+      case 'mkdir': {
+        const mode = Number(u.searchParams.get('mode') || 0o755) & 0o7777
+        await fsp.mkdir(full, { mode: mode || 0o755 })
+        await reply(rel)
+        return
+      }
+      case 'remove': {
+        if (u.searchParams.get('dir') === '1') await fsp.rmdir(full)
+        else await fsp.unlink(full)
+        await reply(null)
+        return
+      }
+      case 'rename': {
+        const toFull = target('to')
+        if (!toFull) { json(res, { error: 'EACCES' }); return }
+        await fsp.rename(full, toFull)
+        await reply(u.searchParams.get('to'))
+        return
+      }
+      case 'symlink': {
+        const linkTarget = u.searchParams.get('target') || ''
+        await fsp.symlink(linkTarget, full)
+        await reply(rel)
+        return
+      }
+      case 'link': {
+        const src = target('target')
+        if (!src) { json(res, { error: 'EACCES' }); return }
+        await fsp.link(src, full)
+        await reply(rel)
+        return
+      }
+      case 'setattr': {
+        const raw = await readBody(req)
+        const attr = raw.length ? JSON.parse(raw.toString('utf8')) : {}
+        if (attr.mode !== undefined) await fsp.chmod(full, attr.mode & 0o7777)
+        if (attr.size !== undefined) await fsp.truncate(full, attr.size)
+        if (attr.atimeMs !== undefined || attr.mtimeMs !== undefined) {
+          const st = await fsp.stat(full)
+          const at = attr.atimeMs !== undefined ? new Date(attr.atimeMs) : st.atime
+          const mt = attr.mtimeMs !== undefined ? new Date(attr.mtimeMs) : st.mtime
+          await fsp.utimes(full, at, mt)
+        }
+        await reply(rel)
+        return
+      }
+      default:
+        json(res, { error: 'EOPNOTSUPP', detail: 'unknown workspace fs action' }, 404)
+        return
+    }
+  } catch (e) {
+    json(res, { error: e?.code || 'EIO', detail: String(e?.message || e) })
+  }
+}
+
+// Handles /fs/stat, /fs/list, /fs/readlink and /fs/read, plus POST write
+// operations for the writable workspace tree. Returns true when handled.
 export async function handleFsRequest(req, res, roots) {
   const u = new URL(req.url || '/', 'http://x')
   if (!u.pathname.startsWith('/fs/')) return false
+  if (u.searchParams.get('root') === 'workspace' && req.method === 'POST') {
+    await handleWorkspaceWrite(req, res, roots, u)
+    return true
+  }
   if (!roots.runtime) {
     json(res, { error: 'SIMUWEB_RUNTIME_ROOT is not set on the dev server' }, 503)
     return true

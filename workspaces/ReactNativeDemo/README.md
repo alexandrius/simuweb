@@ -1,8 +1,10 @@
 # ReactNativeDemo — SimuWeb live workspace
 
 This is the editable React Native workspace opened by the SimuWeb workspace
-landing page (`http://127.0.0.1:5192/live.html`). The terminal starts in this
-directory so any coding harness you run edits these sources directly.
+landing page (`http://127.0.0.1:5192/live.html`). The landing page opens an
+in-browser Linux guest terminal with cwd `/workspace`, a writable 9p mount of
+this directory. Edits made from the guest shell (and from any coding harness or
+editor on the host) update these same source files.
 
 - Edit `App.tsx` (or add modules under this directory) and save.
 - `scripts/live-rn.mjs` in the SimuWeb repo runs Metro with file watching,

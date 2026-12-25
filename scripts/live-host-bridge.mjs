@@ -1,4 +1,4 @@
-// Host-side bridge for the in-tab terminal and `simuweb run/build` helper.
+// Host-side bridge for the classic in-tab host terminal (`?setup=0`) and `simuweb run/build` helper.
 //
 // Everything here is local-only: the page opens a same-origin WebSocket to
 // /live/terminal, the server relays it to a real pty running a shell on this

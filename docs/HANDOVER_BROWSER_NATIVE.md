@@ -427,6 +427,25 @@ synced display surfaces in `simfb.c`.
   GetPID/Cancel by calling `/usr/bin/getent ahosts` in the guest and returning A/AAAA records.
   It uses `recvmsg(2)` directly to receive the per-operation error-socket fds that dnssd sends
   with shared-connection requests.
+- **Simulator keyboard (simax first-responder socket)**: the x86Sim `simax` dylib loaded into
+  launched apps is patched (`docs/patches/x86sim-simax-keyboard.patch`,
+  `scripts/build-x86sim-host-shims.sh` builds `$OUT/simax/libsimax.dylib` to replace
+  `$WORK/x86sim-payload/host/simax/arm64/libsimax.dylib`; newly launched apps pick it up, while
+  processes already resident in the snapshot keep the old loaded image). The patch moves sockets
+  from 9p `/work` (where `AF_UNIX` bind returns `EOPNOTSUPP`) to tmpfs
+  `/run/user/<uid>/x86sim-ax-<udid>-<pid>.sock`, chmods them `0666`, and extends the `type` op
+  with `backspace`, `forwardDelete`, `selectall`, caret `move` (left/right/home/end) and
+  delegate-aware `submit` (`textFieldShouldReturn:` + `EditingDidEndOnExit` for `UITextField`,
+  newline for other `UIKeyInput`s). `GUEST_INIT` creates `/run/user/0` and `/run/user/501` (777).
+  `public/live.html` spawns `PERL_SIMAX` through nsenter as root, feeding it `<pid>\t<json>`
+  lines from browser keydown/paste events; the daemon connects to the matching app socket
+  synchronously so text/backspace/submit ordering is preserved. Canvas has `tabindex=0`;
+  `pointerdown` calls `canvas.focus()`, so in workspace mode the initially focused left terminal
+  loses focus when the simulator is clicked (and regains it when the terminal is clicked).
+  Browser keydowns ignore `#terminal-panel`/inputs/textarea/contenteditable targets. Printable
+  characters are batched for 25 ms into one `insertText`; keys increment `state.keyCount`. The
+  simulator HID keyboard service (`simhid key ...`) attaches but its events do not reach app
+  first responders on iOS 27.3, so the simax text-input route is used instead.
 - **In-tab workspace terminal (Linux guest PTY).** In default workspace mode
   xterm.js (`@xterm/xterm`, `@xterm/addon-fit` served from `node_modules` at
   `/live/vendor/*`) is connected directly to a real `PtySession` inside the WASM
@@ -514,8 +533,10 @@ synced display surfaces in `simfb.c`.
     (workspace layout, in-guest Linux shell probe in `/workspace`, RN boot, in-guest terminal edit
     of `App.tsx`, Metro/HBC resync, native reload and repainted background). Guest internet +
     BrowserDemo verified by `node test/lean-network-browser.mjs` (eth0/DHCP/DNS, guest curl HTTP
-    200 through `/live/wisp`, and `URLSession` HTTP 200 from inside `BrowserDemo.app`,
-    exercising guest `mDNSResponder` DNS + TLS through the simulator).
+    200 through `/live/wisp`, `URLSession` HTTP 200 from inside `BrowserDemo.app` exercising
+    guest `mDNSResponder` DNS + TLS, and browser-keyboard typing/backspace/Return editing the URL
+    field to `https://example.com/?kbd=1`). `lean-rn-live` also checks that clicking the simulator
+    canvas moves focus off the workspace terminal.
 - **Home is a pure browser overlay.** `goHome()` does not send the host's
   `goHome` command; it hides the app canvas behind the HTML home screen and
   remembers `guestFront = {bundle,pid}`. Returning to the same app confirms
@@ -530,7 +551,10 @@ synced display surfaces in `simfb.c`.
   can refresh the page map without starting another guest shell.
   `startTouchDaemon` runs the simhid touch
   daemon (`/work/device-a64/data/hid/simhid.sock`); canvas pointer events send
-  normalized touch down/move/up.
+  normalized touch down/move/up. `startSimaxDaemon` runs the guest Perl
+  keyboard bridge (`PERL_SIMAX`) that forwards browser key events to the front
+  process's `/run/user/<uid>/x86sim-ax-*.sock`; click the canvas to focus the
+  simulator keyboard, click the terminal to focus the guest shell.
 - `launchApp`: `ctl launch` (20 s timeout) then polls `ctl state` (up to 15 s
   per poll). It waits for a front scene with layers and a recent frame with
   visible content below the navigation bar. A launch that stays stuck times
@@ -688,14 +712,18 @@ works with the legacy slot mounts, but v22 is the 1x/streaming/synced base).
 - `test/lean-animation-deploy.mjs` — Playwright verification for built-in/local app
   deployment, the GPU animation demo, and Pause/Resume frame+m2w control.
 - `test/lean-network-browser.mjs` — guest internet (`eth0`/DHCP/DNS + curl HTTP 200 via
-  `/live/wisp`) and `BrowserDemo.app` `URLSession` HTTP 200 verification.
+  `/live/wisp`), `BrowserDemo.app` `URLSession` HTTP 200 and simulator-keyboard URL edit
+  verification.
 - `docs/patches/x86sim-metalhostd-stream-sync.patch` — streaming `vkmtl` buffer
   sync (no per-frame malloc/realloc).
 - `docs/patches/x86sim-simfb-sync-surfaces.patch` — synced display surfaces +
   dirty-rect accumulation in `SimFramebuffer`.
-- `scripts/build-x86sim-host-shims.sh` — applies both patches to the original
-  host shim sources in `$WORK/x86sim-payload/host/` and compiles them with the
-  iPhoneSimulator SDK (`xcrun --sdk iphonesimulator clang`).
+- `docs/patches/x86sim-simax-keyboard.patch` — simax sockets on tmpfs `/run/user` plus
+  backspace/forward-delete/select-all/caret-move/submit text-input operations.
+- `scripts/build-x86sim-host-shims.sh` — applies the host-shim patches to the original
+  sources in `$WORK/x86sim-payload/host/` and compiles them with the
+  iPhoneSimulator SDK (`xcrun --sdk iphonesimulator clang`), including
+  `$OUT/simax/libsimax.dylib`.
 - `/tmp/opencode/backup-lean/v22/` — originals (`metalhostd.orig`,
   `SimFramebuffer.orig`, `start-mtlvk.orig`, `loadspringboard.plist.orig`,
   `launchd_bootstrap.plist.orig`, `SpringBoard.plist.orig`, …) and the patched

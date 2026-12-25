@@ -44,6 +44,13 @@ No backend VM, no video streaming, and no HTML imitations of the apps: **UIKit D
   guest, and the app's native `SceneDelegate` calls React Native's reload command. Edits land on
   screen without rebuilding the native app and without leaving the tab. Add `?setup=0` (or
   `?workspace=0`) for the classic home-screen test layout instead.
+- **Simulator keyboard**: click the simulator canvas to focus it (this also moves focus away from
+  the workspace terminal on the left); type, Backspace/Delete, Return, arrow/Home/End keys and
+  Cmd/Ctrl+A go to the app's first responder (`UITextField`/`UITextView`/UIKeyInput). Input is
+  delivered through per-process simax sockets on the guest tmpfs `/run/user` (the x86sim `simax`
+  shim is patched to avoid the 9p `/work` mount where Unix socket binds fail and to support
+  backspace/submit/select-all/caret moves); clicking the terminal focuses it again. The HID
+  keyboard service is not used because its key events are not delivered to apps on iOS 27.3.
 - **Guest internet access**: the warm snapshot carries unkernel's `kwnet` device (`eth0`, DHCP
   `10.0.2.15`, DNS `10.0.2.3`). On restore, `public/live-runtime.mjs` attaches a browser Wisp
   backend with the snapshot's MAC and connects to the same-origin `/live/wisp` WebSocket
@@ -114,8 +121,9 @@ No backend VM, no video streaming, and no HTML imitations of the apps: **UIKit D
     `loadspringboard` is a one-shot starter; mtlvk runs with `GALLIVM_PERF=nopt`.
     Patches: [`docs/patches/x86sim-iosurfaced-nosenders.patch`](docs/patches/x86sim-iosurfaced-nosenders.patch)
     and [`docs/patches/x86sim-start-mtlvk-gallivm-nopt.patch`](docs/patches/x86sim-start-mtlvk-gallivm-nopt.patch).
-  - Patches: [`docs/patches/x86sim-metalhostd-stream-sync.patch`](docs/patches/x86sim-metalhostd-stream-sync.patch)
-    and [`docs/patches/x86sim-simfb-sync-surfaces.patch`](docs/patches/x86sim-simfb-sync-surfaces.patch);
+  - Patches: [`docs/patches/x86sim-metalhostd-stream-sync.patch`](docs/patches/x86sim-metalhostd-stream-sync.patch),
+    [`docs/patches/x86sim-simfb-sync-surfaces.patch`](docs/patches/x86sim-simfb-sync-surfaces.patch)
+    and [`docs/patches/x86sim-simax-keyboard.patch`](docs/patches/x86sim-simax-keyboard.patch);
     rebuild with `scripts/build-x86sim-host-shims.sh`.
 
 ### Legacy / experimental pages
@@ -296,6 +304,16 @@ Browser tab (public/live.html)
   both `/root/.darling/var/run/mDNSResponder` and
   `/root/.darling/private/var/run/mDNSResponder`; `libsystem_dnssd` in the simulator namespace
   talks to those sockets, so `URLSession`/CFNetwork host lookups work in real apps.
+- **Simulator keyboard (simax first-responder socket)**: `GUEST_INIT` creates `/run/user/0` and
+  `/run/user/501` on guest tmpfs; the patched x86Sim `simax` dylib in every newly launched app
+  listens at `/run/user/<uid>/x86sim-ax-<udid>-<pid>.sock` (the patch leaves the 9p `/work` ring
+  directory for tmpfs `/run/user` where `AF_UNIX` bind works, chmods the socket, and extends
+  `type` with `backspace`/`forwardDelete`/`selectall`/`move` and delegate-aware `submit`).
+  `public/live.html` runs a guest Perl daemon (`PERL_SIMAX`) fed by browser keydown events and
+  forwards `{"op":"type", ...}` JSON to the front app's socket. Clicking the canvas focuses it
+  (`tabindex=0`), blurring the xterm terminal; keydowns targeting `#terminal-panel` or other
+  editable page elements still go to the terminal. This avoids the iOS 27.3 HID keyboard service,
+  whose events never reach app first responders here.
 - **In-browser workspace terminal**: in default workspace mode `public/live.html` spawns
   `/bin/bash -i` as a PTY in the WASM Linux guest (`vm.spawn`, `cwd=/workspace`, user `user`) and
   connects xterm.js output/input/resize directly to that `PtySession`; no host shell or WebSocket
@@ -341,6 +359,8 @@ React Native live workspace check (`node test/lean-rn-live.mjs`):
 - Default `/live.html` opens with the in-browser Linux guest xterm terminal left of the simulator
   stage and the prebuilt RN app running on the right. The test verifies the terminal is the guest
   Linux shell (`uname -s` → `Linux`, `id -un` → `user`, `cwd` → `/workspace`).
+- Clicking the simulator canvas moves keyboard focus off the guest terminal onto the canvas
+  (`document.activeElement.id === 'screen'`).
 - Editing `App.tsx` from the in-guest terminal (as a harness would) changes the host workspace
   file, updates the Metro fingerprint, syncs the new bundle, triggers the native reload watcher,
   and repaints the simulator with the edited UI.
@@ -353,6 +373,8 @@ Guest internet / Browser Demo check (`node test/lean-network-browser.mjs`):
 - Clicks the **Browser Demo** home tile, launches the Xcode-built `BrowserDemo.app` in the
   simulator, and waits for its `URLSession` fetch to log `BROWSER_DEMO ok … status=200` with
   example.com HTML from inside the guest.
+- Clicks the URL field, types `?kbd=1x` with the browser keyboard, presses Backspace and Return,
+  and verifies the edited URL loads (`BROWSER_DEMO ok url=https://example.com/?kbd=1 status=200`).
 
 Classic in-page host terminal / xcodebuild check (`node test/lean-terminal-build.mjs`, `?setup=0`):
 

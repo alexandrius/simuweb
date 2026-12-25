@@ -15,7 +15,7 @@
   #brand span { color: #8b93a7; font-weight: 500; font-size: 12px; }
   #device { position: relative; height: 100%; max-height: 100%; aspect-ratio: 804 / 1748; max-width: 100%; border-radius: 46px; padding: 10px; background: linear-gradient(145deg, #3a3f4b, #15171c 45%, #2a2e37); box-shadow: 0 30px 80px rgba(0,0,0,.65), inset 0 0 0 1px rgba(255,255,255,.08); }
   #viewport { position: relative; width: 100%; height: 100%; border-radius: 36px; overflow: hidden; background: #000; container-type: size; isolation: isolate; }
-  #screen { position: absolute; inset: 0; display: block; width: 100%; height: 100%; background: #000; touch-action: none; cursor: default; }
+  #screen { position: absolute; inset: 0; display: block; width: 100%; height: 100%; background: #000; touch-action: none; cursor: default; outline: none; }
   .hidden { display: none !important; }
   #status { position: absolute; left: 14px; top: 14px; z-index: 5; max-width: 460px; padding: 7px 10px; border-radius: 9px; background: rgba(10,12,16,.78); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(8px); font-size: 12px; white-space: pre-wrap; pointer-events: none; }
   #panel-toggle { position: absolute; right: 18px; top: 14px; z-index: 8; padding: 7px 12px; border-radius: 9px; background: rgba(18,22,30,.82); color: #cfd6e6; border: 1px solid rgba(255,255,255,.12); font: 600 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; cursor: pointer; backdrop-filter: blur(8px); }
@@ -148,7 +148,7 @@
     <div id="brand"><span class="mark">S</span><b>SimuWeb</b><span>iOS App Runner · lean host · live compositor</span></div>
     <div id="device">
       <div id="viewport">
-        <canvas id="screen" width="804" height="1748"></canvas>
+        <canvas id="screen" width="804" height="1748" tabindex="0" aria-label="iOS Simulator"></canvas>
 
         <div id="app-status" class="app-status hidden" aria-hidden="true">
           <span class="clock" id="app-clock">9:41</span>
@@ -273,6 +273,7 @@
     ring: null, seq: 0, webgpu: !!navigator.gpu, adapter: null, isolated: crossOriginIsolated,
     stats: null, bbPid: null, ldPid: null, pagemapAt: 0, pagemapFetches: 0,
     view: 'booting', host: false, ctlReady: false, frontBundle: null, frontPid: null,
+    keyCount: 0, simaxReady: false,
     log: (s) => log(s),
   }
   const $ = (id) => document.getElementById(id)
@@ -511,8 +512,23 @@ sudo -n dd if=/proc/${pid}/pagemap bs=64K iflag=skip_bytes,count_bytes skip=$sta
   requestAnimationFrame(frameLoop)
 
   // ---------- guest touch daemon (simhid.sock inside launchd_sim's namespace) ----------
-  const PERL_TOUCH = `use strict; use IO::Socket::UNIX; $|=1;
+  const PERL_TOUCH = `use strict; use IO::Socket::UNIX; $|=1; $SIG{PIPE} = 'IGNORE';
 my $sock = shift @ARGV;
+my $s;
+sub sim_send {
+  my ($line) = @_;
+  for (1..2) {
+    if (!$s) {
+      $s = IO::Socket::UNIX->new(Type => SOCK_STREAM, Peer => $sock);
+      if ($s) { $s->autoflush(1); print $s "kbidle 300\\n"; }
+    }
+    return 1 if $s && print $s "$line\\n";
+    close $s if $s;
+    $s = undef;
+  }
+  print STDERR "[touch-daemon] send failed: $!\\n";
+  return 0;
+}
 print STDERR "[touch-daemon] ready sock=$sock\\n";
 while (defined(my $line = <STDIN>)) {
   $line =~ s/\\r?\\n$//;
@@ -527,26 +543,26 @@ while (defined(my $line = <STDIN>)) {
     }
     next;
   }
-  my $s = IO::Socket::UNIX->new(Type => SOCK_STREAM, Peer => $sock);
-  if (!$s) { print STDERR "[touch-daemon] connect failed: $!\\n"; next; }
-  print $s "$line\\n";
-  close $s;
+  sim_send($line);
 }
 `
   const TOUCH_SOCKET = '/work/device-a64/data/hid/simhid.sock'
   const HOME_SOCKET = '/work/device-a64/data/tmp/simuweb-home.sock'
-  let touchWriter = null, touchQueue = Promise.resolve(), touchCount = 0, appFocused = false
+  let touchWriter = null, touchQueue = Promise.resolve(), touchCount = 0, keyCount = 0, appFocused = false
   async function refreshFocus() {
     try { await workFs.getattr('/app-focus'); appFocused = true } catch { appFocused = false }
     state.appFocused = appFocused
     return appFocused
   }
-  function sendRaw(line) {
+  function sendLines(lines) {
+    if (!lines?.length) return
+    const payload = lines.join('\n') + '\n'
     touchQueue = touchQueue.then(async () => {
       if (!touchWriter) return
-      try { await touchWriter.write(new TextEncoder().encode(line + '\n')) } catch (e) { log('[touch] write failed: ' + (e?.message || e), 'err') }
+      try { await touchWriter.write(new TextEncoder().encode(payload)) } catch (e) { log('[touch] write failed: ' + (e?.message || e), 'err') }
     })
   }
+  function sendRaw(line) { sendLines([line]) }
   async function startTouchDaemon(pid) {
     const sub = await vm.spawn('/usr/bin/nsenter', ['-t', String(pid), '-m', '--', '/usr/bin/perl', '-e', PERL_TOUCH, TOUCH_SOCKET], { pty: false, user: 'root' })
     touchWriter = sub.stdin.getWriter()
@@ -582,6 +598,113 @@ while (defined(my $line = <STDIN>)) {
   function pressButton(name) {
     sendRaw(`button ${name} down`)
     setTimeout(() => sendRaw(`button ${name} up`), 80)
+  }
+
+  // ---------- simulator keyboard (simax first-responder text input) ----------
+  // The simulator's HID keyboard service does not deliver key events to apps
+  // on iOS 27.3. The patched x86Sim simax dylib in each process exposes
+  // /run/user/<uid>/x86sim-ax-<udid>-<pid>.sock (docs/patches/x86sim-simax-keyboard.patch);
+  // its "type" request inserts text / deletes / submits / moves the caret in
+  // the focused UIKeyInput/UITextInput.
+  const PERL_SIMAX = `use strict; use warnings; use IO::Socket::UNIX; $|=1;
+while (defined(my $line = <STDIN>)) {
+  $line =~ s/\\r?\\n$//;
+  next unless length $line;
+  my ($pid, $json) = split(/\\t/, $line, 2);
+  next unless defined $json && length $json;
+  $pid = '' unless defined $pid && $pid =~ /^\\d+$/;
+  my @socks = $pid ? glob("/run/user/*/x86sim-ax-*-$pid.sock") : ();
+  my $sock = $socks[0];
+  if (!$sock) {
+    my @all = grep { -S $_ } glob("/run/user/*/x86sim-ax-*.sock");
+    $sock = $all[0];
+  }
+  if (!$sock) { print STDERR "[simax] no app socket for pid $pid\\n"; next; }
+  my $s = IO::Socket::UNIX->new(Type => SOCK_STREAM, Peer => $sock);
+  if (!$s) { print STDERR "[simax] connect $sock: $!\\n"; next; }
+  $s->autoflush(1);
+  print $s "$json\\n";
+  my $reply = <$s>;
+  close $s;
+}
+`
+  let simaxWriter = null, simaxQueue = Promise.resolve(), pendingInputText = '', pendingInputTimer = null
+  async function startSimaxDaemon(pid) {
+    const sub = await vm.spawn('/usr/bin/nsenter', ['-t', String(pid), '-m', '--', '/usr/bin/perl', '-e', PERL_SIMAX], { pty: false, user: 'root' })
+    simaxWriter = sub.stdin.getWriter()
+    const dec = new TextDecoder()
+    ;(async () => {
+      let buf = ''
+      try {
+        const rd = sub.stderr.getReader()
+        for (;;) {
+          const { value, done } = await rd.read()
+          if (done) break
+          buf += dec.decode(value, { stream: true })
+          let nl
+          while ((nl = buf.indexOf('\n')) >= 0) {
+            const line = buf.slice(0, nl).trim()
+            buf = buf.slice(nl + 1)
+            if (line) log('[input] ' + line)
+          }
+        }
+      } catch {}
+    })()
+    ;(async () => { try { const rd = sub.stdout.getReader(); for (;;) { const { done } = await rd.read(); if (done) break } } catch {} })()
+    sub.ended.catch(() => { simaxWriter = null; state.simaxReady = false })
+    state.simaxReady = true
+    log(`[input] simax daemon started guestPid=${sub.pid} launchdPid=${pid}`, 'ok')
+  }
+  function sendSimax(obj, pid = state.frontPid) {
+    if (!simaxWriter) return
+    const payload = `${pid || 0}\t${JSON.stringify(obj)}\n`
+    simaxQueue = simaxQueue.then(async () => {
+      if (!simaxWriter) return
+      try { await simaxWriter.write(new TextEncoder().encode(payload)) } catch (e) { log('[input] write failed: ' + (e?.message || e), 'err') }
+    })
+  }
+  function flushPendingText() {
+    if (pendingInputTimer) { clearTimeout(pendingInputTimer); pendingInputTimer = null }
+    if (!pendingInputText) return
+    const text = pendingInputText
+    pendingInputText = ''
+    sendSimax({ op: 'type', text })
+  }
+  function typeSimText(text) {
+    if (!text) return
+    pendingInputText += text
+    if (!pendingInputTimer) pendingInputTimer = setTimeout(flushPendingText, 25)
+  }
+  function simaxSpecial(obj) {
+    flushPendingText()
+    sendSimax({ op: 'type', ...obj })
+  }
+  function handleSimKeyDown(e) {
+    if (e.isComposing || e.key == null) return false
+    if (e.metaKey || e.ctrlKey) {
+      if (e.key.toLowerCase() === 'a') { simaxSpecial({ selectall: true }); keyCount++; state.keyCount = keyCount; return true }
+      return false
+    }
+    if (e.altKey) return false
+    const key = e.key
+    if (key === 'Backspace') { simaxSpecial({ backspace: 1 }); keyCount++; state.keyCount = keyCount; return true }
+    if (key === 'Enter') { simaxSpecial({ submit: true }); keyCount++; state.keyCount = keyCount; return true }
+    if (key === 'Delete') { simaxSpecial({ forwardDelete: true }); keyCount++; state.keyCount = keyCount; return true }
+    if (key === 'Tab') { flushPendingText(); return true }
+    if (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'Home' || key === 'End') {
+      simaxSpecial({ move: key === 'ArrowLeft' ? 'left' : key === 'ArrowRight' ? 'right' : key === 'Home' ? 'home' : 'end' })
+      keyCount++; state.keyCount = keyCount
+      return true
+    }
+    if (Array.from(key).length === 1) {
+      const code = key.codePointAt(0)
+      if (code < 0x20 || code === 0x7f) return false
+      typeSimText(key)
+      keyCount++
+      state.keyCount = keyCount
+      return true
+    }
+    return false
   }
 
   // ---------- lean host control daemon (unix socket in launchd_sim's tmpfs) ----------
@@ -723,7 +846,10 @@ while (defined(my $line = <STDIN>)) {
     homeIndicatorEl.classList.toggle('visible', next === 'app')
   }
   function showHome() { setView('home') }
-  function showApp() { setView('app') }
+  function showApp() {
+    setView('app')
+    if (state.frontPid) sendSimax({ op: 'info' }, state.frontPid)
+  }
   function showLaunch(app) {
     setView('launching')
     launchEl.style.setProperty('--tint', app.tint || '#0a84ff')
@@ -734,6 +860,7 @@ while (defined(my $line = <STDIN>)) {
   }
   async function goHome() {
     launching = null
+    flushPendingText()
     state.frontBundle = null
     state.frontPid = null
     showHome()
@@ -1454,12 +1581,33 @@ while (defined(my $line = <STDIN>)) {
   state.bootWorkspaceRn = bootWorkspaceRn
   state.syncRnBundle = syncRnBundle
 
+  function isPageTextTarget(target) {
+    if (!(target instanceof Element)) return false
+    if (target.closest('#terminal-panel, input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return true
+    return target.isContentEditable === true
+  }
   window.addEventListener('keydown', (e) => {
-    if (e.target instanceof Element && e.target.closest('#terminal-panel')) return
-    if (e.key === 'Escape' || (e.key === 'h' && !e.metaKey && !e.ctrlKey && !e.altKey)) {
-      if (view === 'app' || view === 'launching') goHome()
+    if (isPageTextTarget(e.target)) return
+    if (e.key === 'Escape') {
+      if (view === 'app' || view === 'launching') {
+        e.preventDefault()
+        goHome()
+      }
+      return
     }
+    if (view !== 'app') return
+    if (handleSimKeyDown(e)) e.preventDefault()
   })
+  window.addEventListener('paste', (e) => {
+    if (view !== 'app' || isPageTextTarget(e.target)) return
+    const text = e.clipboardData?.getData('text/plain')
+    if (!text) return
+    e.preventDefault()
+    typeSimText(text)
+    keyCount += text.length
+    state.keyCount = keyCount
+  })
+  window.addEventListener('blur', flushPendingText)
 
   let pointerDown = false, lastMoveAt = 0
   const norm = (e) => {
@@ -1469,6 +1617,7 @@ while (defined(my $line = <STDIN>)) {
   canvas.addEventListener('pointerdown', (e) => {
     if (view !== 'app') return
     e.preventDefault()
+    canvas.focus({ preventScroll: true })
     canvas.setPointerCapture?.(e.pointerId)
     pointerDown = true
     const [x, y] = norm(e)
@@ -1496,6 +1645,7 @@ while (defined(my $line = <STDIN>)) {
 
   const GUEST_INIT = `
 sudo -n sh /work/quiesce.sh >/dev/null 2>&1 || true
+sudo -n sh -c 'mkdir -p /run/user/0 /run/user/501; chmod 777 /run/user /run/user/0 /run/user/501' 2>/dev/null || true
 sudo -n sh -c 'if [ -f /work/mdnsresponder.pl ]; then
   mkdir -p /root/.darling/var/run /root/.darling/private/var/run
   pkill -f "^perl /work/mdnsresponder[.]pl" 2>/dev/null || true
@@ -1593,6 +1743,7 @@ sudo -n ps -ww -eo pid,comm,args | awk '
     if (ldPid) {
       try { await startTouchDaemon(ldPid) } catch (e) { log('[touch] daemon start failed: ' + (e?.message || e), 'err') }
       try { await startCtlDaemon(ldPid) } catch (e) { log('[ctl] daemon start failed: ' + (e?.message || e), 'err') }
+      try { await startSimaxDaemon(ldPid) } catch (e) { log('[input] simax daemon start failed: ' + (e?.message || e), 'err') }
     }
     if (bbPid && ring && !ringPfn) await refreshPagemap('initial')
     const warm = params.get('setup') === '0' || /^HOST=1$/m.test(out)

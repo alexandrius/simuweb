@@ -4,6 +4,8 @@
 //   - guest CLI reaches https://example.com
 //   - BrowserDemo.app (real Xcode-built UIKit app) fetches the page from inside
 //     the iOS Simulator guest and logs HTTP 200
+//   - clicking its URL field and typing with the browser keyboard edits the
+//     field via the simulator's simax first-responder socket (backspace + Return)
 //
 //   node test/lean-network-browser.mjs
 //
@@ -58,6 +60,34 @@ try {
   assert.ok(state.frontPid > 0, 'BrowserDemo is not frontmost: ' + JSON.stringify(state))
   assert.deepEqual(pageErrors, [])
   console.log('BROWSER_APP_OK', state.frontBundle, state.frontPid, appLog.trim().split('\n').pop())
+
+  // 3. Click the URL field, type with the browser keyboard, backspace over a
+  //    character, and press Return: the simulator's first responder receives
+  //    the edits through the patched simax socket and loads the edited URL.
+  const box = await page.locator('#screen').boundingBox()
+  await page.mouse.click(box.x + box.width * 0.50, box.y + box.height * 0.151)
+  await page.waitForTimeout(300)
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'screen', 'clicking the simulator did not focus its canvas')
+  await page.keyboard.type('?kbd=1x', { delay: 50 })
+  await page.waitForTimeout(400)
+  await page.keyboard.press('Backspace')
+  await page.waitForTimeout(300)
+  await page.keyboard.press('Enter')
+  let kbdLog = ''
+  const kbdDeadline = Date.now() + 45000
+  while (Date.now() < kbdDeadline) {
+    kbdLog = await page.evaluate(async () => {
+      const r = await window.__live.exec("tr -d '\\000' < /work/apperr.log | grep -a BROWSER_DEMO | tail -20", 10000)
+      return (r.stdout || '') + (r.stderr || '')
+    })
+    if (/BROWSER_DEMO ok url=https:\/\/example\.com\/\?kbd=1 status=200/.test(kbdLog)) break
+    await page.waitForTimeout(500)
+  }
+  assert.match(kbdLog, /BROWSER_DEMO load url=https:\/\/example\.com\/\?kbd=1/, 'keyboard edits did not reach the URL field / Return:\n' + kbdLog)
+  assert.match(kbdLog, /BROWSER_DEMO ok url=https:\/\/example\.com\/\?kbd=1 status=200/, 'edited URL did not load through URLSession:\n' + kbdLog)
+  assert.ok((await page.evaluate(() => window.__live?.keyCount || 0)) >= 9, 'browser keys were not mapped to simulator input')
+  assert.deepEqual(pageErrors, [])
+  console.log('KEYBOARD_OK', 'https://example.com/?kbd=1', 'keyCount=' + await page.evaluate(() => window.__live?.keyCount))
 } catch (e) {
   const tail = await page.evaluate(() => ({
     log: window.__live?.text?.split('\n').slice(-25).join('\n'),

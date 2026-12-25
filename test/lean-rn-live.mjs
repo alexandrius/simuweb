@@ -93,6 +93,14 @@ try {
   assert.ok(near(bgBefore, [7, 17, 31], 24), 'RN root background did not paint: ' + JSON.stringify(bgBefore))
   console.log('RN_APP_LAUNCHED', JSON.stringify({ pid: boot.frontPid, draws: before.draws, rn: before.rn.status, bg: bgBefore }))
 
+  // Keyboard focus follows the click: the workspace terminal starts focused,
+  // clicking the simulator moves focus to the canvas so keys go to the app.
+  const cbox = await page.locator('#screen').boundingBox()
+  await page.mouse.click(cbox.x + cbox.width * 0.5, cbox.y + cbox.height * 0.9)
+  await page.waitForTimeout(150)
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'screen', 'clicking the simulator did not focus its canvas')
+  console.log('SIM_FOCUS_OK')
+
   // 4. Simulate a harness editing /workspace/App.tsx from the in-guest terminal.
   const marker = 'LIVE_RELOAD_' + Date.now()
   await typeCmd(`perl -pi -e 's/React Native/${marker}/; s/#07111f/#3a0a5a/' App.tsx`)

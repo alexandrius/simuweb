@@ -44,11 +44,26 @@ No backend VM, no video streaming, and no HTML imitations of the apps: **UIKit D
   guest, and the app's native `SceneDelegate` calls React Native's reload command. Edits land on
   screen without rebuilding the native app and without leaving the tab. Add `?setup=0` (or
   `?workspace=0`) for the classic home-screen test layout instead.
+- **Guest internet access**: the warm snapshot carries unkernel's `kwnet` device (`eth0`, DHCP
+  `10.0.2.15`, DNS `10.0.2.3`). On restore, `public/live-runtime.mjs` attaches a browser Wisp
+  backend with the snapshot's MAC and connects to the same-origin `/live/wisp` WebSocket
+  (`scripts/live-wisp.mjs`, a small TCP/UDP proxy in the local server; override with comma-separated
+  `?wisp=` URLs). Guest CLI tools (`curl`, the `node`/`npm`/`opencode` shims) and real simulator
+  apps using `URLSession` can reach the internet through it. Darwin apps do not read the Linux
+  guest's `/etc/resolv.conf`; `GUEST_INIT` starts a small Perl `mDNSResponder` stand-in
+  (`scripts/live-guest/mdnsresponder.pl`, seeded into `/work`) on the simulator's
+  `/root/.darling/var/run` and `/root/.darling/private/var/run` sockets, serving dnssd IPC lookups
+  through the guest resolver. A snapshot without `devices.network` restores offline as before.
+  Keep the server bound to `127.0.0.1` and add an egress policy before exposing the proxy on a
+  network.
 - Fake HTML home screen with real app tiles:
   - **UIKit Demo** (`com.apple.Batteries`) — tap counter, Push Page / Back navigation.
   - **SwiftUI Demo** (`com.apple.mobileslideshow`) — Increment counter, Open Detail page, Back.
   - **GPU Demo** — deploys the built-in `AnimationDemo.app` (CoreAnimation GPU stress with a
     Pause/Resume button) into a free runtime slot on first click, then launches it.
+  - **Browser Demo** — deploys the built-in `BrowserDemo.app`, a small real UIKit URL/text browser
+    (`samples/BrowserDemo`) that fetches `https://example.com` with `URLSession` from inside the
+    simulator and shows the response, for testing guest internet access.
   - **Deploy App** — pick a local iOS Simulator `.app` folder; it is copied into the tab's
     writable `/work` overlay, its `Info.plist` is rewritten for a free runtime slot, bind-mounted
     over that slot, added as a home icon, and launched through the lean host.
@@ -195,14 +210,16 @@ versioned so it can be rebuilt.
 scripts/build-demo-apps.sh artifacts/demo-apps
 ```
 
-Builds `UIKitDemo.app`, `SwiftUIDemo.app`, `AnimationDemo.app`, and `Playground.app` as thin arm64 simulator binaries
+Builds `UIKitDemo.app`, `SwiftUIDemo.app`, `AnimationDemo.app`, `Playground.app`, and `BrowserDemo.app` as thin arm64 simulator binaries
 (`ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO`) plus the slot `Info.plist` files.
 Prebuilt copies of the sample apps are in `artifacts/demo-apps/`; their sources are in `samples/`.
 
 ### Build a warm snapshot
 
-Snapshot creation needs a base snapshot (cold-booted lean host) and your own iOS Simulator runtime.
-The full process, traps, and verification are in
+Snapshot creation needs a base snapshot (cold-booted lean host, booted with `LIVE_NET=1` when
+guest networking is wanted) and your own iOS Simulator runtime. `scripts/run-live-node.mjs`
+automatically re-attaches the direct network backend when restoring a base that saved kwnet, so
+the warm snapshot keeps the `kwnet` device. The full process, traps, and verification are in
 [`docs/HANDOVER_BROWSER_NATIVE.md`](docs/HANDOVER_BROWSER_NATIVE.md).
 
 ```sh
@@ -262,6 +279,23 @@ Browser tab (public/live.html)
   slot (`MobileSafari`, `Preferences`, `Shortcuts`, `Files`, `Reminders`) inside launchd_sim's
   mount namespace, adds a home icon, and launches it. Built-in `AnimationDemo.app` (`GPU Demo`) is
   the default deployable app; arbitrary local `.app` folders can be picked via **Deploy App**.
+- **Guest internet (kwnet + Wisp)**: the warm snapshot is built with unkernel
+  `net: { kind: 'net', backend: { kind: 'direct' } }` and saves `devices.network.mac`
+  (`52:54:00:12:34:56`). In the browser, `public/live-runtime.mjs` detects that header and restores
+  the same device with a `wisp` backend pointing at `ws(s)://<page host>/live/wisp` (or `?wisp=`
+  override); the worker's Wisp client tunnels guest TCP/UDP connections over that WebSocket.
+  `scripts/live-wisp.mjs` implements the small Wisp-over-WebSocket proxy on the local Node server
+  with a same-origin check, TCP/UDP streams and backpressure. `scripts/run-live-node.mjs` enables
+  the direct backend for cold boots with `LIVE_NET=1` and automatically re-attaches it when
+  restoring a net snapshot (the base/warm snapshot pipeline carries it through). Snapshots made
+  without `LIVE_NET=1` keep restoring offline.
+- **Guest DNS for Darwin apps**: `scripts/live-guest/mdnsresponder.pl` is a minimal
+  `mDNSResponder` dnssd IPC v1 server (GetAddrInfo/QueryRecord/GetProperty/GetPID/Cancel) that
+  resolves names through the Linux guest's `getent` (and therefore kwnet/Wisp) and replies with
+  A/AAAA records, reading `SCM_RIGHTS` error-socket fds with `recvmsg`. `GUEST_INIT` starts it on
+  both `/root/.darling/var/run/mDNSResponder` and
+  `/root/.darling/private/var/run/mDNSResponder`; `libsystem_dnssd` in the simulator namespace
+  talks to those sockets, so `URLSession`/CFNetwork host lookups work in real apps.
 - **In-browser workspace terminal**: in default workspace mode `public/live.html` spawns
   `/bin/bash -i` as a PTY in the WASM Linux guest (`vm.spawn`, `cwd=/workspace`, user `user`) and
   connects xterm.js output/input/resize directly to that `PtySession`; no host shell or WebSocket
@@ -311,6 +345,15 @@ React Native live workspace check (`node test/lean-rn-live.mjs`):
   file, updates the Metro fingerprint, syncs the new bundle, triggers the native reload watcher,
   and repaints the simulator with the edited UI.
 
+Guest internet / Browser Demo check (`node test/lean-network-browser.mjs`):
+
+- Verifies the restored snapshot has the `kwnet` MAC, guest `eth0` gets `10.0.2.15` with the
+  `10.0.2.2` default route, and guest `curl https://example.com/` returns HTTP 200 through
+  `/live/wisp`.
+- Clicks the **Browser Demo** home tile, launches the Xcode-built `BrowserDemo.app` in the
+  simulator, and waits for its `URLSession` fetch to log `BROWSER_DEMO ok … status=200` with
+  example.com HTML from inside the guest.
+
 Classic in-page host terminal / xcodebuild check (`node test/lean-terminal-build.mjs`, `?setup=0`):
 
 - Opens the xterm.js **Terminal**, verifies it is a real local shell in the repo root with
@@ -340,7 +383,7 @@ earlier v22 compositor/perf notes.
 ```
 public/              live runner (live.html, live-*.mjs), unkernel open-source assets,
                      legacy unkernel/QEMU pages
-samples/             Xcode projects: UIKitDemo, SwiftUIDemo, AnimationDemo, Playground
+samples/             Xcode projects: UIKitDemo, SwiftUIDemo, AnimationDemo, Playground, BrowserDemo
 workspaces/          editable app workspaces mounted at /workspace in the in-browser guest terminal (ReactNativeDemo)
 scripts/             lean host, demo app build, snapshot pipeline, live server, x86sim patches
 docs/                architecture, handovers, roadmap, patches/ (x86sim shim patches)

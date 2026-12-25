@@ -107,6 +107,7 @@
   .icon-swiftui { background: linear-gradient(155deg, #ffd60a 0%, #ff9f0a 42%, #ff375f 100%); }
   .icon-playground { background: linear-gradient(155deg, #5e5ce6 0%, #bf5af2 46%, #ff375f 100%); }
   .icon-gpu { background: linear-gradient(155deg, #64d2ff 0%, #5e5ce6 48%, #bf5af2 100%); }
+  .icon-browser { background: linear-gradient(155deg, #30d158 0%, #0a84ff 55%, #5e5ce6 100%); }
   .icon-deploy { background: rgba(255,255,255,.15); box-shadow: inset 0 0 0 .28cqw rgba(255,255,255,.42); }
   .icon-deploy svg { width: 52%; height: 52%; }
   .home-app.busy { opacity: .55; pointer-events: none; }
@@ -191,6 +192,10 @@
               <button class="home-app" data-deploy-builtin="ReactNativeDemo.app" data-name="RN Live" data-tint="#0a84ff">
                 <span class="home-icon icon-rn"><svg viewBox="0 0 60 60" aria-hidden="true"><g fill="none" stroke="#61dafb" stroke-width="2.6"><ellipse cx="30" cy="30" rx="22" ry="9"/><ellipse cx="30" cy="30" rx="22" ry="9" transform="rotate(60 30 30)"/><ellipse cx="30" cy="30" rx="22" ry="9" transform="rotate(120 30 30)"/></g><circle cx="30" cy="30" r="4.4" fill="#e6f9ff"/></svg></span>
                 <span class="home-label">RN Live</span>
+              </button>
+              <button class="home-app" data-deploy-builtin="BrowserDemo.app" data-name="Browser Demo" data-tint="#0a84ff">
+                <span class="home-icon icon-browser"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="20" fill="none" stroke="#fff" stroke-width="3.2"/><ellipse cx="30" cy="30" rx="8.8" ry="20" fill="none" stroke="#fff" stroke-width="2.6" opacity=".9"/><path d="M11 24h38M11 36h38" fill="none" stroke="#fff" stroke-width="2.6" opacity=".85"/></svg></span>
+                <span class="home-label">Browser Demo</span>
               </button>
               <button class="home-app" data-deploy-pick="1" data-name="Deploy App">
                 <span class="home-icon icon-deploy"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 14v32M14 30h32" fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/></svg></span>
@@ -1014,7 +1019,7 @@ while (defined(my $line = <STDIN>)) {
         tile,
         dark: name === 'AnimationDemo.app' || !!opts.dark,
         tint: opts.tint || tile?.dataset.tint || (name === 'ReactNativeDemo.app' ? '#0a84ff' : '#5e5ce6'),
-        iconClass: opts.iconClass || (name === 'AnimationDemo.app' ? 'icon-gpu' : name === 'ReactNativeDemo.app' ? 'icon-rn' : 'icon-playground'),
+        iconClass: opts.iconClass || (name === 'AnimationDemo.app' ? 'icon-gpu' : name === 'ReactNativeDemo.app' ? 'icon-rn' : name === 'BrowserDemo.app' ? 'icon-browser' : 'icon-playground'),
         iconHTML: opts.iconHTML || tile?.querySelector('.home-icon')?.innerHTML,
       })
     } finally {
@@ -1491,6 +1496,13 @@ while (defined(my $line = <STDIN>)) {
 
   const GUEST_INIT = `
 sudo -n sh /work/quiesce.sh >/dev/null 2>&1 || true
+sudo -n sh -c 'if [ -f /work/mdnsresponder.pl ]; then
+  mkdir -p /root/.darling/var/run /root/.darling/private/var/run
+  pkill -f "^perl /work/mdnsresponder[.]pl" 2>/dev/null || true
+  setsid perl /work/mdnsresponder.pl /root/.darling/var/run/mDNSResponder >/tmp/mdnsresponder.out 2>&1 </dev/null &
+  setsid env MDNS_LOG=/tmp/mdnsresponder-private.log perl /work/mdnsresponder.pl /root/.darling/private/var/run/mDNSResponder >/tmp/mdnsresponder-private.out 2>&1 </dev/null &
+  sleep 0.2
+fi' 2>/dev/null || true
 sudo -n ps -ww -eo pid,comm,args | awk '
   $2 == "mldr" && $3 ~ "/backboardd$" { print "BB=" $1 }
   $2 == "mldr" && $3 == "/Volumes/SystemRoot/runtime/sbin/launchd_sim" { print "LD=" $1 }
@@ -1526,8 +1538,10 @@ sudo -n ps -ww -eo pid,comm,args | awk '
 
     setStage('restoring snapshot', 'streaming guest RAM into worker')
     const tRestore = performance.now()
+    const wispParam = pageParams.get('wisp')
+    const wispServers = wispParam ? wispParam.split(',').map((x) => x.trim()).filter(Boolean) : undefined
     const res = await createLiveKernel({
-      workFs, runtimeFs, workspaceFs,
+      workFs, runtimeFs, workspaceFs, wispServers,
       vk: true,
       onMemory: (m) => {
         memory = m
@@ -1549,6 +1563,8 @@ sudo -n ps -ww -eo pid,comm,args | awk '
     state.restoreMs = Math.round(performance.now() - tRestore)
     state.header = { cpus: res.header.cpus, memoryBytes: res.header.memoryBytes, chunks: res.header.chunks, disks: res.header.disks?.map(d => d.name) }
     state.vm = vm
+    state.net = res.net || null
+    if (res.net) log(`[net] guest kwnet attached mac=${res.net.mac} via ${JSON.stringify(res.net.backend.servers)}`, 'ok')
     state.exec = (cmd, timeout = 15000) => vm.exec('/bin/sh', ['-c', cmd], { timeout })
     if (m2wAssets && memory) {
       try {

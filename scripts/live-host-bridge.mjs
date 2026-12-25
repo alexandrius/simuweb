@@ -229,18 +229,18 @@ export function createHostBridge({ root = ROOT, port, listAppFiles, serveFile, l
 
   function upgradeTerminal(req, socket, head) {
     let u
-    try { u = new URL(req.url || '/', 'http://x') } catch { socket.destroy(); return }
-    if (u.pathname !== '/live/terminal') { socket.destroy(); return }
+    try { u = new URL(req.url || '/', 'http://x') } catch { socket.destroy(); return true }
+    if (u.pathname !== '/live/terminal') return false
     if (!localOriginOk(req.headers.origin)) {
       socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n')
       socket.destroy()
-      return
+      return true
     }
     const key = req.headers['sec-websocket-key']
     if (!key || String(req.headers.upgrade || '').toLowerCase() !== 'websocket') {
       socket.write('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n')
       socket.destroy()
-      return
+      return true
     }
     const tab = String(u.searchParams.get('tab') || '').slice(0, 128)
     const cols = clamp(Number(u.searchParams.get('cols')), 20, 400)
@@ -258,6 +258,7 @@ export function createHostBridge({ root = ROOT, port, listAppFiles, serveFile, l
     ].join('\r\n'))
     if (head?.length) socket.unshift(head)
     startTerminalSession(socket, { tab, cols, rows, cwd })
+    return true
   }
 
   function startTerminalSession(socket, { tab, cols, rows, cwd = root }) {
@@ -417,8 +418,12 @@ export function createHostBridge({ root = ROOT, port, listAppFiles, serveFile, l
     socket.on('close', closeSession)
   }
 
-  function attachUpgrade(server) {
-    server.on('upgrade', (req, socket, head) => upgradeTerminal(req, socket, head))
+  function attachUpgrade(server, fallback = null) {
+    server.on('upgrade', (req, socket, head) => {
+      if (upgradeTerminal(req, socket, head)) return
+      if (fallback) fallback(req, socket, head)
+      else socket.destroy()
+    })
   }
 
   function shutdown() {

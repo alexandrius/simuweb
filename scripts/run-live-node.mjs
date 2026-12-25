@@ -148,10 +148,27 @@ if (process.env.LIVE_RESTORE) {
   restoreSnap = decodeSnapshot(new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength))
   console.error(`SNAPSHOT_LOADED path=${rp} bytes=${raw.length} mem=${restoreSnap.memory.byteLength} cpus=${restoreSnap.cpus ?? 1} monotonicMs=${restoreSnap.monotonicMs} load_ms=${Date.now() - restoreLoadT0}`)
 }
+// Network device (unkernel kwnet). Cold boots opt in with LIVE_NET=1;
+// restoring a snapshot that was built with kwnet re-attaches a direct backend
+// with the saved MAC so the snapshot device check matches. LIVE_NET=0
+// disables it for old snapshots.
+const savedNetMac = restoreSnap?.devices?.network?.mac
+const netEnv = process.env.LIVE_NET
+const useNet = netEnv === '1' || (netEnv !== '0' && Array.isArray(savedNetMac) && savedNetMac.length === 6)
+const netSpec = useNet ? {
+  kind: 'net',
+  backend: { kind: 'direct' },
+  mac: Array.isArray(savedNetMac) && savedNetMac.length === 6
+    ? savedNetMac.map((b) => b.toString(16).padStart(2, '0')).join(':')
+    : (process.env.LIVE_NET_MAC || '52:54:00:12:34:56'),
+} : undefined
+if (netSpec) console.error(`LIVE_NET direct mac=${netSpec.mac}`)
+
 const vm = await createKernelOn(platform, {
   distro: path.resolve('public/unkernel/debian.erofs'),
   memoryMiB: mem,
   cpus,
+  ...(netSpec ? { net: netSpec } : {}),
   // Run the kernel host + vCPU in a worker thread so the Deno main thread
   // stays free for the HTTP touch bridge: inline mode runs CPU 0 on the main
   // thread and starves HTTP for ~0.7-1.6 s per request under GPU load.
@@ -284,6 +301,7 @@ async function startM2wHost(vm, savedState = null) {
   };
   vm.vsock.listen(1019, async (conn) => {
     m2wHost.conns++;
+    let doorbells = 0
     try {
       const reader = conn.readable.getReader();
       const hdr = await readExact(reader, 32);
@@ -314,12 +332,21 @@ async function startM2wHost(vm, savedState = null) {
         const d = new DataView(db.buffer);
         if (d.getUint32(0, true) !== 1) throw new Error('m2w: bad doorbell');
         const arena = d.getBigUint64(8, true), h = d.getBigUint64(16, true), len = d.getBigUint64(24, true), seq = d.getBigUint64(32, true);
+        doorbells++;
         m2wHost.batches++;
         g.submit(h, len, arena, seq);
       }
     } catch (e) {
-      if (!m2wHost.error) m2wHost.error = String(e?.stack || e);
-      console.log('[m2w-host] connection error: ' + String(e?.message || e));
+      const eq = String(e?.message || e);
+      // A restored snapshot's m2w_server may still hold its old dead vsock
+      // connection; that stale link closes with no doorbells before the live
+      // process reconnects. Do not count it as a host GPU failure.
+      const stale = doorbells === 0 && /^m2w: eof at 0\/40$/.test(eq);
+      if (stale) console.log('[m2w-host] stale connection closed');
+      else {
+        if (!m2wHost.error) m2wHost.error = String(e?.stack || e);
+        console.log('[m2w-host] connection error: ' + eq);
+      }
     }
   });
   console.log('[m2w-host] listening on vsock port 1019');

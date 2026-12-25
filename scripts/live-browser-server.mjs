@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url'
 import { createRoots, handleFsRequest } from './browser-fs-core.mjs'
 import { createHostBridge } from './live-host-bridge.mjs'
 import { createRnLive } from './live-rn.mjs'
+import { createWispBridge } from './live-wisp.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const PUBLIC = path.join(ROOT, 'public')
@@ -286,6 +287,7 @@ const bridge = createHostBridge({
   workspaceDir: RN_PROJECT,
 })
 const rnLive = createRnLive({ projectDir: RN_PROJECT, port: RN_METRO_PORT, log: (line) => console.log(line) })
+const wisp = createWispBridge({ log: (line) => console.log(line) })
 const XTERM_VENDOR = {
   '/live/vendor/xterm.js': path.join(ROOT, 'node_modules/@xterm/xterm/lib/xterm.js'),
   '/live/vendor/xterm.css': path.join(ROOT, 'node_modules/@xterm/xterm/css/xterm.css'),
@@ -399,9 +401,9 @@ const server = http.createServer(async (req, res) => {
   }
 })
 
-bridge.attachUpgrade(server)
+bridge.attachUpgrade(server, (req, socket, head) => { if (!wisp.handleUpgrade(req, socket, head)) socket.destroy() })
 for (const sig of ['SIGINT', 'SIGTERM']) {
-  process.once(sig, () => { bridge.shutdown(); rnLive.shutdown(); process.exit(0) })
+  process.once(sig, () => { bridge.shutdown(); rnLive.shutdown(); wisp.close(); process.exit(0) })
 }
 
 server.listen(PORT, '127.0.0.1', () => {
@@ -413,6 +415,7 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(`  cache=${CACHE}`)
   console.log(`  m2wState=${fs.existsSync(M2W_STATE) ? M2W_STATE : '(none)'}`)
   console.log(`  classic terminal=ws://127.0.0.1:${PORT}/live/terminal (host shell + simuweb helper; ?setup=0)`)
+  console.log(`  guest network=ws://127.0.0.1:${PORT}/live/wisp (Wisp TCP/UDP proxy)`)
   console.log(`  rnProject=${RN_PROJECT}${fs.existsSync(RN_PROJECT) ? '' : ' (missing)'} metroPort=${RN_METRO_PORT}`)
   rnLive.prewarm()
 })

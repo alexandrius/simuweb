@@ -9,6 +9,7 @@
 #   <outdir>/SwiftUIDemo.app    -> Photos slot       (com.apple.mobileslideshow)
 #   <outdir>/AnimationDemo.app  -> MobileSafari slot (com.apple.mobilesafari)
 #   <outdir>/Playground.app     -> optional extra sample
+#   <outdir>/BrowserDemo.app    -> simple HTTP browser / network test sample
 #   <outdir>/slot-Batteries.plist, slot-Photos.plist, slot-MobileSafari.plist
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -37,6 +38,7 @@ build_app UIKitDemo
 build_app SwiftUIDemo
 build_app AnimationDemo
 build_app Playground
+build_app BrowserDemo
 
 python3 - "$out" <<'PY'
 import plistlib, pathlib, sys

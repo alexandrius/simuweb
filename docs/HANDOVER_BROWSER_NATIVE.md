@@ -40,7 +40,9 @@ LIVE_SNAPSHOT=/tmp/simuweb-dev.snap LIVE_CACHE_IMG=/tmp/simuweb-dev.img \
 
 Environment overrides: `LIVE_SNAPSHOT`, `LIVE_CACHE_IMG`, `LIVE_WORK`,
 `SIMUWEB_RUNTIME_ROOT`, `PORT` (server); `LIVE_URL`, `OUT_DIR` (test);
-`LIVE_DEMO_SRC`, `PRELOAD_APPS`, `PRELOAD_HOME` (snapshot creation).
+`LIVE_DEMO_SRC`, `PRELOAD_APPS`, `PRELOAD_HOME`, `LIVE_NET` (snapshot creation;
+`LIVE_NET=1` cold-boots with unkernel `kwnet`, and restoring a net snapshot re-enables it
+automatically).
 `UIKIT_BINARY=artifacts/demo-apps/UIKitDemo.app/UIKitDemo` installs the newly
 built UIKit demo into the current guest for a single test run. The test tab uses
 its own writable filesystem overlay; this path exercises a cold UIKit launch.
@@ -141,10 +143,12 @@ app / backboardd → metalhostd (guest) → vkmtl AF_UNIX socket /dev/shm/mtlvk.
   sends `pkill -USR1 -x m2w_server`; `m2w_server` reconnects/re-registers via `xm2v_device_reconnect`,
   resends pending batches, and `wait_seq` detects a dead vsock link as a fallback.
 - Cold-boot base build: `.simuweb-x86/run-base-m2w.sh` + `.simuweb-x86/watch-base-m2w.mjs`
-  (`LIVE_M2W=1`, base outputs `warm-lean-snapshot-27.3-m2w-base.snap` + cache + `.m2wgpu`).
-  Warm preload: `LIVE_M2W=1 node scripts/create-lean-snapshot.mjs` with
+  (`LIVE_M2W=1 LIVE_NET=1`, base outputs `warm-lean-snapshot-27.3-m2w-base.snap` + cache +
+  `.m2wgpu`; seed/copy the base cache image before booting). Warm preload:
+  `LIVE_M2W=1 node scripts/create-lean-snapshot.mjs` with
   `LIVE_SNAPSHOT=...-m2w-base.snap` / `LIVE_CACHE_IMG=...` and `OUT_SNAPSHOT=...-m2w.snap` /
-  `OUT_CACHE=...`; it waits on `m2w-host.status` instead of `mtlvk` hang lines.
+  `OUT_CACHE=...`; it waits on `m2w-host.status` instead of `mtlvk` hang lines and auto-detects
+  the base snapshot's network device to restore/keep kwnet.
 - `public/m2w/airwgsl_js.wasm` is a **local, gitignored** asset: AirWgsl is AGPL-3.0-only, so its
   WASM binary is not committed. It carries local patches for iOS 27 simulator AIR metadata
   (`generated(__air_placeholder__)` linkage markers and `air.workaround.*` module flags such as
@@ -165,7 +169,7 @@ app / backboardd → metalhostd (guest) → vkmtl AF_UNIX socket /dev/shm/mtlvk.
 |---|---|
 | `.simuweb-x86/snapshots/warm-lean-snapshot-27.3-base.snap` + `cache-27.3-base.img` | Clean cold-boot 402x874 @1x lean-host base for iOS 27.3 (24C64), live display ring, stable backboardd; input for `create-lean-snapshot.mjs` (CPU `mtlvk` fallback). |
 | `.simuweb-x86/snapshots/warm-lean-snapshot-27.3-m2w-base.snap` + `cache-27.3-m2w-base.img` + `.m2wgpu` | WebGPU (`m2w`) cold-boot base (2,519,562,109 bytes; sidecar 4,515,950 bytes): 402x874 @1x, `m2w_server` connected over AF_VSOCK, 0 dropped draws/dispatches/batches; input for the m2w warm snapshot. **Currently absent locally** (removed by a failed rebuild with a modified mallocshim; logs remain); regenerate with `.simuweb-x86/run-base-m2w.sh` before rebuilding warm snapshots. |
-| `.simuweb-x86/snapshots/warm-lean-snapshot-27.3-m2w.snap` + `cache-27.3-m2w.img` + `.m2wgpu` | **Current default** (2,701,745,040 bytes, 41,221 chunks; sidecar 6,008,009 bytes): WebGPU `m2w` warm snapshot, both Xcode sample apps preloaded/painted, 0 dropped draws/dispatches/batches. |
+| `.simuweb-x86/snapshots/warm-lean-snapshot-27.3-m2w.snap` + `cache-27.3-m2w.img` + `.m2wgpu` | **Current default**: WebGPU `m2w` warm snapshot rebuilt with unkernel `kwnet` (MAC `52:54:00:12:34:56`) for guest/simulator internet via `/live/wisp`, both Xcode sample apps preloaded/painted. |
 | `.simuweb-x86/snapshots/warm-lean-snapshot-27.3.snap` + `cache-27.3.img` | Previous default/fallback (3,069,034,060 bytes, 46,825 chunks): CPU `mtlvk`/lavapipe path, both Xcode sample apps preloaded and painted. |
 | `/tmp/opencode/warm-lean-snapshot-smp4v22.snap` + `cache-smp4v22.img` | Previous 27.2 (24B8117) warm runner snapshot; kept as fallback only when present. |
 | `/tmp/opencode/warm-lean-snapshot-smp4v22-base.snap` + `cache-smp4v22-base.img` | Previous 27.2 base snapshot. |
@@ -267,6 +271,7 @@ Real Xcode projects built with `xcodebuild` (iOS Simulator SDK, Release,
 | `samples/SwiftUIDemo` | SwiftUI Demo (counter, Increment, Open Detail) | `Photos.app` (bound in v19 mount table) | `com.apple.mobileslideshow` | SwiftUI Demo |
 | `samples/AnimationDemo` | GPU Demo (UIKit, CoreAnimation orbits/pulse + Pause/Resume button) | `MobileSafari.app` (runtime deploy default slot) | `com.apple.mobilesafari` | GPU Demo |
 | `samples/Playground` | Playground (SwiftUI cards/toggle/tiles; optional extra sample) | unused (can be deployed into a free slot) | — | not preloaded |
+| `samples/BrowserDemo` | Browser Demo (UIKit URL field/Go + URLSession text browser; tests simulator internet) | deployable slot (MobileSafari by default) | rewritten per slot | Browser Demo |
 
 `scripts/build-demo-apps.sh` writes `UIKitDemo.app`, `SwiftUIDemo.app`,
 `AnimationDemo.app`, `Playground.app` and the slot Info.plists
@@ -403,6 +408,25 @@ synced display surfaces in `simfb.c`.
   shown) displays the ring frame rate from `state.fps`; it counts real ring
   draws, drops to `0.0` after 1.5 s without frames (e.g. paused/idle apps), and
   is updated by `updateStats()` every 500 ms.
+- **Guest network (kwnet + Wisp proxy)**: the warm snapshot is cold-booted with unkernel
+  `net: { kind: 'net', backend: { kind: 'direct' }, mac: '52:54:00:12:34:56' }`
+  (`scripts/run-live-node.mjs` reads `LIVE_NET=1` for cold boots and automatically re-enables a
+  direct backend with the saved MAC when restoring a snapshot that has `devices.network`). The
+  snapshot's `devices.network.mac` is then restored in the browser by
+  `public/live-runtime.mjs` using a `wisp` backend: `{ kind: 'net', backend: { kind: 'wisp',
+  servers: ['ws(s)://<host>/live/wisp'] }, mac }`, with an optional comma-separated `?wisp=`
+  override. `scripts/live-wisp.mjs` is the local server's Wisp-over-WebSocket bridge (validates
+  same-origin WebSocket upgrades and proxies guest TCP/UDP streams to the internet via Node
+  `net`/`dgram`); `scripts/live-browser-server.mjs` attaches it to `/live/wisp` alongside the
+  classic `/live/terminal` upgrade handler. Older snapshots without a `network` device still
+  restore with no `net` device (offline). Darwin apps resolve names through
+  `/var/run/mDNSResponder` (dnssd IPC v1), not the Linux guest's `/etc/resolv.conf`;
+  `scripts/live-guest/mdnsresponder.pl` (seeded to `.simuweb-x86/work/mdnsresponder.pl` and started
+  by `GUEST_INIT` on `/root/.darling/var/run/mDNSResponder` and
+  `/root/.darling/private/var/run/mDNSResponder`) answers GetAddrInfo/QueryRecord/GetProperty/
+  GetPID/Cancel by calling `/usr/bin/getent ahosts` in the guest and returning A/AAAA records.
+  It uses `recvmsg(2)` directly to receive the per-operation error-socket fds that dnssd sends
+  with shared-connection requests.
 - **In-tab workspace terminal (Linux guest PTY).** In default workspace mode
   xterm.js (`@xterm/xterm`, `@xterm/addon-fit` served from `node_modules` at
   `/live/vendor/*`) is connected directly to a real `PtySession` inside the WASM
@@ -488,7 +512,10 @@ synced display surfaces in `simfb.c`.
     `clang`/`swift-frontend`/`ld` into the WASM guest (option 1) remains the next step for native
     edits. JS/TS edits need no native rebuild. Verified end-to-end by `node test/lean-rn-live.mjs`
     (workspace layout, in-guest Linux shell probe in `/workspace`, RN boot, in-guest terminal edit
-    of `App.tsx`, Metro/HBC resync, native reload and repainted background).
+    of `App.tsx`, Metro/HBC resync, native reload and repainted background). Guest internet +
+    BrowserDemo verified by `node test/lean-network-browser.mjs` (eth0/DHCP/DNS, guest curl HTTP
+    200 through `/live/wisp`, and `URLSession` HTTP 200 from inside `BrowserDemo.app`,
+    exercising guest `mDNSResponder` DNS + TLS through the simulator).
 - **Home is a pure browser overlay.** `goHome()` does not send the host's
   `goHome` command; it hides the app canvas behind the HTML home screen and
   remembers `guestFront = {bundle,pid}`. Returning to the same app confirms
@@ -642,8 +669,9 @@ works with the legacy slot mounts, but v22 is the 1x/streaming/synced base).
 - `scripts/lean-homescreen.m`, `scripts/build-lean-host.sh`,
   `scripts/lean-host-Info.plist`, `scripts/lean-host-entitlements.plist` — lean
   host source/build.
-- `samples/{UIKitDemo,SwiftUIDemo,AnimationDemo,Playground}/` — Xcode projects and sources
-  (`AnimationDemo` is the deployable GPU animation demo).
+- `samples/{UIKitDemo,SwiftUIDemo,AnimationDemo,Playground,BrowserDemo}/` — Xcode projects and
+  sources (`AnimationDemo` is the deployable GPU animation demo; `BrowserDemo` is the simple
+  URLSession/text browser for guest internet checks).
 - `scripts/build-demo-apps.sh` — xcodebuild + slot Info.plist generation.
 - `scripts/create-lean-snapshot.mjs` — v22-base → v22 preload/save pipeline.
 - `public/live.html`, `public/live-fs.mjs`, `public/live-runtime.mjs`,
@@ -652,11 +680,15 @@ works with the legacy slot mounts, but v22 is the 1x/streaming/synced base).
   `unkernel/live-worker.js` — browser runner/runtime.
 - `scripts/live-browser-server.mjs` — static + ranged snapshot/cache + `/live/m2wgpu` +
   `/live/builtin-apps` + `/live/builtin-app-file` + `POST /live/slot-plist` + `/fs/*` +
-  `/live/manifest` + `/live/stats` (prefers the 27.3 m2w snapshot, then the 27.3 CPU fallback,
-  then v21/v20; versioned cache URL keeps already-open older tabs working).
+  `/live/manifest` + `/live/stats` + WebSocket upgrades `/live/terminal` and `/live/wisp`
+  (prefers the 27.3 m2w snapshot, then the 27.3 CPU fallback, then v21/v20; versioned cache URL
+  keeps already-open older tabs working). `scripts/live-wisp.mjs` is the Wisp TCP/UDP proxy for
+  guest `kwnet`.
 - `test/lean-app-runner.mjs` — end-to-end Playwright verification.
 - `test/lean-animation-deploy.mjs` — Playwright verification for built-in/local app
   deployment, the GPU animation demo, and Pause/Resume frame+m2w control.
+- `test/lean-network-browser.mjs` — guest internet (`eth0`/DHCP/DNS + curl HTTP 200 via
+  `/live/wisp`) and `BrowserDemo.app` `URLSession` HTTP 200 verification.
 - `docs/patches/x86sim-metalhostd-stream-sync.patch` — streaming `vkmtl` buffer
   sync (no per-frame malloc/realloc).
 - `docs/patches/x86sim-simfb-sync-surfaces.patch` — synced display surfaces +

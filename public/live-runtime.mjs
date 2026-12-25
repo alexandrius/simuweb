@@ -78,6 +78,12 @@ function livePlatform(handlers) {
   }
 }
 
+function defaultWispServers() {
+  if (typeof location === 'undefined') return []
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:'
+  return [`${proto}//${location.host}/live/wisp`]
+}
+
 export async function createLiveKernel({
   snapshotUrl = '/live/snapshot',
   distroUrl = '/unkernel/debian.erofs',
@@ -85,6 +91,7 @@ export async function createLiveKernel({
   workFs,
   runtimeFs,
   workspaceFs,
+  wispServers,
   vk = true,
   onMemory,
   onLog,
@@ -95,6 +102,22 @@ export async function createLiveKernel({
   const h = meta.header
   if (!Array.isArray(h.disks) || h.disks.length < 2)
     throw new Error('snapshot header has no distro/cache disk states')
+  // A snapshot built with unkernel's kwnet device must be restored with a
+  // network device using the same MAC. Browser traffic goes through the
+  // same-origin Wisp WebSocket proxy (/live/wisp by default).
+  const savedNetMac = h.devices?.network?.mac
+  let net
+  if (Array.isArray(savedNetMac) && savedNetMac.length === 6) {
+    const override = Array.isArray(wispServers) ? wispServers : wispServers ? [wispServers] : []
+    const servers = override.filter(Boolean)
+    const fallback = defaultWispServers()
+    if (!servers.length && fallback.length) servers.push(...fallback)
+    net = {
+      kind: 'net',
+      backend: { kind: 'wisp', servers: servers.length === 1 ? servers[0] : servers },
+      mac: savedNetMac.map((b) => Number(b).toString(16).padStart(2, '0')).join(':'),
+    }
+  }
   const restore = {
     version: h.version,
     fingerprint: h.fingerprint,
@@ -137,12 +160,13 @@ export async function createLiveKernel({
       '/runtime': { fs: runtimeFs, readOnly: true },
       ...(workspaceFs ? { '/workspace': { fs: workspaceFs, readOnly: false } } : {}),
     },
+    ...(net ? { net } : {}),
     vk,
     onOutput,
     onProgress,
     log: onLog,
   })
-  return { vm, meta, header: h }
+  return { vm, meta, header: h, net }
 }
 
 // Find the live SimFramebuffer ring header inside guest RAM. The ring is an

@@ -39,11 +39,12 @@ No backend VM, no video streaming, and no HTML imitations of the apps: **UIKit D
   (`artifacts/prebuilt/ReactNativeDemo.app`) in the simulator and starts a real `bash` PTY **inside
   the WASM Linux guest**, with `cwd=/workspace`. `/workspace` is a writable 9p mount of
   `workspaces/ReactNativeDemo/`: edits made in the guest shell (or by a coding harness/editor on
-  the host) land in the same files. When JS/TS files change, a local Metro watcher rebuilds the
-  iOS bundle, the page syncs `/work/rn/index.bundle` + `/work/rn/reload.token` into the WASM
-  guest, and the app's native `SceneDelegate` calls React Native's reload command. Edits land on
-  screen without rebuilding the native app and without leaving the tab. Add `?setup=0` (or
-  `?workspace=0`) for the classic home-screen test layout instead.
+  the host) land in the same files. When JS/TS files change, the page sees the change through the
+  workspace 9p FS and asks Metro running **inside the WASM Linux guest** to rebuild the bundle;
+  the page then updates `/work/rn/reload.token`, and the app's native `SceneDelegate` calls React
+  Native's reload command. No host Node/Metro process is involved. Edits land on screen without
+  rebuilding the native app and without leaving the tab. Add `?setup=0` (or `?workspace=0`) for
+  the classic home-screen test layout instead.
 - **Simulator keyboard**: click the simulator canvas to focus it (this also moves focus away from
   the workspace terminal on the left); type, Backspace/Delete, Return, arrow/Home/End keys and
   Cmd/Ctrl+A go to the app's first responder (`UITextField`/`UITextView`/UIKeyInput). Input is
@@ -202,15 +203,23 @@ cd ../..
 scripts/build-rn-app.sh          # -> artifacts/prebuilt/ReactNativeDemo.app (gitignored)
 ```
 
-`scripts/live-browser-server.mjs` starts Metro on port 8081 (override with
-`SIMUWEB_RN_METRO_PORT`) with file watching enabled and serves `/live/rn/{info,version,bundle}`.
-The server compiles Metro's production JS with Hermes `hermesc` to HBC (fall back to JS with
-`SIMUWEB_RN_JS=1`, or request dev JS with `SIMUWEB_RN_DEV=1`). The browser page polls
-`/live/rn/version`, fetches the fresh bundle, writes it into the guest work tree, and the app's
-SceneDelegate reloads when the token changes. The ~14 MB Release prebuilt app lives under
-gitignored `artifacts/prebuilt/`; the workspace sources, Podfile.lock, `SceneDelegate.swift`,
-app-local FJCVTZS shim (`LiveTrapFix.c`) and Fabric border-rendering shim (`RnFixes.m`) are
-versioned so it can be rebuilt.
+Metro runs **inside each browser tab's WASM Linux guest** (`public/live-rn.mjs`); the local
+server does not spawn Metro or `hermesc` and does not watch files. The page uses the guest's
+`/usr/lib/kw/bin/node` shim (Node downloads into the guest on first use through the guest
+network), starts `react-native start --port 8081` in the guest with
+`scripts/live-guest/rn-metro-preload.cjs` enabling watch mode, and stores Metro's transform
+cache in the gitignored workspace `.metro-cache-tmp/` (seeded from the tracked
+`.metro-cache.tar.gz` so new tabs start with a warm cache). The page polls the editable workspace
+through `workspaceFs`, invalidates changed paths, touches them in the guest so Metro's watcher
+sees host-side edits, curls the rebuilt JS bundle into `/work/rn/index.bundle`, writes
+`/work/rn/reload.token`, and the app's SceneDelegate reloads when the token changes. Bundles are
+evaluated as JS source by Hermes (no HBC step); `.metro-cache-tmp/` stays local/gitignored and
+`node_modules/` is still installed on the host as the workspace's JS dependency tree mirrored over
+9p. The first load in a fresh tab takes longer (guest Node download + guest Metro warm-up); later
+edits are incremental. The ~14 MB Release prebuilt app lives under gitignored
+`artifacts/prebuilt/`; the workspace sources, Podfile.lock, `SceneDelegate.swift`, app-local
+FJCVTZS shim (`LiveTrapFix.c`) and Fabric border-rendering shim (`RnFixes.m`) are versioned so it
+can be rebuilt.
 
 ### Build the sample apps
 
@@ -320,8 +329,10 @@ Browser tab (public/live.html)
   is involved. `/workspace` is a writable 9p mount (`makeWorkspaceFs` in `public/live-fs.mjs`)
   whose reads and mutations go through the local server's `/fs/*` GET/POST endpoints rooted at
   `workspaces/ReactNativeDemo/` (`scripts/browser-fs-core.mjs`), mounted by
-  `public/live-runtime.mjs`. Guest writes reach the host workspace immediately, so Metro's watcher
-  and React Native live reload see them.
+  `public/live-runtime.mjs`. Guest writes reach the host workspace immediately; `public/live-rn.mjs`
+  polls this tree through the 9p FS (cached metadata/reads for Metro's ~30k file crawl),
+  invalidates changed paths, wakes the in-guest Metro watcher with a guest `touch`, and syncs the
+  rebuilt bundle/token for React Native live reload.
 - **Host terminal + xcodebuild bridge (classic `?setup=0` mode)**: `scripts/live-host-bridge.mjs`
   handles the same-origin WebSocket `/live/terminal` and relays it through `scripts/pty-relay.py`
   to a local login shell (`cwd` = repo root; `scripts/bin` is on `PATH`). The server also holds a per-tab SSE
@@ -362,8 +373,8 @@ React Native live workspace check (`node test/lean-rn-live.mjs`):
 - Clicking the simulator canvas moves keyboard focus off the guest terminal onto the canvas
   (`document.activeElement.id === 'screen'`).
 - Editing `App.tsx` from the in-guest terminal (as a harness would) changes the host workspace
-  file, updates the Metro fingerprint, syncs the new bundle, triggers the native reload watcher,
-  and repaints the simulator with the edited UI.
+  file, updates the page's workspace fingerprint, woken guest Metro rebuilds the bundle, the
+  native reload watcher fires, and the simulator repaints with the edited UI.
 
 Guest internet / Browser Demo check (`node test/lean-network-browser.mjs`):
 

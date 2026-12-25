@@ -77,7 +77,7 @@ try {
   console.log('GUEST_TERMINAL_OK', JSON.stringify(termMeta))
 
   // 3. Prebuilt RN app boots and renders.
-  await page.waitForFunction(() => window.__live?.view === 'app' && window.__live?.frontBundle === 'com.apple.mobilesafari', null, { timeout: 120000 })
+  await page.waitForFunction(() => window.__live?.view === 'app' && window.__live?.frontBundle === 'com.apple.mobilesafari', null, { timeout: 180000 })
   const boot = await st()
   assert.ok(boot.frontPid > 0, 'RN app has no pid')
   await page.waitForFunction((prev) => (window.__live?.draws ?? 0) > prev, boot.draws, { timeout: 20000 })
@@ -91,6 +91,7 @@ try {
     bgBefore = await samplePixel(0.5, 0.08)
   }
   assert.ok(near(bgBefore, [7, 17, 31], 24), 'RN root background did not paint: ' + JSON.stringify(bgBefore))
+  assert.equal(await page.evaluate(() => window.__live.metroInGuest), true, 'Metro did not start in the browser guest')
   console.log('RN_APP_LAUNCHED', JSON.stringify({ pid: boot.frontPid, draws: before.draws, rn: before.rn.status, bg: bgBefore }))
 
   // Keyboard focus follows the click: the workspace terminal starts focused,
@@ -104,13 +105,13 @@ try {
   // 4. Simulate a harness editing /workspace/App.tsx from the in-guest terminal.
   const marker = 'LIVE_RELOAD_' + Date.now()
   await typeCmd(`perl -pi -e 's/React Native/${marker}/; s/#07111f/#3a0a5a/' App.tsx`)
-  await page.waitForFunction(() => window.__live?.rn?.reloads >= 1, null, { timeout: 60000 })
+  await page.waitForFunction(() => window.__live?.rn?.reloads >= 1, null, { timeout: 120000 })
   const reloaded = await st()
   assert.ok(reloaded.rn.reloads >= 1, 'RN live reload did not trigger')
   assert.ok(fs.readFileSync(APP_TSX, 'utf8').includes(marker), 'terminal edit did not change App.tsx')
   let bgReloaded = bgBefore
   const t0 = Date.now()
-  while (Date.now() - t0 < 15000) {
+  while (Date.now() - t0 < 25000) {
     await page.waitForTimeout(500)
     const px = await samplePixel(0.5, 0.08)
     if (near(px, [58, 10, 90], 28)) { bgReloaded = px; break }

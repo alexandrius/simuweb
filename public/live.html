@@ -260,6 +260,7 @@
   import { createLiveKernel, findSimfbRing } from './live-runtime.mjs'
   import { setupGuest } from './live-guest.mjs'
   import { loadLiveM2wAssets, startLiveM2w } from './live-m2w.mjs'
+  import { createBrowserRn } from './live-rn.mjs'
 
   const pageParams = new URLSearchParams(location.search)
   const workspaceMode = pageParams.get('workspace') !== '0' && (pageParams.get('workspace') === '1' || !pageParams.has('setup'))
@@ -273,7 +274,7 @@
     ring: null, seq: 0, webgpu: !!navigator.gpu, adapter: null, isolated: crossOriginIsolated,
     stats: null, bbPid: null, ldPid: null, pagemapAt: 0, pagemapFetches: 0,
     view: 'booting', host: false, ctlReady: false, frontBundle: null, frontPid: null,
-    keyCount: 0, simaxReady: false,
+    keyCount: 0, simaxReady: false, metroInGuest: false,
     log: (s) => log(s),
   }
   const $ = (id) => document.getElementById(id)
@@ -1468,100 +1469,33 @@ while (defined(my $line = <STDIN>)) {
   state.connectTerminal = connectTerminal
   state.fitTerminal = fitTerminal
 
-  // ---------- React Native workspace live reload ----------
+  // ---------- React Native workspace live reload (Metro runs in tab guest) ----------
   function setRnStatus(text, cls = '') {
     state.rn.status = text
     const el = $('rn-status')
     if (el) { el.textContent = text; el.className = cls }
   }
-  async function fetchRnVersion() {
-    const r = await fetch('/live/rn/version', { cache: 'no-store' })
-    const j = await r.json().catch(() => ({}))
-    if (!r.ok) throw new Error(j.error || ('RN version HTTP ' + r.status))
-    if (!j.exists) throw new Error('no React Native workspace at ' + (j.name || 'workspaces/ReactNativeDemo'))
-    return j.version
-  }
-  async function syncRnBundle(version, { reload = false } = {}) {
-    if (!workFs) throw new Error('guest filesystem is not ready')
-    setRnStatus('Bundling JS…', 'busy')
-    const r = await fetch('/live/rn/bundle', { cache: 'no-store' })
-    if (!r.ok) {
-      let msg = 'HTTP ' + r.status
-      try { const j = await r.json(); if (j?.error) msg = j.error } catch {}
-      throw new Error('RN bundle: ' + msg)
+  let browserRn = null
+  function getBrowserRn() {
+    if (!browserRn) {
+      browserRn = createBrowserRn({
+        exec: (cmd, timeout) => state.exec(cmd, timeout),
+        workFs, workspaceFs, state, log,
+        setStatus: setRnStatus,
+      })
+      state.browserRn = browserRn
     }
-    const bytes = new Uint8Array(await r.arrayBuffer())
-    const v = r.headers.get('x-simuweb-rn-version') || version || 'dev'
-    await ensureWorkDir('/rn')
-    await writeWorkFile('/rn/index.bundle', bytes, 0o644)
-    const token = `${v}-${Date.now()}-${++state.rn.seq}`
-    await writeWorkFile('/rn/reload.token', new TextEncoder().encode(token + '\n'), 0o644)
-    state.rn.version = v
-    state.rn.token = token
-    state.rn.lastBundleBytes = bytes.length
-    state.rn.lastError = null
-    if (reload) {
-      state.rn.reloads++
-      log(`[rn] reload v${v} (${bytes.length} bytes) → simulator`, 'ok')
-      setRnStatus(`Reloaded · v${v}`, 'ok')
-    } else {
-      log(`[rn] bundle synced v${v} (${bytes.length} bytes)`, 'ok')
-      setRnStatus(`Live reload · v${v}`, 'ok')
-    }
-    return v
-  }
-  function startRnWatcher(initialVersion) {
-    if (state.rn.timer) clearInterval(state.rn.timer)
-    let lastVersion = initialVersion
-    let busy = false
-    const tick = async () => {
-      if (busy) return
-      busy = true
-      try {
-        const r = await fetch('/live/rn/version', { cache: 'no-store' })
-        if (!r.ok) return
-        const j = await r.json()
-        if (!j.version || j.version === lastVersion) return
-        lastVersion = j.version
-        await sleep(180)
-        try {
-          await syncRnBundle(lastVersion, { reload: true })
-        } catch (e) {
-          state.rn.lastError = String(e?.message || e)
-          setRnStatus('Bundle error — fix and save', 'err')
-          log('[rn] reload failed: ' + (e?.message || e), 'err')
-        }
-      } catch (e) {
-        state.rn.lastError = String(e?.message || e)
-      } finally {
-        busy = false
-      }
-    }
-    state.rn.timer = setInterval(tick, 500)
+    return browserRn
   }
   async function bootWorkspaceRn() {
     try {
-      const info = await fetch('/live/rn/info', { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).catch(() => null)
-      if (info?.name) {
-        const sub = $('term-subtitle')
-        if (sub) sub.textContent = `${info.name} · in-browser Linux guest shell · /workspace · edits live-reload`
-      }
-    } catch {}
-    let version = null
-    try {
-      setRnStatus('Syncing JS bundle…', 'busy')
-      for (let attempt = 0; attempt < 3; attempt++) {
-        try {
-          version = await fetchRnVersion()
-          await syncRnBundle(version, { reload: false })
-          break
-        } catch (e) {
-          if (attempt === 2) throw e
-          log('[rn] bundle attempt failed: ' + (e?.message || e) + ' — retrying', 'err')
-          await sleep(1500)
-        }
-      }
-      startRnWatcher(version)
+      const rnCtl = getBrowserRn()
+      setRnStatus('Starting Metro in browser guest…', 'busy')
+      log('[rn] starting Metro inside the browser Linux guest (no host Metro)')
+      const info = await rnCtl.syncInitial()
+      const sub = $('term-subtitle')
+      if (sub) sub.textContent = `${info.name} · in-browser Linux guest shell · /workspace · Metro in guest`
+      await rnCtl.startWatcher()
       const tile = document.querySelector('.home-app[data-deploy-builtin="ReactNativeDemo.app"]')
       await deployBuiltinApp('ReactNativeDemo.app', {
         tile,
@@ -1570,7 +1504,7 @@ while (defined(my $line = <STDIN>)) {
         iconClass: 'icon-rn',
         iconHTML: tile?.querySelector('.home-icon')?.innerHTML,
       })
-      setRnStatus(`Live reload · v${version}`, 'ok')
+      setRnStatus(`Live reload · v${info.version}`, 'ok')
       log('[rn] live reload ready — edit workspaces/ReactNativeDemo/App.tsx', 'ok')
     } catch (e) {
       state.rn.lastError = String(e?.message || e)
@@ -1579,7 +1513,6 @@ while (defined(my $line = <STDIN>)) {
     }
   }
   state.bootWorkspaceRn = bootWorkspaceRn
-  state.syncRnBundle = syncRnBundle
 
   function isPageTextTarget(target) {
     if (!(target instanceof Element)) return false

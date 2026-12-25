@@ -567,7 +567,7 @@ export function makeWorkspaceFs({ root = 'workspace' } = {}) {
       mode: a.mode ?? (dir ? 0o755 : a.type === 'symlink' ? 0o777 : 0o644),
       uid: 1000,
       gid: 1000,
-      nlink: a.nlink ?? (dir ? 2 : 1),
+      nlink: a.nlink ?? 1,
       ino: a.ino ?? 0,
       ...(a.dev !== undefined ? { dev: a.dev } : {}),
       atimeMs: a.atimeMs ?? t,
@@ -577,7 +577,6 @@ export function makeWorkspaceFs({ root = 'workspace' } = {}) {
       ...(a.target !== undefined ? { target: a.target } : {}),
     }
   }
-  const getattr = async (p) => mapAttr(await readJson(`/fs/stat?${qs({ path: p })}`))
   const readRange = async (p, offset, length) => {
     const r = await fetch(`/fs/read?${qs({ path: p, offset, length })}`, { cache: 'no-store' })
     if (!r.ok) throw err('EIO', `read ${p}: HTTP ${r.status}`)
@@ -590,6 +589,119 @@ export function makeWorkspaceFs({ root = 'workspace' } = {}) {
     if (a?.error) throw err(a.error, a.detail || `${p || ''}: ${a.error}`)
     return a
   }
+
+  // Metro's file map issues tens of thousands of stat/readdir/read calls over
+  // 9p. The base workspace is served over HTTP, so cache attributes, directory
+  // listings (with attrs from /fs/list) and small file reads. Mutations update
+  // the cache; the page also exposes invalidate()/fresh reads for host edits.
+  const statCache = new Map()
+  const listCache = new Map()
+  const readCache = new Map()
+  const inflightStat = new Map()
+  const inflightList = new Map()
+  const inflightRead = new Map()
+  const READ_CACHE_MAX = 128 * 1024 * 1024
+  const READ_WHOLE_MAX = 2 * 1024 * 1024
+  let readCacheBytes = 0
+  const isUnder = (p, prefix) => prefix === '/' || p === prefix || p.startsWith(prefix + '/')
+  const parentOf = (p) => p === '/' ? '/' : p.slice(0, p.lastIndexOf('/')) || '/'
+  const dropRead = (p) => {
+    const old = readCache.get(p)
+    if (!old) return
+    readCache.delete(p)
+    readCacheBytes -= old.data.length
+  }
+  const putRead = (p, data) => {
+    if (data.length > READ_WHOLE_MAX) return data
+    dropRead(p)
+    readCache.set(p, { data })
+    readCacheBytes += data.length
+    while (readCacheBytes > READ_CACHE_MAX && readCache.size) {
+      const [k, v] = readCache.entries().next().value
+      if (k === p) break
+      readCache.delete(k)
+      readCacheBytes -= v.data.length
+    }
+    return data
+  }
+  function invalidate(paths) {
+    const list = Array.isArray(paths) ? paths : [paths]
+    for (const raw of list) {
+      if (!raw) continue
+      const p = raw === '/' ? '/' : raw.replace(/\/+$/, '') || '/'
+      if (p === '/') {
+        statCache.clear(); listCache.clear(); readCache.clear(); readCacheBytes = 0
+        continue
+      }
+      for (const k of [...statCache.keys()]) if (isUnder(k, p)) statCache.delete(k)
+      for (const k of [...listCache.keys()]) if (isUnder(k, p)) listCache.delete(k)
+      for (const k of [...readCache.keys()]) if (isUnder(k, p)) dropRead(k)
+      statCache.delete(p)
+      dropRead(p)
+      const parent = parentOf(p)
+      listCache.delete(parent)
+      statCache.delete(parent)
+    }
+  }
+  async function getattr(p, fresh = false) {
+    if (!fresh) {
+      const hit = statCache.get(p)
+      if (hit) return hit
+      const pr = inflightStat.get(p)
+      if (pr) return pr
+    }
+    const pr = readJson(`/fs/stat?${qs({ path: p })}`).then((a) => {
+      const attr = mapAttr(a)
+      statCache.set(p, attr)
+      return attr
+    })
+    if (!fresh) {
+      inflightStat.set(p, pr)
+      pr.finally(() => { if (inflightStat.get(p) === pr) inflightStat.delete(p) }).catch(() => {})
+    }
+    return pr
+  }
+  async function readdir(p, fresh = false) {
+    if (!fresh) {
+      const hit = listCache.get(p)
+      if (hit) return hit
+      const pr = inflightList.get(p)
+      if (pr) return pr
+    }
+    const pr = readJson(`/fs/list?${qs({ path: p })}`).then((a) => {
+      const base = p === '/' ? '' : p
+      const entries = []
+      for (const e of a.entries || []) {
+        const cp = base + '/' + e.name
+        if (!statCache.has(cp) || fresh) statCache.set(cp, mapAttr(e))
+        entries.push({ name: e.name, type: e.type, ino: e.ino ?? 0, dev: e.dev })
+      }
+      listCache.set(p, entries)
+      return entries
+    })
+    if (!fresh) {
+      inflightList.set(p, pr)
+      pr.finally(() => { if (inflightList.get(p) === pr) inflightList.delete(p) }).catch(() => {})
+    }
+    return pr
+  }
+  async function readBase(p, offset, length, attr) {
+    const a = attr || await getattr(p)
+    if (a.size <= READ_WHOLE_MAX) {
+      let hit = readCache.get(p)
+      if (!hit) {
+        let pr = inflightRead.get(p)
+        if (!pr) {
+          pr = readRange(p, 0, a.size).then((d) => putRead(p, d))
+          inflightRead.set(p, pr)
+          pr.finally(() => { if (inflightRead.get(p) === pr) inflightRead.delete(p) }).catch(() => {})
+        }
+        hit = { data: await pr }
+      }
+      return hit.data.subarray(offset, Math.min(hit.data.length, offset + length))
+    }
+    return readRange(p, offset, length)
+  }
   const setattrPath = async (p, attr) => {
     const body = {}
     if (attr.size !== undefined) body.size = attr.size
@@ -597,16 +709,19 @@ export function makeWorkspaceFs({ root = 'workspace' } = {}) {
     if (attr.mtimeMs !== undefined) body.mtimeMs = attr.mtimeMs
     if (attr.atimeMs !== undefined) body.atimeMs = attr.atimeMs
     await post('setattr', { path: p }, new TextEncoder().encode(JSON.stringify(body)), p)
+    invalidate(p)
   }
   function writeHandle(p, initialAttr) {
     let cur = initialAttr
     return {
       getattr: async () => (cur = await getattr(p)),
-      read: async (offset, length) => readRange(p, offset, length),
+      read: async (offset, length) => readBase(p, offset, length, cur),
       write: async (offset, data) => {
         const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data
         const a = await post('write', { path: p, offset }, bytes, p)
         cur = mapAttr(a)
+        statCache.set(p, cur)
+        dropRead(p)
         return bytes.length
       },
       setattr: async (attr) => {
@@ -620,19 +735,12 @@ export function makeWorkspaceFs({ root = 'workspace' } = {}) {
   const fs = {
     root,
     async getattr(p) { return await getattr(p) },
-    async readdir(p) {
-      const a = await readJson(`/fs/list?${qs({ path: p })}`)
-      const base = p === '/' ? '' : p
-      return (a.entries || []).map((e) => ({
-        name: e.name,
-        type: e.type,
-        ino: e.ino ?? 0,
-        dev: e.dev,
-      }))
-    },
+    async readdir(p) { return await readdir(p) },
     async readlink(p) {
       const a = await readJson(`/fs/readlink?${qs({ path: p })}`)
       if (a.target === undefined) throw err('EINVAL')
+      const cur = statCache.get(p)
+      if (cur) cur.target = a.target
       return a.target
     },
     async open(p, flags = {}) {
@@ -643,6 +751,8 @@ export function makeWorkspaceFs({ root = 'workspace' } = {}) {
         if (flags.truncate) {
           const a = await post('write', { path: p, offset: 0, truncate: 1 }, new Uint8Array(0), p)
           attr = mapAttr(a)
+          statCache.set(p, attr)
+          dropRead(p)
         }
         return writeHandle(p, attr)
       }
@@ -650,28 +760,34 @@ export function makeWorkspaceFs({ root = 'workspace' } = {}) {
       if (attr.type === 'dir') throw err('EISDIR')
       return {
         getattr: async () => getattr(p),
-        read: async (offset, length) => readRange(p, offset, length),
+        read: async (offset, length) => await readBase(p, offset, length, attr),
         close: async () => {},
       }
     },
     async create(p, mode) {
       const a = await post('create', { path: p, mode: mode ?? 0o644 }, new Uint8Array(0), p)
+      invalidate(parentOf(p))
       return writeHandle(p, mapAttr(a))
     },
     async mkdir(p, mode) {
       await post('mkdir', { path: p, mode: mode ?? 0o755 }, new Uint8Array(0), p)
+      invalidate(p)
     },
     async symlink(p, target) {
       await post('symlink', { path: p, target }, new Uint8Array(0), p)
+      invalidate(p)
     },
     async remove(p, isDir) {
       await post('remove', { path: p, dir: isDir ? 1 : 0 }, new Uint8Array(0), p)
+      invalidate(p)
     },
     async rename(from, to) {
       await post('rename', { path: from, to }, new Uint8Array(0), from)
+      invalidate([from, to])
     },
     async link(target, p) {
       await post('link', { path: p, target }, new Uint8Array(0), p)
+      invalidate(p)
     },
     async setattr(p, attr) {
       await setattrPath(p, attr)
@@ -681,5 +797,19 @@ export function makeWorkspaceFs({ root = 'workspace' } = {}) {
     },
     async close() {},
   }
+  // Fresh reads bypass the cache for the page's workspace-change poller;
+  // invalidate() drops cached metadata/data for changed paths so Metro sees
+  // edits made on the host.
+  fs.invalidate = invalidate
+  fs.freshStat = (p) => getattr(p, true)
+  fs.freshList = (p) => readdir(p, true)
+  fs.freshRead = async (p, offset = 0, length = undefined) => {
+    const a = await getattr(p, true)
+    const len = length === undefined ? a.size : length
+    const data = await readRange(p, offset, len)
+    if (offset === 0 && data.length <= READ_WHOLE_MAX) putRead(p, data)
+    return data
+  }
+  fs.cacheStats = () => ({ stat: statCache.size, list: listCache.size, read: readCache.size, readBytes: readCacheBytes })
   return fs
 }

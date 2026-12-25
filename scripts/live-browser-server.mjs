@@ -5,6 +5,9 @@
 //   - static assets under public/
 //   - /fs/* 9p file operations on the work tree (writable), iOS runtime (ro),
 //     and workspace tree (writable; mounted as /workspace in workspace mode)
+//   - /live/terminal (classic host terminal) and /live/wisp (guest TCP/UDP)
+// Metro bundling and Hermes-free JS bundle delivery run inside the browser
+// tab's Linux guest; the server never spawns Metro/hermesc or watches files.
 //   - /live/snapshot  ranged reads of the warm snapshot (streamed into guest RAM)
 //   - /live/cache.img ranged reads of the snapshot's cache disk image
 //
@@ -18,7 +21,6 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { createRoots, handleFsRequest } from './browser-fs-core.mjs'
 import { createHostBridge } from './live-host-bridge.mjs'
-import { createRnLive } from './live-rn.mjs'
 import { createWispBridge } from './live-wisp.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -81,7 +83,6 @@ const DEPLOY_APPS_DIR = process.env.LIVE_DEPLOY_APPS_DIR || path.join(ROOT, 'art
 const PREBUILT_APPS_DIR = process.env.SIMUWEB_PREBUILT_APPS_DIR || path.join(ROOT, 'artifacts/prebuilt')
 const APP_DIRS = [DEPLOY_APPS_DIR, PREBUILT_APPS_DIR].filter((d, i, a) => a.indexOf(d) === i)
 const RN_PROJECT = process.env.SIMUWEB_RN_PROJECT || path.join(ROOT, 'workspaces/ReactNativeDemo')
-const RN_METRO_PORT = Number(process.env.SIMUWEB_RN_METRO_PORT || 8081)
 const PORT = Number(process.env.PORT || 5192)
 
 // Seed the gitignored work tree with tracked guest helper files and the
@@ -286,7 +287,6 @@ const bridge = createHostBridge({
   log: (line) => console.log(line),
   workspaceDir: RN_PROJECT,
 })
-const rnLive = createRnLive({ projectDir: RN_PROJECT, port: RN_METRO_PORT, log: (line) => console.log(line) })
 const wisp = createWispBridge({ log: (line) => console.log(line) })
 const XTERM_VENDOR = {
   '/live/vendor/xterm.js': path.join(ROOT, 'node_modules/@xterm/xterm/lib/xterm.js'),
@@ -303,7 +303,6 @@ const server = http.createServer(async (req, res) => {
 
     const u = new URL(req.url || '/', 'http://x')
     if (bridge.handleHttp(req, res, u)) return
-    if (rnLive.handleHttp(req, res, u)) return
     if (u.pathname === '/') {
       res.writeHead(302, { location: '/live.html' })
       res.end()
@@ -403,7 +402,7 @@ const server = http.createServer(async (req, res) => {
 
 bridge.attachUpgrade(server, (req, socket, head) => { if (!wisp.handleUpgrade(req, socket, head)) socket.destroy() })
 for (const sig of ['SIGINT', 'SIGTERM']) {
-  process.once(sig, () => { bridge.shutdown(); rnLive.shutdown(); wisp.close(); process.exit(0) })
+  process.once(sig, () => { bridge.shutdown(); wisp.close(); process.exit(0) })
 }
 
 server.listen(PORT, '127.0.0.1', () => {
@@ -416,6 +415,5 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(`  m2wState=${fs.existsSync(M2W_STATE) ? M2W_STATE : '(none)'}`)
   console.log(`  classic terminal=ws://127.0.0.1:${PORT}/live/terminal (host shell + simuweb helper; ?setup=0)`)
   console.log(`  guest network=ws://127.0.0.1:${PORT}/live/wisp (Wisp TCP/UDP proxy)`)
-  console.log(`  rnProject=${RN_PROJECT}${fs.existsSync(RN_PROJECT) ? '' : ' (missing)'} metroPort=${RN_METRO_PORT}`)
-  rnLive.prewarm()
+  console.log(`  rnProject=${RN_PROJECT}${fs.existsSync(RN_PROJECT) ? '' : ' (missing)'} (Metro runs inside the browser guest; no host Metro process)`)
 })

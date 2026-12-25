@@ -1,0 +1,38 @@
+# ReactNativeDemo — SimuWeb live workspace
+
+This is the editable React Native workspace opened by the SimuWeb workspace
+landing page (`http://127.0.0.1:5192/live.html`). The terminal starts in this
+directory so any coding harness you run edits these sources directly.
+
+- Edit `App.tsx` (or add modules under this directory) and save.
+- `scripts/live-rn.mjs` in the SimuWeb repo runs Metro with file watching,
+  proxies `/index.bundle` to the browser, and the page syncs
+  `/work/rn/index.bundle` + `/work/rn/reload.token` into the running WASM
+  guest.
+- The prebuilt native shell in `ios/` loads that bundle from `/work/rn` and
+  calls React Native's reload command when the token changes, so edits appear
+  in the simulator without rebuilding the native app.
+
+Native shell setup (one time):
+
+```sh
+npm install
+(cd ios && pod install)
+cd ../.. && scripts/build-rn-app.sh
+```
+
+`scripts/build-rn-app.sh` builds `ReactNativeDemo.app` for the iOS Simulator
+(arm64, Release, no embedded bundle) into `artifacts/prebuilt/` (gitignored).
+The native build is only needed when native code or dependencies change;
+JavaScript edits reload live.
+
+`node_modules/`, CocoaPods and build outputs are gitignored; the project
+sources, lockfile, `SceneDelegate.swift`, app-local FJCVTZS emulation
+(`LiveTrapFix.c`) and the Fabric border-rendering shim (`RnFixes.m`) are
+versioned so the native shell can be regenerated from source.
+
+`LiveTrapFix.c` handles Hermes's ARMv8.3 FJCVTZS instruction under the
+simulator. `RnFixes.m` works around a CoreAnimation image-contents limit in
+this runner (layers with CGImage contents >= 4 KiB freeze app frames): it
+keeps Fabric's border/background rendering on native CoreAnimation layers and
+shrinks any remaining large auxiliary border images below the limit.

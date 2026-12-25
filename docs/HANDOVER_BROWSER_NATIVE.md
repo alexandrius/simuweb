@@ -91,6 +91,19 @@ repo-local; `LIVE_SNAPSHOT` / `LIVE_CACHE_IMG` / `SIMUWEB_RUNTIME_ROOT` still ov
     mcontext, runs the existing local `crash_handler`, and writes the state back. Emulated
     instructions complete in-process with zero darlingserver signal RPCs; unhandled faults
     restore the previous handler so fatal crashes still record the real core.
+  - **FJCVTZS emulation (app-local for the React Native app)**: Hermes executes ARMv8.3
+    `fjcvtzs` (JavaScript ToInt32); kwemu traps it SIGILL. The prebuilt React Native shell
+    installs a raw Linux SIGILL handler in `workspaces/ReactNativeDemo/ios/ReactNativeDemo/LiveTrapFix.c`
+    (compiled/linked by `scripts/build-rn-app.sh`) that decodes `(insn & 0xfffffc00) == 0x1e7e0000`,
+    wraps finite values modulo 2^32, maps NaN/Inf to 0, and sets NZCV=0:Z:0:0 (Z only when the
+    conversion is exact and in range), matching Apple hardware; other signals chain to
+    mallocshim's handler. Validated against native `fjcvtzs` over 200k random doubles.
+    `port/mallocshim` and the current warm snapshot's shim are unchanged; any mallocshim change
+    still requires rebuilding both base and warm snapshots (existing snapshot processes lazy-fault
+    old shim pages from `/work/mallocshim.dylib`; overwriting the file under a live snapshot
+    causes SIGSEGV). The locally prepared warm snapshot remains paired with the old
+    139,624-byte `.simuweb-x86/work/mallocshim.dylib`; the `27.3-m2w-base` snapshot was removed
+    during a failed rebuild and is not needed for the current warm snapshot.
   - `fixldapr2` is now one-shot (cold setup and warm restore); the 200 ms `/proc` scanner daemon
     was removed to save CPU/heat.
   These changes took the CoreAnimation GPU demo from ~5 fps to a steady ~29 fps with no
@@ -150,7 +163,7 @@ app / backboardd → metalhostd (guest) → vkmtl AF_UNIX socket /dev/shm/mtlvk.
 | snapshot | what it is |
 |---|---|
 | `.simuweb-x86/snapshots/warm-lean-snapshot-27.3-base.snap` + `cache-27.3-base.img` | Clean cold-boot 402x874 @1x lean-host base for iOS 27.3 (24C64), live display ring, stable backboardd; input for `create-lean-snapshot.mjs` (CPU `mtlvk` fallback). |
-| `.simuweb-x86/snapshots/warm-lean-snapshot-27.3-m2w-base.snap` + `cache-27.3-m2w-base.img` + `.m2wgpu` | WebGPU (`m2w`) cold-boot base (2,519,562,109 bytes; sidecar 4,515,950 bytes): 402x874 @1x, `m2w_server` connected over AF_VSOCK, 0 dropped draws/dispatches/batches; input for the m2w warm snapshot. |
+| `.simuweb-x86/snapshots/warm-lean-snapshot-27.3-m2w-base.snap` + `cache-27.3-m2w-base.img` + `.m2wgpu` | WebGPU (`m2w`) cold-boot base (2,519,562,109 bytes; sidecar 4,515,950 bytes): 402x874 @1x, `m2w_server` connected over AF_VSOCK, 0 dropped draws/dispatches/batches; input for the m2w warm snapshot. **Currently absent locally** (removed by a failed rebuild with a modified mallocshim; logs remain); regenerate with `.simuweb-x86/run-base-m2w.sh` before rebuilding warm snapshots. |
 | `.simuweb-x86/snapshots/warm-lean-snapshot-27.3-m2w.snap` + `cache-27.3-m2w.img` + `.m2wgpu` | **Current default** (2,701,745,040 bytes, 41,221 chunks; sidecar 6,008,009 bytes): WebGPU `m2w` warm snapshot, both Xcode sample apps preloaded/painted, 0 dropped draws/dispatches/batches. |
 | `.simuweb-x86/snapshots/warm-lean-snapshot-27.3.snap` + `cache-27.3.img` | Previous default/fallback (3,069,034,060 bytes, 46,825 chunks): CPU `mtlvk`/lavapipe path, both Xcode sample apps preloaded and painted. |
 | `/tmp/opencode/warm-lean-snapshot-smp4v22.snap` + `cache-smp4v22.img` | Previous 27.2 (24B8117) warm runner snapshot; kept as fallback only when present. |
@@ -161,6 +174,11 @@ app / backboardd → metalhostd (guest) → vkmtl AF_UNIX socket /dev/shm/mtlvk.
 
 `cache-smp4v20.img` is cloned from `cache-smp4v19.img` with copy-on-write
 (`cp -c`) and written by the snapshot save.
+
+Local snapshot pairing: the current `warm-lean-snapshot-27.3-m2w.snap` is paired with the old
+139,624-byte `.simuweb-x86/work/mallocshim.dylib`. Keep that work shim in place while using the
+warm snapshot; the FJCVTZS handler lives in the React Native app (`LiveTrapFix.c`) rather than in
+the base mallocshim. Rebuilding base/warm snapshots with a different mallocshim is pending.
 
 ## Lean host (`SimuWebHost`)
 
@@ -418,6 +436,43 @@ synced display surfaces in `simfb.c`.
   - Tested by `node test/lean-terminal-build.mjs` (real shell echo/probe,
     `simuweb build samples/Playground` -> xcodebuild -> auto-deploy/launch,
     then `simuweb run` relaunch in the same slot with a new pid).
+- **Workspace landing page + React Native live reload.** `live.html` (no query) enters
+  `workspace-mode`: CSS orders `#terminal-panel` as a left flex column (`order:-1`, clamp width
+  ~42vw) and leaves `#stage` (the phone) on the right; the terminal auto-connects with
+  `?cwd=workspace`, which the host bridge maps to `workspaces/ReactNativeDemo`. `?setup=0` (or
+  `?workspace=0`) keeps the classic home-screen layout/tests.
+  - `workspaces/ReactNativeDemo` is a React Native 0.89.1 project (sources, Podfile.lock,
+    workspace, modified `SceneDelegate.swift`, `LiveTrapFix.c` and `RnFixes.m` tracked;
+    node_modules/Pods/build gitignored). `scripts/build-rn-app.sh` builds a Release arm64
+    simulator shell into gitignored `artifacts/prebuilt/ReactNativeDemo.app` (~14 MB; no bundled
+    JS) and links both app-local shims. `LiveTrapFix.c` emulates ARMv8.3 `fjcvtzs` for Hermes;
+    `RnFixes.m` swizzles `RCTViewComponentView.invalidateLayer` so rounded borders use native
+    CoreAnimation borders and shrinks any remaining auxiliary border image below the simulator
+    CoreAnimation CGImage-contents limit (layer contents images whose pixel buffers cross the
+    4 KiB threshold, i.e. >=1024 RGBA pixels, make the app's frames freeze/drop).
+  - `SceneDelegate.bundleURL()` prefers `/Volumes/SystemRoot/work/rn/index.bundle`; a 0.25 s
+    `DispatchSourceTimer` reads `/Volumes/SystemRoot/work/rn/reload.token` and, when it changes,
+    calls `RCTTriggerReloadCommandListeners("simuweb live reload")` (new-arch `RCTHost` reloads
+    the bridge/surface from the file). It logs `RN_LIVE_RELOAD`. A near-transparent full-screen
+    `damageView` alpha toggle forces full-surface damage commits for the simulator compositor
+    after scene activation and live reloads.
+  - Page `bootWorkspaceRn()` (workspace mode) fetches `/live/rn/version` + `/live/rn/bundle`,
+    writes `/work/rn/index.bundle` and `/work/rn/reload.token` through `workFs`, then auto-deploys
+    `ReactNativeDemo.app` as `RN Live` (dark status bar) and starts a 500 ms version poller.
+    When the fingerprint changes, it fetches the new bundle, writes it, bumps the token and logs
+    `[rn] reload`.
+  - `scripts/live-rn.mjs` runs Metro in the workspace (`react-native/cli.js start --port 8081`,
+    lazily started/prewarmed), proxies the production iOS bundle from
+    `http://127.0.0.1:8081/index.bundle`, compiles it with Hermes `hermesc` to HBC (~1.18 MB from
+    the ~802 KB minified JS) and exposes `/live/rn/{info,version,bundle}`. `SIMUWEB_RN_JS=1`
+    skips HBC; `SIMUWEB_RN_DEV=1` requests Metro's dev JS. RN 0.89's CLI omits Metro's `watch`
+    flag, so `scripts/rn-metro-preload.cjs` is loaded with `node -r` to wrap `Metro.runServer`
+    with `watch: true`; without it Metro crawls once and serves stale bundles on edits.
+  - Native shell still rebuilds on the host for now (`scripts/build-rn-app.sh`); moving
+    `clang`/`swift-frontend`/`ld` into the WASM guest (option 1) remains the next step for native
+    edits. JS/TS edits need no native rebuild. Verified end-to-end by `node test/lean-rn-live.mjs`
+    (workspace layout, RN boot, terminal edit of `App.tsx`, Metro/HBC resync, native reload and
+    repainted background).
 - **Home is a pure browser overlay.** `goHome()` does not send the host's
   `goHome` command; it hides the app canvas behind the HTML home screen and
   remembers `guestFront = {bundle,pid}`. Returning to the same app confirms

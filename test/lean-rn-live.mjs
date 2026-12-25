@@ -1,0 +1,107 @@
+// Workspace landing page smoke test:
+//   default page = terminal on the left + simulator on the right
+//   prebuilt React Native app boots from a live Metro bundle synced into /work
+//   a shell command edits App.tsx (as a coding harness would), the app reloads
+//   live and the rendered screen changes.
+//
+//   node test/lean-rn-live.mjs
+//
+// Env: LIVE_URL (default http://127.0.0.1:5192/live.html)
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const URL = process.env.LIVE_URL || 'http://127.0.0.1:5192/live.html'
+const APP_TSX = path.join(ROOT, 'workspaces/ReactNativeDemo/App.tsx')
+const original = fs.readFileSync(APP_TSX, 'utf8')
+const browser = await chromium.launch({ headless: true, channel: 'chrome', args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--ignore-gpu-blocklist'] })
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+const pageErrors = []
+page.on('pageerror', (e) => pageErrors.push(e.message))
+const samplePixel = (fx, fy) => page.evaluate(([fx, fy]) => {
+  const c = document.getElementById('screen')
+  const g = c.getContext('2d')
+  const x = Math.max(0, Math.min(c.width - 1, Math.round(c.width * fx)))
+  const y = Math.max(0, Math.min(c.height - 1, Math.round(c.height * fy)))
+  const d = g.getImageData(x, y, 1, 1).data
+  return [d[0], d[1], d[2]]
+}, [fx, fy])
+const st = () => page.evaluate(() => {
+  const l = window.__live
+  return {
+    stage: l.stage, view: l.view, frontBundle: l.frontBundle, frontPid: l.frontPid,
+    draws: l.draws, seq: l.seq, rn: { ...l.rn, timer: undefined }, error: l.error,
+    m2wError: l.m2w?.error, term: l.terminalConnected,
+  }
+})
+const typeCmd = async (cmd) => {
+  await page.locator('#terminal').click({ position: { x: 260, y: 200 } })
+  await page.keyboard.type(cmd, { delay: 2 })
+  await page.keyboard.press('Enter')
+}
+const near = (a, b, tol = 24) => a && b && a.every((v, i) => Math.abs(v - b[i]) <= tol)
+
+try {
+  await page.goto(URL)
+  await page.waitForFunction(() => window.__live?.stage === 'live' || window.__live?.stage === 'error', null, { timeout: 150000 })
+  await page.waitForFunction(() => window.__live?.stage === 'live' && window.__live?.workspaceMode === true, null, { timeout: 10000 })
+  await page.waitForFunction(() => window.__live?.terminalConnected === true, null, { timeout: 15000 })
+  await page.waitForTimeout(600)
+
+  // 1. Split workspace layout: terminal left of the simulator stage.
+  const boxes = await page.evaluate(() => ({
+    term: document.getElementById('terminal-panel').getBoundingClientRect().toJSON(),
+    stage: document.getElementById('stage').getBoundingClientRect().toJSON(),
+    cls: document.body.className,
+  }))
+  assert.ok(boxes.term.width > 300 && boxes.stage.width > 400, 'workspace split missing: ' + JSON.stringify(boxes))
+  assert.ok(boxes.term.right <= boxes.stage.left + 2, 'terminal is not left of the simulator stage')
+  assert.ok(boxes.cls.includes('workspace-mode'), 'workspace mode class missing')
+  console.log('WORKSPACE_LAYOUT_OK', Math.round(boxes.term.width), Math.round(boxes.stage.width))
+
+  // 2. Prebuilt RN app boots and renders.
+  await page.waitForFunction(() => window.__live?.view === 'app' && window.__live?.frontBundle === 'com.apple.mobilesafari', null, { timeout: 120000 })
+  const boot = await st()
+  assert.ok(boot.frontPid > 0, 'RN app has no pid')
+  await page.waitForTimeout(2500)
+  const before = await st()
+  assert.ok(before.draws > boot.draws, 'RN app did not paint frames')
+  assert.ok(before.rn.version, 'RN version missing')
+  const bgBefore = await samplePixel(0.5, 0.08)
+  assert.ok(near(bgBefore, [7, 17, 31], 24), 'RN root background did not paint: ' + JSON.stringify(bgBefore))
+  console.log('RN_APP_LAUNCHED', JSON.stringify({ pid: boot.frontPid, draws: before.draws, rn: before.rn.status, bg: bgBefore }))
+
+  // 3. Simulate a harness editing App.tsx from the in-tab terminal.
+  const marker = 'LIVE_RELOAD_' + Date.now()
+  await typeCmd(`perl -pi -e 's/React Native/${marker}/; s/#07111f/#3a0a5a/' App.tsx`)
+  await page.waitForFunction(() => window.__live?.rn?.reloads >= 1, null, { timeout: 60000 })
+  const reloaded = await st()
+  assert.ok(reloaded.rn.reloads >= 1, 'RN live reload did not trigger')
+  assert.ok(fs.readFileSync(APP_TSX, 'utf8').includes(marker), 'terminal edit did not change App.tsx')
+  let bgReloaded = bgBefore
+  const t0 = Date.now()
+  while (Date.now() - t0 < 15000) {
+    await page.waitForTimeout(500)
+    const px = await samplePixel(0.5, 0.08)
+    if (near(px, [58, 10, 90], 28)) { bgReloaded = px; break }
+  }
+  assert.ok(near(bgReloaded, [58, 10, 90], 28), 'simulator did not repaint with new background: ' + bgReloaded)
+  const appLog = await page.evaluate(async () => {
+    const r = await window.__live.exec("tr -d '\\000' < /work/apperr.log | grep -a RN_LIVE_RELOAD | tail -3", 10000)
+    return (r.stdout || '') + (r.stderr || '')
+  }).catch(() => '')
+  assert.ok(appLog.includes('RN_LIVE_RELOAD'), 'native reload watcher did not log a reload: ' + appLog)
+  assert.deepEqual(pageErrors, [])
+  console.log('RN_LIVE_RELOAD_OK', JSON.stringify({ version: reloaded.rn.version, reloads: reloaded.rn.reloads, bg: bgReloaded }))
+} catch (e) {
+  const tail = await page.evaluate(() => ({ log: window.__live?.text?.split('\n').slice(-40).join('\n'), term: window.__live?.getTerminalText?.().split('\n').slice(-15).join('\n'), rn: window.__live?.rn })).catch(() => null)
+  console.error('RN_TEST_FAILED:', e?.message || e)
+  if (tail) console.error('STATE:\n' + JSON.stringify(tail, null, 2))
+  throw e
+} finally {
+  fs.writeFileSync(APP_TSX, original)
+  await browser.close()
+}

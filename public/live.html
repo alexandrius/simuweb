@@ -37,6 +37,19 @@
   #terminal-hint { border-top: 1px solid #1f242e; padding: 8px 12px; font-size: 11px; color: #8b93a7; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   #terminal-hint code { background: #151a24; border: 1px solid #242c3b; border-radius: 4px; padding: 2px 5px; color: #cfd6e6; cursor: pointer; }
   #terminal-hint code:hover { background: #1c2433; color: #fff; }
+  #rn-status { color: #8b93a7; }
+  #rn-status.ok { color: #7ee787; }
+  #rn-status.err { color: #ff7b72; }
+  #rn-status.busy { color: #e3b341; }
+  body:not(.workspace-mode) #rn-status { display: none; }
+  body.workspace-mode #hint-build, body.workspace-mode #hint-run { display: none; }
+  /* workspace landing page: terminal left, simulator right */
+  body.workspace-mode #terminal-panel { position: relative; order: -1; flex: 0 0 clamp(380px, 42vw, 720px); width: auto; max-width: none; height: 100%; top: auto; bottom: auto; right: auto; border-left: 0; border-right: 1px solid #1f242e; transform: none; transition: none; box-shadow: none; z-index: 2; }
+  body.workspace-mode #stage { order: 0; padding: 22px 20px 18px 30px; }
+  body.workspace-mode #term-toggle, body.workspace-mode #term-close { display: none; }
+  body.workspace-mode #brand { left: 30px; }
+  body.workspace-mode #panel { z-index: 40; }
+  .icon-rn { background: linear-gradient(155deg, #0b1626 0%, #123a5c 48%, #087ea4 100%); }
   #panel header { padding: 12px 14px; border-bottom: 1px solid #1f242e; display: flex; align-items: center; gap: 8px; }
   #panel header b { font-size: 14px; }
   #panel header span { color: #8b93a7; font-size: 11px; }
@@ -175,6 +188,10 @@
                 <span class="home-icon icon-gpu"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="17" fill="none" stroke="#fff" stroke-width="3" opacity=".9"/><circle cx="30" cy="13" r="4.5" fill="#fff"/><circle cx="47" cy="30" r="3.6" fill="#fff" opacity=".86"/><circle cx="21" cy="43" r="3" fill="#fff" opacity=".7"/><circle cx="13" cy="25" r="2.6" fill="#fff" opacity=".62"/><circle cx="30" cy="30" r="5" fill="#fff"/></svg></span>
                 <span class="home-label">GPU Demo</span>
               </button>
+              <button class="home-app" data-deploy-builtin="ReactNativeDemo.app" data-name="RN Live" data-tint="#0a84ff">
+                <span class="home-icon icon-rn"><svg viewBox="0 0 60 60" aria-hidden="true"><g fill="none" stroke="#61dafb" stroke-width="2.6"><ellipse cx="30" cy="30" rx="22" ry="9"/><ellipse cx="30" cy="30" rx="22" ry="9" transform="rotate(60 30 30)"/><ellipse cx="30" cy="30" rx="22" ry="9" transform="rotate(120 30 30)"/></g><circle cx="30" cy="30" r="4.4" fill="#e6f9ff"/></svg></span>
+                <span class="home-label">RN Live</span>
+              </button>
               <button class="home-app" data-deploy-pick="1" data-name="Deploy App">
                 <span class="home-icon icon-deploy"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 14v32M14 30h32" fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/></svg></span>
                 <span class="home-label">Deploy App</span>
@@ -215,7 +232,7 @@
     <div id="stats"></div>
   </aside>
   <aside id="terminal-panel">
-    <header><b>Terminal</b><span>local shell · repo root · xcodebuild ready</span>
+    <header><b>Terminal</b><span id="term-subtitle">local shell · repo root · xcodebuild ready</span>
       <span style="margin-left:auto;display:flex;gap:6px">
         <button id="term-reconnect" title="Start a fresh shell">New shell</button>
         <button id="term-clear" title="Clear scrollback">Clear</button>
@@ -224,6 +241,7 @@
     </header>
     <div id="terminal-wrap"><div id="terminal"></div></div>
     <div id="terminal-hint">
+      <span id="rn-status">Live reload: starting…</span>
       <code id="hint-build" title="Click to run">simuweb build samples/AnimationDemo</code>
       <code id="hint-run" title="Click to run">simuweb run artifacts/demo-apps/Playground.app</code>
       <span style="margin-left:auto;color:#657086">xcodebuild + auto-deploy into this tab</span>
@@ -238,8 +256,13 @@
   import { setupGuest } from './live-guest.mjs'
   import { loadLiveM2wAssets, startLiveM2w } from './live-m2w.mjs'
 
+  const pageParams = new URLSearchParams(location.search)
+  const workspaceMode = pageParams.get('workspace') !== '0' && (pageParams.get('workspace') === '1' || !pageParams.has('setup'))
+  document.body.classList.toggle('workspace-mode', workspaceMode)
   const state = window.__live = {
     stage: 'starting', text: '', error: null, frames: 0, draws: 0, fps: 0,
+    workspaceMode,
+    rn: { version: null, token: null, status: 'idle', reloads: 0, lastError: null, seq: 0 },
     tabId: (globalThis.crypto?.randomUUID?.() || ('tab-' + Math.random().toString(36).slice(2) + Date.now().toString(36))),
     ring: null, seq: 0, webgpu: !!navigator.gpu, adapter: null, isolated: crossOriginIsolated,
     stats: null, bbPid: null, ldPid: null, pagemapAt: 0, pagemapFetches: 0,
@@ -989,9 +1012,9 @@ while (defined(my $line = <STDIN>)) {
         ...opts,
         tile,
         dark: name === 'AnimationDemo.app' || !!opts.dark,
-        tint: opts.tint || tile?.dataset.tint || '#5e5ce6',
-        iconClass: 'icon-gpu',
-        iconHTML: tile?.querySelector('.home-icon')?.innerHTML,
+        tint: opts.tint || tile?.dataset.tint || (name === 'ReactNativeDemo.app' ? '#0a84ff' : '#5e5ce6'),
+        iconClass: opts.iconClass || (name === 'AnimationDemo.app' ? 'icon-gpu' : name === 'ReactNativeDemo.app' ? 'icon-rn' : 'icon-playground'),
+        iconHTML: opts.iconHTML || tile?.querySelector('.home-icon')?.innerHTML,
       })
     } finally {
       if (tile) tile.classList.remove('busy')
@@ -1116,7 +1139,8 @@ while (defined(my $line = <STDIN>)) {
     termWs = null
     if (old) { try { old.onclose = null; old.close() } catch {} }
     const proto = location.protocol === 'https:' ? 'wss' : 'ws'
-    const ws = new WebSocket(`${proto}://${location.host}/live/terminal?tab=${encodeURIComponent(state.tabId)}&cols=${term.cols}&rows=${term.rows}`)
+    const cwdParam = workspaceMode ? '&cwd=workspace' : ''
+    const ws = new WebSocket(`${proto}://${location.host}/live/terminal?tab=${encodeURIComponent(state.tabId)}&cols=${term.cols}&rows=${term.rows}${cwdParam}`)
     termWs = ws
     ws.binaryType = 'arraybuffer'
     ws.onopen = () => {
@@ -1211,6 +1235,119 @@ while (defined(my $line = <STDIN>)) {
   state.connectTerminal = connectTerminal
   state.fitTerminal = fitTerminal
 
+  // ---------- React Native workspace live reload ----------
+  function setRnStatus(text, cls = '') {
+    state.rn.status = text
+    const el = $('rn-status')
+    if (el) { el.textContent = text; el.className = cls }
+  }
+  async function fetchRnVersion() {
+    const r = await fetch('/live/rn/version', { cache: 'no-store' })
+    const j = await r.json().catch(() => ({}))
+    if (!r.ok) throw new Error(j.error || ('RN version HTTP ' + r.status))
+    if (!j.exists) throw new Error('no React Native workspace at ' + (j.name || 'workspaces/ReactNativeDemo'))
+    return j.version
+  }
+  async function syncRnBundle(version, { reload = false } = {}) {
+    if (!workFs) throw new Error('guest filesystem is not ready')
+    setRnStatus('Bundling JS…', 'busy')
+    const r = await fetch('/live/rn/bundle', { cache: 'no-store' })
+    if (!r.ok) {
+      let msg = 'HTTP ' + r.status
+      try { const j = await r.json(); if (j?.error) msg = j.error } catch {}
+      throw new Error('RN bundle: ' + msg)
+    }
+    const bytes = new Uint8Array(await r.arrayBuffer())
+    const v = r.headers.get('x-simuweb-rn-version') || version || 'dev'
+    await ensureWorkDir('/rn')
+    await writeWorkFile('/rn/index.bundle', bytes, 0o644)
+    const token = `${v}-${Date.now()}-${++state.rn.seq}`
+    await writeWorkFile('/rn/reload.token', new TextEncoder().encode(token + '\n'), 0o644)
+    state.rn.version = v
+    state.rn.token = token
+    state.rn.lastBundleBytes = bytes.length
+    state.rn.lastError = null
+    if (reload) {
+      state.rn.reloads++
+      log(`[rn] reload v${v} (${bytes.length} bytes) → simulator`, 'ok')
+      setRnStatus(`Reloaded · v${v}`, 'ok')
+    } else {
+      log(`[rn] bundle synced v${v} (${bytes.length} bytes)`, 'ok')
+      setRnStatus(`Live reload · v${v}`, 'ok')
+    }
+    return v
+  }
+  function startRnWatcher(initialVersion) {
+    if (state.rn.timer) clearInterval(state.rn.timer)
+    let lastVersion = initialVersion
+    let busy = false
+    const tick = async () => {
+      if (busy) return
+      busy = true
+      try {
+        const r = await fetch('/live/rn/version', { cache: 'no-store' })
+        if (!r.ok) return
+        const j = await r.json()
+        if (!j.version || j.version === lastVersion) return
+        lastVersion = j.version
+        await sleep(180)
+        try {
+          await syncRnBundle(lastVersion, { reload: true })
+        } catch (e) {
+          state.rn.lastError = String(e?.message || e)
+          setRnStatus('Bundle error — fix and save', 'err')
+          log('[rn] reload failed: ' + (e?.message || e), 'err')
+        }
+      } catch (e) {
+        state.rn.lastError = String(e?.message || e)
+      } finally {
+        busy = false
+      }
+    }
+    state.rn.timer = setInterval(tick, 500)
+  }
+  async function bootWorkspaceRn() {
+    try {
+      const info = await fetch('/live/rn/info', { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).catch(() => null)
+      if (info?.name) {
+        const sub = $('term-subtitle')
+        if (sub) sub.textContent = `${info.name} · live reload · harness edits appear live`
+      }
+    } catch {}
+    let version = null
+    try {
+      setRnStatus('Syncing JS bundle…', 'busy')
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          version = await fetchRnVersion()
+          await syncRnBundle(version, { reload: false })
+          break
+        } catch (e) {
+          if (attempt === 2) throw e
+          log('[rn] bundle attempt failed: ' + (e?.message || e) + ' — retrying', 'err')
+          await sleep(1500)
+        }
+      }
+      startRnWatcher(version)
+      const tile = document.querySelector('.home-app[data-deploy-builtin="ReactNativeDemo.app"]')
+      await deployBuiltinApp('ReactNativeDemo.app', {
+        tile,
+        name: 'RN Live',
+        dark: true,
+        iconClass: 'icon-rn',
+        iconHTML: tile?.querySelector('.home-icon')?.innerHTML,
+      })
+      setRnStatus(`Live reload · v${version}`, 'ok')
+      log('[rn] live reload ready — edit workspaces/ReactNativeDemo/App.tsx', 'ok')
+    } catch (e) {
+      state.rn.lastError = String(e?.message || e)
+      setRnStatus('RN error — see logs', 'err')
+      log('[rn] startup failed: ' + (e?.stack || e), 'err')
+    }
+  }
+  state.bootWorkspaceRn = bootWorkspaceRn
+  state.syncRnBundle = syncRnBundle
+
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof Element && e.target.closest('#terminal-panel')) return
     if (e.key === 'Escape' || (e.key === 'h' && !e.metaKey && !e.ctrlKey && !e.altKey)) {
@@ -1270,7 +1407,7 @@ sudo -n ps -ww -eo pid,comm,args | awk '
         log(`[page] WebGPU adapter: ${state.adapter}`)
       } catch (e) { log('[page] WebGPU probe: ' + (e?.message || e), 'err') }
     }
-    const params = new URLSearchParams(location.search)
+    const params = pageParams
     setStage('creating filesystems', 'HTTP base + in-memory overlay')
     workFs = makeHttpFs({ root: 'work', writable: true, cacheStats: workCache })
     runtimeFs = makeHttpFs({ root: 'runtime', writable: false, cacheStats: runtimeCache })
@@ -1390,6 +1527,10 @@ sudo -n ps -ww -eo pid,comm,args | awk '
     setStage('live', 'iOS app runner restored in this tab')
     showHome()
     setInterval(updateStats, 500)
+    if (workspaceMode) {
+      try { openTerminal() } catch {}
+      bootWorkspaceRn().catch((e) => log('[rn] startup failed: ' + (e?.stack || e), 'err'))
+    }
   }
 
   async function startRingPagemap() {
@@ -1417,6 +1558,11 @@ sudo -n ps -ww -eo pid,comm,args | awk '
     statsEl.textContent = lines.join('\n')
   }
 
+  if (workspaceMode) {
+    document.body.classList.add('terminal-open')
+    ensureTerminal()
+    requestAnimationFrame(() => { fitTerminal(); term?.focus() })
+  }
   connectRunEvents()
   main().catch((e) => {
     state.error = String(e?.stack || e)

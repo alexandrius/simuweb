@@ -52,7 +52,7 @@ function clamp(n, lo, hi) {
   return Math.max(lo, Math.min(hi, Number.isFinite(n) ? Math.trunc(n) : lo))
 }
 
-export function createHostBridge({ root = ROOT, port, listAppFiles, serveFile, log = () => {} }) {
+export function createHostBridge({ root = ROOT, port, listAppFiles, serveFile, log = () => {}, workspaceDir = null }) {
   const relayScript = path.join(root, 'scripts/pty-relay.py')
   const cliDir = path.join(root, 'scripts/bin')
   const tabs = new Map() // tab id -> Set<ServerResponse>
@@ -245,6 +245,8 @@ export function createHostBridge({ root = ROOT, port, listAppFiles, serveFile, l
     const tab = String(u.searchParams.get('tab') || '').slice(0, 128)
     const cols = clamp(Number(u.searchParams.get('cols')), 20, 400)
     const rows = clamp(Number(u.searchParams.get('rows')), 5, 200)
+    let cwd = root
+    if (u.searchParams.get('cwd') === 'workspace' && workspaceDir && fs.existsSync(workspaceDir)) cwd = workspaceDir
     const accept = sha1Base64(String(key) + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11')
     socket.write([
       'HTTP/1.1 101 Switching Protocols',
@@ -255,10 +257,10 @@ export function createHostBridge({ root = ROOT, port, listAppFiles, serveFile, l
       '',
     ].join('\r\n'))
     if (head?.length) socket.unshift(head)
-    startTerminalSession(socket, { tab, cols, rows })
+    startTerminalSession(socket, { tab, cols, rows, cwd })
   }
 
-  function startTerminalSession(socket, { tab, cols, rows }) {
+  function startTerminalSession(socket, { tab, cols, rows, cwd = root }) {
     const python = process.env.SIMUWEB_PYTHON || '/usr/bin/python3'
     const env = {
       ...process.env,
@@ -266,12 +268,14 @@ export function createHostBridge({ root = ROOT, port, listAppFiles, serveFile, l
       COLORTERM: 'truecolor',
       SIMUWEB_TAB: tab,
       SIMUWEB_SERVER: `http://127.0.0.1:${port}`,
+      SIMUWEB_ROOT: root,
+      SIMUWEB_PROJECT: cwd,
       PATH: `${cliDir}:${process.env.PATH || ''}`,
     }
     let child
     try {
       child = spawn(python, [relayScript, String(rows), String(cols)], {
-        cwd: root,
+        cwd,
         env,
         stdio: ['pipe', 'pipe', 'pipe'],
       })
@@ -283,7 +287,7 @@ export function createHostBridge({ root = ROOT, port, listAppFiles, serveFile, l
     const session = { socket, child, closed: false, tabs: new Set([tab]) }
     sessions.add(session)
     lastTab = lastTab || tab || null
-    log(`[bridge] terminal ${tab ? 'tab ' + tab.slice(0, 8) + '… ' : ''}pid=${child.pid} ${cols}x${rows}`)
+    log(`[bridge] terminal ${tab ? 'tab ' + tab.slice(0, 8) + '… ' : ''}pid=${child.pid} ${cols}x${rows} cwd=${cwd}`)
 
     const sendRaw = (buf) => {
       if (session.closed || !socket.writable) return false

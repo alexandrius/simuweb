@@ -24,9 +24,9 @@ No backend VM, no video streaming, and no HTML imitations of the apps: **UIKit D
 > Store IPAs are encrypted/device-signed). SimuWeb is not affiliated with or endorsed by Apple;
 > Apple, iOS, Xcode, and related names are trademarks of Apple Inc.
 
-![SimuWeb desktop — browser-native iOS app runner](docs/screenshot.png)
+![SimuWeb workspace — browser-native iOS app runner](docs/screenshot.png)
 
-*The live page on desktop: the fake HTML home screen launches real Xcode-built UIKit and SwiftUI simulator apps.*
+*The default workspace landing page: a real terminal on the left and the browser-native simulator on the right. The HTML/CSS home screen launches real Xcode-built UIKit, SwiftUI and GPU demos plus the prebuilt React Native `RN Live` workspace app.*
 
 ## What runs today
 
@@ -34,6 +34,14 @@ No backend VM, no video streaming, and no HTML imitations of the apps: **UIKit D
 
 - `public/live.html` restores a warm snapshot in a worker thread (4 vCPUs, 4 GiB guest RAM, shared
   memory/WebGPU) and talks to the guest over HTTP 9p.
+- **Workspace landing page (default `live.html`)**: terminal on the left, simulator on the right.
+  It opens the prebuilt React Native shell (`artifacts/prebuilt/ReactNativeDemo.app`) in the
+  simulator and starts the host shell in `workspaces/ReactNativeDemo/`. Run any coding harness or
+  log in to the CLI of your choice there; when a harness/editor saves JS/TS files, a local Metro
+  watcher rebuilds the iOS bundle, the page syncs `/work/rn/index.bundle` + `/work/rn/reload.token`
+  into the WASM guest, and the app's native `SceneDelegate` calls React Native's reload command.
+  Edits land on screen without rebuilding the native app and without leaving the tab. Add
+  `?setup=0` (or `?workspace=0`) for the classic home-screen test layout instead.
 - Fake HTML home screen with real app tiles:
   - **UIKit Demo** (`com.apple.Batteries`) — tap counter, Push Page / Back navigation.
   - **SwiftUI Demo** (`com.apple.mobileslideshow`) — Increment counter, Open Detail page, Back.
@@ -42,14 +50,15 @@ No backend VM, no video streaming, and no HTML imitations of the apps: **UIKit D
   - **Deploy App** — pick a local iOS Simulator `.app` folder; it is copied into the tab's
     writable `/work` overlay, its `Info.plist` is rewritten for a free runtime slot, bind-mounted
     over that slot, added as a home icon, and launched through the lean host.
-  - **Terminal + `simuweb` build/run** — the `Terminal` button opens an xterm.js shell attached to
-    a real local PTY at the repo root (through a same-origin WebSocket, no extra host service).
-    `simuweb build samples/AnimationDemo` runs `xcodebuild` for the iOS Simulator (`arm64`,
-    `Release`), streams the build output in the terminal, and automatically copies, deploys and
-    launches the built `.app` in that tab. `simuweb run path/to/App.app` deploys an already-built
-    bundle; raw `xcodebuild` is available too. Re-running an app reuses its runtime slot and home
-    icon. The shell runs with your macOS user privileges for local development, so keep the
-    server bound to `127.0.0.1` and do not expose the port.
+  - **Terminal + `simuweb` build/run** — an xterm.js shell attached to a real local PTY
+    (through a same-origin WebSocket, no extra host service). In workspace mode it fills the left
+    pane with cwd `workspaces/ReactNativeDemo`; in the classic `?setup=0` layout it opens from the
+    `Terminal` button at the repo root. `simuweb build samples/AnimationDemo` runs `xcodebuild` for
+    the iOS Simulator (`arm64`, `Release`), streams build output into the terminal, and
+    automatically copies, deploys and launches the built `.app` in that tab. `simuweb run
+    path/to/App.app` deploys an already-built bundle; raw `xcodebuild` is available too. Re-running
+    an app reuses its runtime slot and home icon. The shell runs with your macOS user privileges
+    for local development, so keep the server bound to `127.0.0.1` and do not expose the port.
 - Instant Home overlay, fast resume of the current app, app switching, and a browser-drawn status
   bar over the app canvas plus an FPS badge (ring draw rate; shows `0.0` when idle/paused).
 - Real touch input through `simhid`, real CoreAnimation frames through the `SFBR` frame ring.
@@ -148,6 +157,30 @@ the `m2w` path.
 
 The server sends COOP/COEP/CORP headers and serves the snapshot/cache with HTTP Range support.
 Open `http://127.0.0.1:5192/live.html` in a supported browser.
+
+### React Native live workspace
+
+The default landing page opens the prebuilt React Native workspace app and watches
+`workspaces/ReactNativeDemo/`. To regenerate the native shell from source (one-time setup; only
+needed again when native dependencies change):
+
+```sh
+cd workspaces/ReactNativeDemo
+npm install
+(cd ios && pod install)
+cd ../..
+scripts/build-rn-app.sh          # -> artifacts/prebuilt/ReactNativeDemo.app (gitignored)
+```
+
+`scripts/live-browser-server.mjs` starts Metro on port 8081 (override with
+`SIMUWEB_RN_METRO_PORT`) with file watching enabled and serves `/live/rn/{info,version,bundle}`.
+The server compiles Metro's production JS with Hermes `hermesc` to HBC (fall back to JS with
+`SIMUWEB_RN_JS=1`, or request dev JS with `SIMUWEB_RN_DEV=1`). The browser page polls
+`/live/rn/version`, fetches the fresh bundle, writes it into the guest work tree, and the app's
+SceneDelegate reloads when the token changes. The ~14 MB Release prebuilt app lives under
+gitignored `artifacts/prebuilt/`; the workspace sources, Podfile.lock, `SceneDelegate.swift`,
+app-local FJCVTZS shim (`LiveTrapFix.c`) and Fabric border-rendering shim (`RnFixes.m`) are
+versioned so it can be rebuilt.
 
 ### Build the sample apps
 
@@ -254,6 +287,14 @@ Latest local iOS 27.3 (24C64) result with the WebGPU `m2w` snapshot (snapshots a
   2,701,745,040 bytes (41,221 chunks) with a 6,008,009-byte `.m2wgpu` sidecar; the restored
   `m2w` report has 0 dropped draws/dispatches/batches and 0 refusals/pipeline errors.
 
+React Native live workspace check (`node test/lean-rn-live.mjs`):
+
+- Default `/live.html` opens with the xterm terminal left of the simulator stage and the prebuilt
+  RN app running on the right.
+- Editing `App.tsx` from the in-tab terminal (as a harness would) changes the Metro fingerprint,
+  syncs the new bundle, triggers the native reload watcher, and repaints the simulator with the
+  edited UI.
+
 In-page terminal / xcodebuild check (`node test/lean-terminal-build.mjs`):
 
 - Opens the xterm.js **Terminal**, verifies it is a real shell in the repo root with `simuweb`
@@ -284,6 +325,7 @@ earlier v22 compositor/perf notes.
 public/              live runner (live.html, live-*.mjs), unkernel open-source assets,
                      legacy unkernel/QEMU pages
 samples/             Xcode projects: UIKitDemo, SwiftUIDemo, AnimationDemo, Playground
+workspaces/          editable app workspaces opened by the browser terminal (ReactNativeDemo)
 scripts/             lean host, demo app build, snapshot pipeline, live server, x86sim patches
 docs/                architecture, handovers, roadmap, patches/ (x86sim shim patches)
 test/                Playwright tests and fixtures
@@ -294,9 +336,10 @@ artifacts/demo-apps/ prebuilt sample .app bundles (built from samples/)
 Not committed (see `.gitignore`): `.simuweb-x86/` (local VM images/runtime/caches),
 `port/` (emsdk/QEMU toolchains), `node_modules/`, `public/qemu/`, `public/ios-qemu*/`,
 `public/simulator-x86-qemu/`, `public/m2w/airwgsl_js.wasm`, `artifacts/*` except
-`artifacts/demo-apps/`, and all snapshots, cache images, ring captures and test screenshots. The
-live 27.3 snapshot/cache and Apple runtime live only under `.simuweb-x86/` (or `/tmp/opencode/`
-if you choose) on the development machine.
+`artifacts/demo-apps/` (so the prebuilt React Native app stays local in `artifacts/prebuilt/`),
+workspace `node_modules/`/`Pods`/build outputs, and all snapshots, cache images, ring captures and
+test screenshots. The live 27.3 snapshot/cache and Apple runtime live only under
+`.simuweb-x86/` (or `/tmp/opencode/` if you choose) on the development machine.
 
 ## Assets, licenses, and provenance
 

@@ -17,6 +17,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { createRoots, handleFsRequest } from './browser-fs-core.mjs'
 import { createHostBridge } from './live-host-bridge.mjs'
+import { createRnLive } from './live-rn.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const PUBLIC = path.join(ROOT, 'public')
@@ -75,6 +76,10 @@ const M2W_STATE = process.env.LIVE_M2W_STATE || (SNAPSHOT + '.m2wgpu')
 const cacheUrl = version === '20' || version === '27.3' ? '/live/cache.img' : `/live/cache.img?v=${version}`
 const METAL = process.env.LIVE_METAL_HOST_DIR || path.join(ROOT, '.simuweb-x86/metal-host')
 const DEPLOY_APPS_DIR = process.env.LIVE_DEPLOY_APPS_DIR || path.join(ROOT, 'artifacts/demo-apps')
+const PREBUILT_APPS_DIR = process.env.SIMUWEB_PREBUILT_APPS_DIR || path.join(ROOT, 'artifacts/prebuilt')
+const APP_DIRS = [DEPLOY_APPS_DIR, PREBUILT_APPS_DIR].filter((d, i, a) => a.indexOf(d) === i)
+const RN_PROJECT = process.env.SIMUWEB_RN_PROJECT || path.join(ROOT, 'workspaces/ReactNativeDemo')
+const RN_METRO_PORT = Number(process.env.SIMUWEB_RN_METRO_PORT || 8081)
 const PORT = Number(process.env.PORT || 5192)
 
 // Seed the gitignored work tree with tracked guest helper files and the
@@ -110,18 +115,32 @@ function listAppFiles(dir, rel = '') {
   }
   return out
 }
+function findBuiltinAppDir(name) {
+  if (!name || !name.endsWith('.app') || name.includes('/') || name.includes('\\') || name === '.' || name === '..') return null
+  for (const base of APP_DIRS) {
+    const appDir = path.resolve(base, name)
+    if (path.dirname(appDir) !== path.resolve(base)) continue
+    if (fs.existsSync(path.join(appDir, 'Info.plist'))) return appDir
+  }
+  return null
+}
 function listBuiltinApps() {
-  let names = []
-  try { names = fs.readdirSync(DEPLOY_APPS_DIR).filter((n) => n.endsWith('.app')).sort() } catch {}
-  return names.map((name) => ({
-    name,
-    files: listAppFiles(path.join(DEPLOY_APPS_DIR, name)),
-  })).filter((a) => a.files.some((f) => f.path === 'Info.plist'))
+  const byName = new Map()
+  for (const base of APP_DIRS) {
+    let names = []
+    try { names = fs.readdirSync(base).filter((n) => n.endsWith('.app')).sort() } catch {}
+    for (const name of names) {
+      if (byName.has(name)) continue
+      const dir = path.join(base, name)
+      const files = listAppFiles(dir)
+      if (files.some((f) => f.path === 'Info.plist')) byName.set(name, { name, files })
+    }
+  }
+  return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name))
 }
 function resolveBuiltinAppFile(name, rel) {
-  if (!name || !name.endsWith('.app') || name.includes('/') || name.includes('\\') || name === '.' || name === '..') return null
-  const appDir = path.resolve(DEPLOY_APPS_DIR, name)
-  if (path.dirname(appDir) !== path.resolve(DEPLOY_APPS_DIR)) return null
+  const appDir = findBuiltinAppDir(name)
+  if (!appDir) return null
   const file = path.resolve(appDir, rel || '')
   if (!file.startsWith(appDir + path.sep)) return null
   try { const st = fs.statSync(file); return st.isFile() ? file : null } catch { return null }
@@ -263,7 +282,9 @@ const bridge = createHostBridge({
   listAppFiles,
   serveFile,
   log: (line) => console.log(line),
+  workspaceDir: RN_PROJECT,
 })
+const rnLive = createRnLive({ projectDir: RN_PROJECT, port: RN_METRO_PORT, log: (line) => console.log(line) })
 const XTERM_VENDOR = {
   '/live/vendor/xterm.js': path.join(ROOT, 'node_modules/@xterm/xterm/lib/xterm.js'),
   '/live/vendor/xterm.css': path.join(ROOT, 'node_modules/@xterm/xterm/css/xterm.css'),
@@ -279,6 +300,7 @@ const server = http.createServer(async (req, res) => {
 
     const u = new URL(req.url || '/', 'http://x')
     if (bridge.handleHttp(req, res, u)) return
+    if (rnLive.handleHttp(req, res, u)) return
     if (u.pathname === '/') {
       res.writeHead(302, { location: '/live.html' })
       res.end()
@@ -378,7 +400,7 @@ const server = http.createServer(async (req, res) => {
 
 bridge.attachUpgrade(server)
 for (const sig of ['SIGINT', 'SIGTERM']) {
-  process.once(sig, () => { bridge.shutdown(); process.exit(0) })
+  process.once(sig, () => { bridge.shutdown(); rnLive.shutdown(); process.exit(0) })
 }
 
 server.listen(PORT, '127.0.0.1', () => {
@@ -390,4 +412,6 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(`  cache=${CACHE}`)
   console.log(`  m2wState=${fs.existsSync(M2W_STATE) ? M2W_STATE : '(none)'}`)
   console.log(`  terminal=ws://127.0.0.1:${PORT}/live/terminal (local shell + simuweb helper)`)
+  console.log(`  rnProject=${RN_PROJECT}${fs.existsSync(RN_PROJECT) ? '' : ' (missing)'} metroPort=${RN_METRO_PORT}`)
+  rnLive.prewarm()
 })

@@ -7,12 +7,12 @@ this directory. Edits made from the guest shell (and from any coding harness or
 editor on the host) update these same source files.
 
 - Edit `App.tsx` (or add modules under this directory) and save.
-- `public/live-rn.mjs` in the SimuWeb repo starts Metro inside the browser
-  tab's WASM Linux guest (`react-native start` on guest localhost, using the
-  guest Node shim and the warm `.metro-cache.tar.gz` archive when
-  `.metro-cache-tmp/` is absent), polls this workspace through the 9p FS,
-  wakes Metro with a guest touch on edits, and syncs
-  `/work/rn/index.bundle` + `/work/rn/reload.token` into the guest.
+- `public/live-rn.mjs` and `public/live-rn-packager.mjs` in the SimuWeb repo
+  build the bundle directly in the browser tab (Babel standalone + flow-parser
+  over the workspace 9p FS, with an incremental per-file transform cache and
+  Metro-compatible module resolution), poll this workspace for edits, and sync
+  `/work/rn/index.bundle` + `/work/rn/reload.token` into the guest. No guest
+  Node/Metro startup or host Metro process is involved.
 - The prebuilt native shell in `ios/` loads that bundle from `/work/rn` and
   calls React Native's reload command when the token changes, so edits appear
   in the simulator without rebuilding the native app.
@@ -30,9 +30,7 @@ cd ../.. && scripts/build-rn-app.sh
 The native build is only needed when native code or dependencies change;
 JavaScript edits reload live.
 
-`node_modules/`, `.metro-cache-tmp/` (guest Metro's local cache), CocoaPods and
-build outputs are gitignored; `.metro-cache.tar.gz` is the tracked warm-cache
-seed; the project
+`node_modules/`, CocoaPods and build outputs are gitignored; the project
 sources, lockfile, `SceneDelegate.swift`, app-local FJCVTZS emulation
 (`LiveTrapFix.c`) and the Fabric border-rendering shim (`RnFixes.m`) are
 versioned so the native shell can be regenerated from source.

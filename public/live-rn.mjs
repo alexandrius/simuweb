@@ -1,36 +1,34 @@
 // Browser-side React Native workspace controller.
 //
-// Metro and the workspace toolchain run entirely inside the tab's WASM Linux
-// guest (Node is provided by the guest's /usr/lib/kw shim; Metro starts as a
-// guest process on 127.0.0.1:8081). The page only:
-//   - starts the guest Metro server and waits for /status
-//   - snapshots the editable workspace through the 9p workspaceFs
-//   - wakes Metro on host-side edits (invalidate browser FS cache + guest touch)
-//   - fetches the rebuilt bundle into /work/rn/index.bundle and bumps the
-//     reload token consumed by the native app
-// The local server no longer spawns Metro, runs hermesc or watches files.
+// The page builds the app's Metro-compatible bundle itself with Babel
+// standalone + flow-parser over workspaceFs (see live-rn-packager.mjs). The
+// terminal/workspace toolchain still lives in the tab's Linux guest, but the
+// guest no longer needs to start Node or Metro for live reload. The page:
+//   - snapshots the editable workspace for change detection
+//   - transforms/resolves the module graph in the tab (incremental per-file cache)
+//   - writes /work/rn/index.bundle and bumps /work/rn/reload.token for the
+//     native app's watcher
+// The local server only serves static/vendored assets and workspace file I/O.
+
+import { createBrowserPackager } from './live-rn-packager.mjs'
 
 const IGNORE_DIRS = new Set(['node_modules', '.git', '.bundle', 'ios', 'android', 'build', 'Pods', '__tests__', 'vendor', '.gradle'])
 const SOURCE_EXT = new Set(['.js', '.jsx', '.ts', '.tsx', '.json', '.mjs', '.cjs'])
-const METRO_PORT = 8081
-const BUNDLE_URL = `http://127.0.0.1:${METRO_PORT}/index.bundle?platform=ios&dev=false&minify=false&modulesOnly=false&runModule=true`
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-const shQuote = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'"
 const parentOf = (p) => p === '/' ? '/' : p.slice(0, p.lastIndexOf('/')) || '/'
-
 async function sha1(bytes) {
   const h = await crypto.subtle.digest('SHA-1', bytes)
   return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-export function createBrowserRn({ exec, workFs, workspaceFs, state, log = () => {}, setStatus = () => {}, onReload = null }) {
+export function createBrowserRn({ workFs, workspaceFs, state, log = () => {}, setStatus = () => {}, onReload = null }) {
   const rn = state.rn
-  let startPromise = null
-  let metroReady = false
+  const packager = createBrowserPackager({ workspaceFs, log })
   let snapshot = null
   let watcherTimer = null
   let rebuildRunning = false
   let pendingRebuild = null
+  let packagerReady = false
 
   async function ensureWorkDir(p) {
     const parts = p.split('/').filter(Boolean)
@@ -55,87 +53,11 @@ export function createBrowserRn({ exec, workFs, workspaceFs, state, log = () => 
     try { await f.write(0, bytes) } finally { await f.close() }
   }
 
-  async function run(cmd, timeout = 15000) {
-    const r = await exec(cmd, timeout)
-    return { code: r?.exitCode ?? 0, stdout: r?.stdout || '', stderr: r?.stderr || '' }
-  }
-
-  async function ensureNode() {
-    setStatus('Preparing guest Node…', 'busy')
-    const r = await run('node -v', 180000)
-    if (r.code !== 0) throw new Error('guest Node unavailable: ' + (r.stderr || r.stdout || '').trim().slice(-500))
-    const ver = r.stdout.trim().split('\n').pop()
-    if (ver) log(`[rn] guest Node ${ver}`, 'ok')
-  }
-
-  async function ensureCache() {
-    const cmd = `cd /workspace && if [ ! -d .metro-cache-tmp/metro-cache ] && [ -f .metro-cache.tar.gz ]; then tar -xzf .metro-cache.tar.gz -C /workspace && echo CACHE_EXTRACTED; fi; mkdir -p .metro-cache-tmp`
-    const r = await run(cmd, 120000)
-    if (r.code !== 0) throw new Error('could not prepare Metro cache in /workspace: ' + (r.stderr || r.stdout).trim().slice(-500))
-    if ((r.stdout || '').includes('CACHE_EXTRACTED')) {
-      // New files came through the workspace 9p server; make sure the page's
-      // stat/list caches see the freshly extracted tree.
-      try { workspaceFs.invalidate(['/.metro-cache-tmp']) } catch {}
-    }
-  }
-
-  async function startMetroServer() {
-    const cmd = `cd /workspace && TMPDIR=/workspace/.metro-cache-tmp CI=1 SIMUWEB_RN_PROJECT=/workspace setsid node -r /work/rn-metro-preload.cjs node_modules/react-native/cli.js start --port ${METRO_PORT} >/tmp/metro.log 2>&1 < /dev/null & echo $!`
-    const r = await run(cmd, 15000)
-    if (r.code !== 0) throw new Error('could not start guest Metro: ' + (r.stderr || r.stdout).trim().slice(-500))
-  }
-
-  async function waitForMetro(timeoutMs = 120000) {
-    const deadline = Date.now() + timeoutMs
-    let last = ''
-    while (Date.now() < deadline) {
-      const r = await run(`curl -fsS -m 2 http://127.0.0.1:${METRO_PORT}/status 2>&1 || true`, 6000)
-      last = (r.stdout || r.stderr || '').trim()
-      if (last.includes('packager-status:running')) {
-        metroReady = true
-        state.metroInGuest = true
-        log(`[rn] in-browser guest Metro ready on guest :${METRO_PORT}`, 'ok')
-        return true
-      }
-      await sleep(300)
-    }
-    const tail = (await run('tail -30 /tmp/metro.log 2>&1', 5000)).stdout || ''
-    throw new Error(`guest Metro did not become ready: ${last}\n${tail.slice(-1200)}`)
-  }
-
-  async function ensureStarted() {
-    if (metroReady) return
-    if (startPromise) return startPromise
-    startPromise = (async () => {
-      try {
-        await ensureNode()
-        setStatus('Preparing in-browser Metro…', 'busy')
-        await ensureCache()
-        await startMetroServer()
-        await waitForMetro(120000)
-      } catch (e) {
-        metroReady = false
-        state.metroInGuest = false
-        throw e
-      } finally {
-        startPromise = null
-      }
-    })()
-    return startPromise
-  }
-
-  async function fetchBundle(timeoutMs = 120000) {
-    await ensureWorkDir('/rn')
-    const secs = Math.max(5, Math.floor(timeoutMs / 1000))
-    const one = `curl -fsS -m ${secs} -o /work/rn/index.bundle ${shQuote(BUNDLE_URL)} && stat -c %s /work/rn/index.bundle`
-    const r = await run(`sudo -n sh -c ${shQuote(one)}`, timeoutMs + 15000)
-    if (r.code !== 0) {
-      const tail = (await run('tail -30 /tmp/metro.log 2>&1', 5000)).stdout || ''
-      throw new Error('guest Metro bundle failed: ' + (r.stderr || r.stdout || '').trim().slice(-400) + (tail ? '\n' + tail.slice(-800) : ''))
-    }
-    const bytes = Number((r.stdout || '').trim().split('\n').pop())
-    if (!Number.isFinite(bytes) || bytes <= 0) throw new Error('guest Metro returned an empty bundle: ' + r.stdout)
-    return bytes
+  async function writeBundle(build) {
+    const bytes = new TextEncoder().encode(build.code)
+    await writeWorkFile('/rn/index.bundle', bytes, 0o644)
+    build.bytes = bytes.length
+    return bytes.length
   }
 
   async function writeToken(version, bytes, reload) {
@@ -188,31 +110,17 @@ export function createBrowserRn({ exec, workFs, workspaceFs, state, log = () => 
     return changed
   }
 
-  async function wakeGuestMetro(paths) {
-    const existing = paths.filter((p) => p && p !== '/')
-    if (!existing.length) return
-    const words = existing.map((p) => shQuote('/workspace' + p)).join(' ')
-    // 9p does not deliver host-side inotify events; utimes/touch from inside
-    // the guest makes the file map watcher re-read the invalidated file.
-    await run(`touch -- ${words}`, 10000).catch(() => {})
-  }
-
   async function rebuild(prev, next, changed) {
+    const t0 = performance.now()
     const changedDirs = changed.map(parentOf)
     workspaceFs.invalidate([...changed, ...changedDirs])
     try {
-      setStatus('Bundling in guest Metro…', 'busy')
-      if (changed.length) await wakeGuestMetro(changed)
-      await sleep(150)
-      let bytes
-      try {
-        bytes = await fetchBundle(120000)
-      } catch (e) {
-        await sleep(700)
-        bytes = await fetchBundle(120000)
-      }
+      setStatus('Bundling in browser…', 'busy')
+      packager.invalidate(changed)
+      const build = await packager.build({ changed })
+      const bytes = await writeBundle(build)
       await writeToken(next.version, bytes, true)
-      log(`[rn] reload v${next.version} (${bytes} bytes) — Metro in tab guest`, 'ok')
+      log(`[rn] reload v${next.version} (${build.modules} modules, ${bytes} bytes, ${build.transforms} transformed, ${build.cacheHits} cached, build ${build.buildMs} ms, total ${Math.round(performance.now() - t0)} ms) — browser bundler`, 'ok')
       setStatus(`Reloaded · v${next.version}`, 'ok')
       if (onReload) { try { onReload(next.version) } catch {} }
     } catch (e) {
@@ -257,7 +165,7 @@ export function createBrowserRn({ exec, workFs, workspaceFs, state, log = () => 
       } finally {
         checking = false
       }
-    }, 600)
+    }, 350)
   }
 
   async function readWorkspaceName() {
@@ -267,13 +175,28 @@ export function createBrowserRn({ exec, workFs, workspaceFs, state, log = () => 
     } catch { return 'ReactNativeDemo' }
   }
 
+  async function ensureStarted() {
+    if (packagerReady) return
+    const t0 = performance.now()
+    await packager.preload()
+    packagerReady = true
+    state.metroInGuest = false
+    state.bundlerInBrowser = true
+    rn.bundler = 'browser'
+    log(`[rn] in-browser packager ready in ${Math.round(performance.now() - t0)} ms`)
+  }
+
   async function syncInitial() {
     await ensureStarted()
-    setStatus('Bundling initial app in guest Metro…', 'busy')
+    setStatus('Bundling initial app in browser…', 'busy')
     snapshot = await computeSourceSnapshot()
-    const bytes = await fetchBundle(150000)
+    const build = await packager.build({ changed: null })
+    const bytes = await writeBundle(build)
     await writeToken(snapshot.version, bytes, false)
-    log(`[rn] cache ready v${snapshot.version} (${bytes} bytes) — Metro in tab guest`, 'ok')
+    rn.bundler = 'browser'
+    state.bundlerInBrowser = true
+    state.metroInGuest = false
+    log(`[rn] initial bundle ready v${snapshot.version} (${build.modules} modules, ${bytes} bytes, build ${build.buildMs} ms) — browser bundler`, 'ok')
     return { name: await readWorkspaceName(), version: snapshot.version, bytes }
   }
 
@@ -282,8 +205,9 @@ export function createBrowserRn({ exec, workFs, workspaceFs, state, log = () => 
     startWatcher,
     ensureStarted,
     get version() { return rn.version },
-    get metroReady() { return metroReady },
+    get ready() { return packagerReady },
     get snapshot() { return snapshot },
+    packager,
     async stop() {
       if (watcherTimer) clearInterval(watcherTimer)
       watcherTimer = null

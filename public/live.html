@@ -269,12 +269,12 @@
     stage: 'starting', text: '', error: null, frames: 0, draws: 0, fps: 0,
     workspaceMode,
     terminalKind: workspaceMode ? 'guest-linux' : 'host',
-    rn: { version: null, token: null, status: 'idle', reloads: 0, lastError: null, seq: 0 },
+    rn: { version: null, token: null, status: 'idle', reloads: 0, lastError: null, seq: 0, bundler: null },
     tabId: (globalThis.crypto?.randomUUID?.() || ('tab-' + Math.random().toString(36).slice(2) + Date.now().toString(36))),
     ring: null, seq: 0, webgpu: !!navigator.gpu, adapter: null, isolated: crossOriginIsolated,
     stats: null, bbPid: null, ldPid: null, pagemapAt: 0, pagemapFetches: 0,
     view: 'booting', host: false, ctlReady: false, frontBundle: null, frontPid: null,
-    keyCount: 0, simaxReady: false, metroInGuest: false,
+    keyCount: 0, simaxReady: false, metroInGuest: false, bundlerInBrowser: false,
     log: (s) => log(s),
   }
   const $ = (id) => document.getElementById(id)
@@ -1469,7 +1469,7 @@ while (defined(my $line = <STDIN>)) {
   state.connectTerminal = connectTerminal
   state.fitTerminal = fitTerminal
 
-  // ---------- React Native workspace live reload (Metro runs in tab guest) ----------
+  // ---------- React Native workspace live reload (bundler runs in this tab) ----------
   function setRnStatus(text, cls = '') {
     state.rn.status = text
     const el = $('rn-status')
@@ -1490,11 +1490,11 @@ while (defined(my $line = <STDIN>)) {
   async function bootWorkspaceRn() {
     try {
       const rnCtl = getBrowserRn()
-      setRnStatus('Starting Metro in browser guest…', 'busy')
-      log('[rn] starting Metro inside the browser Linux guest (no host Metro)')
+      setRnStatus('Starting in-browser packager…', 'busy')
+      log('[rn] starting in-browser RN packager (Babel + flow-parser; no host/guest Metro)')
       const info = await rnCtl.syncInitial()
       const sub = $('term-subtitle')
-      if (sub) sub.textContent = `${info.name} · in-browser Linux guest shell · /workspace · Metro in guest`
+      if (sub) sub.textContent = `${info.name} · in-browser Linux guest shell · /workspace · browser bundler`
       await rnCtl.startWatcher()
       const tile = document.querySelector('.home-app[data-deploy-builtin="ReactNativeDemo.app"]')
       await deployBuiltinApp('ReactNativeDemo.app', {
@@ -1765,7 +1765,7 @@ sudo -n ps -ww -eo pid,comm,args | awk '
   if (workspaceMode) {
     document.body.classList.add('terminal-open')
     $('term-subtitle').textContent = 'in-browser Linux guest shell · /workspace · live reload'
-    $('hint-note').textContent = 'guest edits → Metro live reload'
+    $('hint-note').textContent = 'guest edits → browser live reload'
     $('term-toggle').title = 'Toggle in-browser guest terminal'
     $('term-toggle').setAttribute('aria-label', 'Toggle in-browser guest terminal')
     $('term-reconnect').title = 'Start a fresh in-guest shell'

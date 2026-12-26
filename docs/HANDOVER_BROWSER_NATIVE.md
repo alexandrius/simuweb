@@ -465,8 +465,9 @@ synced display surfaces in `simfb.c`.
   endpoints rooted at `workspaces/ReactNativeDemo/`
   (`scripts/browser-fs-core.mjs`); guest `create`/`write`/`rename`/`unlink`
   operations write the host workspace files immediately; `public/live-rn.mjs`
-  polls this tree through the 9p FS, invalidates changed paths, touches them
-  from the guest to wake Metro's watcher, and syncs the rebuilt bundle/token.
+  polls this tree through the 9p FS, invalidates changed paths, asks the
+  in-tab browser packager (`public/live-rn-packager.mjs`) to rebuild only the
+  changed modules, and syncs the rebuilt bundle/token.
 - **In-tab host terminal + xcodebuild run bridge (classic `?setup=0` mode).**
   The `Terminal` button (classic layout) opens `#terminal-panel` with xterm.js.
   A same-origin WebSocket to `/live/terminal?tab=…` is handled by
@@ -521,37 +522,37 @@ synced display surfaces in `simfb.c`.
     the bridge/surface from the file). It logs `RN_LIVE_RELOAD`. A near-transparent full-screen
     `damageView` alpha toggle forces full-surface damage commits for the simulator compositor
     after scene activation and live reloads.
-  - Page `bootWorkspaceRn()` (workspace mode) now delegates to `public/live-rn.mjs`, which
-    starts Metro **inside the tab's WASM Linux guest**: `node -v` triggers the guest
-    `/usr/lib/kw/bin/node` shim (downloads Node through guest Wisp on first use), the tracked
-    `workspaces/ReactNativeDemo/.metro-cache.tar.gz` is extracted into the gitignored
-    `.metro-cache-tmp/` when missing, and `react-native start --port 8081` runs in the guest with
-    `TMPDIR=/workspace/.metro-cache-tmp` and `/work/rn-metro-preload.cjs` (seeded from
-    `scripts/live-guest/rn-metro-preload.cjs`) enabling Metro's `watch: true` (RN 0.89's CLI
-    otherwise omits watch). The page waits for guest `127.0.0.1:8081/status`, curls
-    `index.bundle?platform=ios&dev=false&minify=false&modulesOnly=false&runModule=true` into
-    `/work/rn/index.bundle` through `sudo -n` in the guest, writes `/work/rn/reload.token`
-    through `workFs`, and auto-deploys `ReactNativeDemo.app` as `RN Live`. Hermes executes the JS
-    source bundle directly (no host `hermesc`/HBC step; JS reload measured under 1 s).
-  - `public/live-fs.mjs` `makeWorkspaceFs` caches stat/readdir/small-file reads and stores attrs
-    from `/fs/list` so Metro's ~30k-file crawl does not hit the local HTTP fs per stat; changes
-    are invalidated by `public/live-rn.mjs`. The page polls source files through fresh workspace
-    FS calls (ignoring dotfiles including `.App.tsx.swp`, `node_modules`, `ios`, `android`,
-    `__tests__`, `vendor`); on change it invalidates changed paths, runs guest `touch` (9p does not
-    emit host-side inotify), requests the rebuilt bundle from guest Metro (incremental, ~2 s warm),
-    and bumps the token. Host edits and guest terminal edits both work.
-  - The local `scripts/live-browser-server.mjs` no longer imports `scripts/live-rn.mjs` (removed),
-    spawns no Metro/hermesc child and serves no `/live/rn/*` endpoints; its only roles are static
-    files, ranged snapshot/cache, `/fs/*` workspace/work/runtime fs, classic `/live/terminal` and
+  - Page `bootWorkspaceRn()` (workspace mode) delegates to `public/live-rn.mjs`, which builds
+    the bundle **in the browser tab** with `public/live-rn-packager.mjs` (no guest Node download
+    and no guest/host Metro process). The packager loads `@babel/standalone` and `flow-parser`
+    from the root devDependencies through `/live/vendor/babel.min.js` and
+    `/live/vendor/flow-parser-files` (the latter returns the allowlisted flow-parser/flow-estree
+    CommonJS sources, executed in the page with small `process`/`Buffer`/`fs`/`path`/`crypto`
+    shims). It reads workspace + `node_modules` files through `workspaceFs`, resolves imports with
+    Metro-compatible iOS platform extensions and package `exports`/`react-native`/`browser`/`main`
+    rules, strips Flow/TypeScript, transforms JSX and CommonJS modules, runs a small
+    `codegenNativeComponent` static-view-config pass (needed for Fabric bridgeless view configs),
+    and emits a production JS bundle. Transform results are cached per file: after an `App.tsx`
+    edit the rebuild re-transforms that file and re-emits the cached module graph (~30 ms), then
+    writes `/work/rn/index.bundle` and `/work/rn/reload.token` through `workFs`. A fresh tab's
+    initial packager load is ~80 ms and the 502-module initial bundle build is ~1.4 s; RN front
+    appears ~14 s after page load including snapshot restore/app deploy. The guest-only
+    `rn-metro-preload.cjs` and `.metro-cache.tar.gz` artifacts were removed.
+  - `public/live-fs.mjs` `makeWorkspaceFs` caches stat/readdir/small-file reads; changes are
+    invalidated by `public/live-rn.mjs`. The page polls source files through fresh workspace FS
+    calls (ignoring dotfiles including `.App.tsx.swp`, `node_modules`, `ios`, `android`,
+    `__tests__`, `vendor`); on change it invalidates changed paths, rebuilds incrementally in the
+    browser, and bumps the token. Host edits and guest terminal edits both work; the native reload
+    command itself takes a few seconds in the simulator (full JS bundle re-evaluation).
+  - The local `scripts/live-browser-server.mjs` spawns no Metro/hermesc child and serves no
+    `/live/rn/*` endpoints; its only roles are static files, vendored Babel/flow-parser assets,
+    ranged snapshot/cache, `/fs/*` workspace/work/runtime fs, classic `/live/terminal` and
     `/live/wisp`.
-  - Warm cache note: `.metro-cache.tar.gz` (~1.2 MB) is committed so a fresh tab can start with
-    Metro transforms already cached; `.metro-cache-tmp/` is gitignored and regenerated by Metro
-    during use (first cold guest transform without archive takes ~2.5 min under kwemu).
   - Native shell still rebuilds on the host for now (`scripts/build-rn-app.sh`); moving
     `clang`/`swift-frontend`/`ld` into the WASM guest (option 1) remains the next step for native
     edits. JS/TS edits need no native rebuild. Verified end-to-end by `node test/lean-rn-live.mjs`
-    (workspace layout, in-guest Linux shell probe in `/workspace`, RN boot with in-guest Metro,
-    in-guest terminal edit of `App.tsx`, guest Metro incremental rebuild, native reload and
+    (workspace layout, in-guest Linux shell probe in `/workspace`, RN boot with the browser
+    packager, in-guest terminal edit of `App.tsx`, incremental browser rebuild, native reload and
     repainted background). Guest internet + BrowserDemo verified by
     `node test/lean-network-browser.mjs` (eth0/DHCP/DNS, guest curl HTTP 200 through `/live/wisp`,
     `URLSession` HTTP 200 from inside `BrowserDemo.app` exercising guest `mDNSResponder` DNS + TLS,
@@ -720,14 +721,14 @@ works with the legacy slot mounts, but v22 is the 1x/streaming/synced base).
 - `scripts/build-demo-apps.sh` — xcodebuild + slot Info.plist generation.
 - `scripts/create-lean-snapshot.mjs` — v22-base → v22 preload/save pipeline.
 - `public/live.html`, `public/live-fs.mjs`, `public/live-runtime.mjs`,
-  `public/live-guest.mjs`, `public/live-m2w.mjs`, `public/live-rn.mjs` (in-guest Metro
-  controller/workspace watcher), `public/m2w/*` (WebGPU executor,
+  `public/live-guest.mjs`, `public/live-m2w.mjs`, `public/live-rn.mjs` (workspace
+  controller/watcher) + `public/live-rn-packager.mjs` (in-browser Babel/flow-parser packager), `public/m2w/*` (WebGPU executor,
   `gpustate.mjs`, `statefile.mjs`, formats/framerate; `airwgsl_js.wasm` is local/gitignored),
   `unkernel/live-worker.js` — browser runner/runtime.
 - `scripts/live-browser-server.mjs` — static + ranged snapshot/cache + `/live/m2wgpu` +
   `/live/builtin-apps` + `/live/builtin-app-file` + `POST /live/slot-plist` + `/fs/*` +
   `/live/manifest` + `/live/stats` + WebSocket upgrades `/live/terminal` and `/live/wisp`
-  (no Metro/hermesc process; Metro runs in the tab guest)
+  (no Metro/hermesc process; bundler runs in the tab)
   (prefers the 27.3 m2w snapshot, then the 27.3 CPU fallback, then v21/v20; versioned cache URL
   keeps already-open older tabs working). `scripts/live-wisp.mjs` is the Wisp TCP/UDP proxy for
   guest `kwnet`.

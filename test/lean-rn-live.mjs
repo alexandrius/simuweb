@@ -1,6 +1,6 @@
 // Workspace landing page smoke test:
 //   default page = in-browser Linux guest terminal on the left + simulator on the right
-//   prebuilt React Native app boots from a live Metro bundle synced into /work
+//   prebuilt React Native app boots from a live browser-built RN bundle synced into /work
 //   a shell command inside the guest edits /workspace/App.tsx (as a coding harness
 //   would), the app reloads live and the rendered screen changes.
 //
@@ -91,7 +91,8 @@ try {
     bgBefore = await samplePixel(0.5, 0.08)
   }
   assert.ok(near(bgBefore, [7, 17, 31], 24), 'RN root background did not paint: ' + JSON.stringify(bgBefore))
-  assert.equal(await page.evaluate(() => window.__live.metroInGuest), true, 'Metro did not start in the browser guest')
+  assert.equal(await page.evaluate(() => window.__live.bundlerInBrowser), true, 'browser packager did not start')
+  assert.equal(await page.evaluate(() => window.__live.metroInGuest), false, 'guest Metro should not be running')
   console.log('RN_APP_LAUNCHED', JSON.stringify({ pid: boot.frontPid, draws: before.draws, rn: before.rn.status, bg: bgBefore }))
 
   // Keyboard focus follows the click: the workspace terminal starts focused,

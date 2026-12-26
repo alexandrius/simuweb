@@ -6,8 +6,8 @@
 //   - /fs/* 9p file operations on the work tree (writable), iOS runtime (ro),
 //     and workspace tree (writable; mounted as /workspace in workspace mode)
 //   - /live/terminal (classic host terminal) and /live/wisp (guest TCP/UDP)
-// Metro bundling and Hermes-free JS bundle delivery run inside the browser
-// tab's Linux guest; the server never spawns Metro/hermesc or watches files.
+// React Native bundling runs in the browser tab (Babel standalone + flow-parser);
+// the server never spawns Metro/hermesc or watches files.
 //   - /live/snapshot  ranged reads of the warm snapshot (streamed into guest RAM)
 //   - /live/cache.img ranged reads of the snapshot's cache disk image
 //
@@ -292,6 +292,34 @@ const XTERM_VENDOR = {
   '/live/vendor/xterm.js': path.join(ROOT, 'node_modules/@xterm/xterm/lib/xterm.js'),
   '/live/vendor/xterm.css': path.join(ROOT, 'node_modules/@xterm/xterm/css/xterm.css'),
   '/live/vendor/addon-fit.js': path.join(ROOT, 'node_modules/@xterm/addon-fit/lib/addon-fit.js'),
+  '/live/vendor/babel.min.js': path.join(ROOT, 'node_modules/@babel/standalone/babel.min.js'),
+}
+
+// Source files for the browser-native RN packager. @babel/standalone is loaded
+// as a classic script (above); flow-parser is a small CommonJS tree whose
+// embedded Hermes parser WASM is loaded synchronously in the page.
+let flowParserFilesBody = null
+function flowParserFiles() {
+  if (flowParserFilesBody) return flowParserFilesBody
+  const files = {}
+  for (const [pkg, sub] of [['flow-parser', 'dist'], ['flow-estree', 'dist']]) {
+    const base = path.join(ROOT, 'node_modules', pkg, sub)
+    if (!fs.existsSync(base)) throw new Error(`run npm install to provide ${pkg}`)
+    const stack = ['']
+    while (stack.length) {
+      const rel = stack.pop()
+      const dir = path.join(base, rel)
+      for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+        const r = rel ? `${rel}/${ent.name}` : ent.name
+        if (ent.isDirectory()) stack.push(r)
+        else if (ent.isFile() && ent.name.endsWith('.js')) {
+          files[`/${pkg}/${sub}/${r}`] = fs.readFileSync(path.join(dir, ent.name), 'utf8')
+        }
+      }
+    }
+  }
+  flowParserFilesBody = Buffer.from(JSON.stringify(files))
+  return flowParserFilesBody
 }
 
 const server = http.createServer(async (req, res) => {
@@ -315,8 +343,14 @@ const server = http.createServer(async (req, res) => {
       return
     }
     if (XTERM_VENDOR[u.pathname]) {
-      if (!fs.existsSync(XTERM_VENDOR[u.pathname])) { res.writeHead(404); res.end('run npm install to provide xterm assets'); return }
+      if (!fs.existsSync(XTERM_VENDOR[u.pathname])) { res.writeHead(404); res.end('run npm install to provide vendor assets'); return }
       return await serveFile(req, res, XTERM_VENDOR[u.pathname], { noStore: true })
+    }
+    if (u.pathname === '/live/vendor/flow-parser-files') {
+      const body = flowParserFiles()
+      res.writeHead(200, { 'content-type': 'application/json', 'content-length': body.length, 'cache-control': 'no-store' })
+      res.end(body)
+      return
     }
     if (u.pathname === '/live/builtin-app-file') {
       const file = resolveBuiltinAppFile(u.searchParams.get('name') || '', u.searchParams.get('path') || '')
@@ -415,5 +449,5 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(`  m2wState=${fs.existsSync(M2W_STATE) ? M2W_STATE : '(none)'}`)
   console.log(`  classic terminal=ws://127.0.0.1:${PORT}/live/terminal (host shell + simuweb helper; ?setup=0)`)
   console.log(`  guest network=ws://127.0.0.1:${PORT}/live/wisp (Wisp TCP/UDP proxy)`)
-  console.log(`  rnProject=${RN_PROJECT}${fs.existsSync(RN_PROJECT) ? '' : ' (missing)'} (Metro runs inside the browser guest; no host Metro process)`)
+  console.log(`  rnProject=${RN_PROJECT}${fs.existsSync(RN_PROJECT) ? '' : ' (missing)'} (bundler runs in the browser tab; no host Metro process)`)
 })

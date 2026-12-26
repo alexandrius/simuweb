@@ -87,17 +87,48 @@ const RN_PROJECT = process.env.SIMUWEB_RN_PROJECT || path.join(ROOT, 'workspaces
 // Persistent guest home / installed CLI tools; mounted at /persist in the guest.
 const PERSIST = process.env.SIMUWEB_PERSIST_ROOT || path.join(ROOT, '.simuweb-x86/persist')
 const PERSIST_EXT4_TEMPLATE = path.join(ROOT, 'scripts/persist-ext4.img.gz')
-// 256 MiB ext4 image for Codex's home: SQLite WAL needs native locks/mmap,
-// which the 9p host-bridge FS cannot provide.
-function ensurePersist() {
+const PERSIST_EXT4_SIZE = 2 * 1024 * 1024 * 1024
+// 2 GiB sparse ext4 image for Codex's home: SQLite WAL needs native locks/mmap
+// (which the 9p host-bridge FS cannot provide) and the background app-server
+// daemon needs room for its release package/caches.
+function isZeroBuffer(buf) {
+  let i = 0
+  for (; i + 4 <= buf.length; i += 4) if (buf.readUInt32LE(i) !== 0) return false
+  for (; i < buf.length; i += 1) if (buf[i] !== 0) return false
+  return true
+}
+async function ensurePersist() {
   fs.mkdirSync(path.join(PERSIST, '.state'), { recursive: true })
   const image = path.join(PERSIST, '.state/codex-home.img')
-  if (!fs.existsSync(image) && fs.existsSync(PERSIST_EXT4_TEMPLATE)) {
-    const raw = zlib.gunzipSync(fs.readFileSync(PERSIST_EXT4_TEMPLATE))
-    const tmp = `${image}.tmp-${process.pid}`
-    fs.writeFileSync(tmp, raw)
-    fs.renameSync(tmp, image)
+  if (fs.existsSync(image) || !fs.existsSync(PERSIST_EXT4_TEMPLATE)) return
+  const gz = fs.readFileSync(PERSIST_EXT4_TEMPLATE)
+  const tmp = `${image}.tmp-${process.pid}`
+  const fd = fs.openSync(tmp, 'w')
+  try {
+    fs.ftruncateSync(fd, PERSIST_EXT4_SIZE)
+    let offset = 0
+    await new Promise((resolve, reject) => {
+      const gunzip = zlib.createGunzip()
+      gunzip.on('data', (buf) => {
+        if (offset + buf.length > PERSIST_EXT4_SIZE) return reject(new Error('ext4 template larger than expected'))
+        // Skip zero chunks so the host image stays sparse instead of allocating 2 GiB.
+        if (!isZeroBuffer(buf)) fs.writeSync(fd, buf, 0, buf.length, offset)
+        offset += buf.length
+      })
+      gunzip.on('error', reject)
+      gunzip.on('end', () => {
+        if (offset !== PERSIST_EXT4_SIZE) reject(new Error(`ext4 template is ${offset} bytes, expected ${PERSIST_EXT4_SIZE}`))
+        else resolve()
+      })
+      gunzip.end(gz)
+    })
+  } catch (err) {
+    try { fs.closeSync(fd) } catch {}
+    try { fs.rmSync(tmp, { force: true }) } catch {}
+    throw err
   }
+  fs.closeSync(fd)
+  fs.renameSync(tmp, image)
 }
 const PORT = Number(process.env.PORT || 5192)
 
@@ -121,7 +152,7 @@ const PORT = Number(process.env.PORT || 5192)
   }
 }
 
-ensurePersist()
+await ensurePersist()
 const roots = createRoots({ workRoot: WORK, runtimeRoot: RUNTIME, metalRoot: METAL, workspaceRoot: RN_PROJECT, persistRoot: PERSIST })
 roots.persistEnsure = ensurePersist
 

@@ -442,7 +442,7 @@ synced display surfaces in `simfb.c`.
   `/persist/root/.local` → `/root/.local`, and `/persist/root/.codex` → `/root/.codex`. It also
   seeds `~/.npmrc` with `prefix=/home/user/.local` (on `PATH`) and a `/root/.npmrc` symlink so
   `npm install -g` persists under `~/.local/bin` + `~/.local/lib/node_modules`. Codex's
-  `~/.codex` is mounted from a 256 MiB ext4 image (template `scripts/persist-ext4.img.gz`,
+  `~/.codex` is mounted from a 2 GiB sparse ext4 image (template `scripts/persist-ext4.img.gz`,
   decompressed by the server to `.simuweb-x86/persist/.state/codex-home.img`; attached with
   `losetup --direct-io=on /dev/loop0` and mounted `-o sync`) because SQLite WAL requires real
   POSIX locks/mmap and the 9p host FS does not support it; direct-IO+sync also makes ext4 writes
@@ -542,6 +542,8 @@ synced display surfaces in `simfb.c`.
     the bridge/surface from the file). It logs `RN_LIVE_RELOAD`. A near-transparent full-screen
     `damageView` alpha toggle forces full-surface damage commits for the simulator compositor
     after scene activation and live reloads.
+  - Page load does not auto-launch the RN app: `live.html` stays on the home screen, prebuilds
+    the bundle/watcher in the background, and deploys/launches only when **RN Live** is tapped.
   - Page `bootWorkspaceRn()` (workspace mode) delegates to `public/live-rn.mjs`, which builds
     the bundle **in the browser tab** with `public/live-rn-packager.mjs` (no guest Node download
     and no guest/host Metro process). The packager loads `@babel/standalone` and `flow-parser`

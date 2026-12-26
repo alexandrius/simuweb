@@ -35,10 +35,11 @@ No backend VM, no video streaming, and no HTML imitations of the apps: **UIKit D
 - `public/live.html` restores a warm snapshot in a worker thread (4 vCPUs, 4 GiB guest RAM, shared
   memory/WebGPU) and talks to the guest over HTTP 9p.
 - **Workspace landing page (default `live.html`)**: in-browser Linux guest terminal on the left,
-  simulator on the right. It opens the prebuilt React Native shell
-  (`artifacts/prebuilt/ReactNativeDemo.app`) in the simulator and starts a real `bash` PTY **inside
-  the WASM Linux guest**, with `cwd=/workspace`. `/workspace` is a writable 9p mount of
-  `workspaces/ReactNativeDemo/`: edits made in the guest shell (or by a coding harness/editor on
+  simulator on the right. It starts a real `bash` PTY **inside the WASM Linux guest**, with
+  `cwd=/workspace`, and leaves the simulator on the home screen; tap **RN Live** to deploy and
+  launch the prebuilt React Native shell (`artifacts/prebuilt/ReactNativeDemo.app`). `/workspace`
+  is a writable 9p mount of `workspaces/ReactNativeDemo/`: edits made in the guest shell (or by a
+  coding harness/editor on
   the host) land in the same files. When JS/TS files change, the page sees the change through the
   workspace 9p FS and rebuilds the bundle **inside the browser tab** with Babel standalone +
   flow-parser (`public/live-rn-packager.mjs`); it updates `/work/rn/index.bundle` and
@@ -193,8 +194,9 @@ Open `http://127.0.0.1:5192/live.html` in a supported browser.
 
 ### React Native live workspace
 
-The default landing page opens the prebuilt React Native workspace app and watches
-`workspaces/ReactNativeDemo/`. To regenerate the native shell from source (one-time setup; only
+The default landing page prepares the browser-built React Native bundle and watches
+`workspaces/ReactNativeDemo/`; tap **RN Live** on the home screen to launch the app (it is not
+auto-launched on page load). To regenerate the native shell from source (one-time setup; only
 needed again when native dependencies change):
 
 ```sh
@@ -336,7 +338,7 @@ Browser tab (public/live.html)
   `/home/user/.local` (already on `PATH`), so `npm install -g @openai/codex` (or any CLI/tool
   installed into `~/.local/bin`, `/usr/local/bin`, `/root/.local/bin`, etc.) survives closing and
   reopening the tab, a fresh browser, or a server restart. Files are written through to the local
-  host persist tree immediately. `~/.codex` itself is mounted from a 256 MiB ext4 loop image
+  host persist tree immediately. `~/.codex` itself is mounted from a 2 GiB sparse ext4 loop image
   (`scripts/persist-ext4.img.gz` → `.simuweb-x86/persist/.state/codex-home.img`, `losetup
   --direct-io=on` + `mount -o sync`) because SQLite WAL fails on the 9p host-bridge filesystem;
   Codex's SQLite databases, config, auth, and sessions persist there across tab close/reopen.

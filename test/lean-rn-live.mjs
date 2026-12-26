@@ -62,6 +62,13 @@ try {
   assert.ok(boxes.cls.includes('workspace-mode'), 'workspace mode class missing')
   console.log('WORKSPACE_LAYOUT_OK', Math.round(boxes.term.width), Math.round(boxes.stage.width))
 
+  // Logs panel opens and can be closed from inside the panel.
+  await page.locator('#panel-toggle').click()
+  assert.equal(await page.evaluate(() => document.body.classList.contains('logs-open')), true, 'logs panel did not open')
+  await page.locator('#panel-close').click()
+  assert.equal(await page.evaluate(() => document.body.classList.contains('logs-open')), false, 'logs panel did not close')
+  console.log('LOGS_PANEL_OK')
+
   // 2. Terminal is the in-browser Linux guest shell in /workspace (not the host shell).
   const termMeta = await page.evaluate(() => ({
     kind: window.__live.terminalKind,
@@ -76,7 +83,11 @@ try {
   }, null, { timeout: 15000 })
   console.log('GUEST_TERMINAL_OK', JSON.stringify(termMeta))
 
-  // 3. Prebuilt RN app boots and renders.
+  // 3. Page load stays on the home screen; tapping RN Live deploys/launches the
+  //    prebuilt RN app from the browser-built bundle.
+  await page.waitForFunction(() => window.__live?.stage === 'live' && window.__live?.view === 'home', null, { timeout: 10000 })
+  assert.equal(await page.evaluate(() => !!document.querySelector('.home-app[data-bundle="com.apple.mobilesafari"]')), false, 'RN app auto-launched on page load')
+  await page.locator('.home-app[data-deploy-builtin="ReactNativeDemo.app"]').click()
   await page.waitForFunction(() => window.__live?.view === 'app' && window.__live?.frontBundle === 'com.apple.mobilesafari', null, { timeout: 180000 })
   const boot = await st()
   assert.ok(boot.frontPid > 0, 'RN app has no pid')

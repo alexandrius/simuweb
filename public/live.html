@@ -231,6 +231,7 @@
         <button id="btn-home" title="Home">Home</button>
         <button id="btn-lock" title="Lock">Lock</button>
         <button id="btn-deploy" title="Deploy a local .app bundle">Deploy</button>
+        <button id="panel-close" title="Close logs">Close</button>
       </span>
     </header>
     <pre id="log"></pre>
@@ -1141,11 +1142,12 @@ while (defined(my $line = <STDIN>)) {
     const tile = opts.tile || document.querySelector(`.home-app[data-deploy-builtin="${CSS.escape(name)}"]`)
     if (tile) tile.classList.add('busy')
     try {
+      if (name === 'ReactNativeDemo.app' && state.rnBootPromise) await state.rnBootPromise
       const files = await fetchBuiltinAppFiles(name)
       return await deployAppBundle(files, {
         ...opts,
         tile,
-        dark: name === 'AnimationDemo.app' || !!opts.dark,
+        dark: name === 'AnimationDemo.app' || name === 'ReactNativeDemo.app' || !!opts.dark,
         tint: opts.tint || tile?.dataset.tint || (name === 'ReactNativeDemo.app' ? '#0a84ff' : '#5e5ce6'),
         iconClass: opts.iconClass || (name === 'AnimationDemo.app' ? 'icon-gpu' : name === 'ReactNativeDemo.app' ? 'icon-rn' : name === 'BrowserDemo.app' ? 'icon-browser' : 'icon-playground'),
         iconHTML: opts.iconHTML || tile?.querySelector('.home-icon')?.innerHTML,
@@ -1208,6 +1210,7 @@ while (defined(my $line = <STDIN>)) {
     document.body.classList.remove('terminal-open')
     document.body.classList.toggle('logs-open')
   })
+  $('panel-close').addEventListener('click', () => document.body.classList.remove('logs-open'))
 
   // ---------- terminal (guest workspace shell / classic host shell) + run bridge ----------
   let hostRunQueue = Promise.resolve()
@@ -1496,16 +1499,8 @@ while (defined(my $line = <STDIN>)) {
       const sub = $('term-subtitle')
       if (sub) sub.textContent = `${info.name} · in-browser Linux guest shell · /workspace · browser bundler`
       await rnCtl.startWatcher()
-      const tile = document.querySelector('.home-app[data-deploy-builtin="ReactNativeDemo.app"]')
-      await deployBuiltinApp('ReactNativeDemo.app', {
-        tile,
-        name: 'RN Live',
-        dark: true,
-        iconClass: 'icon-rn',
-        iconHTML: tile?.querySelector('.home-icon')?.innerHTML,
-      })
       setRnStatus(`Live reload · v${info.version}`, 'ok')
-      log('[rn] live reload ready — edit workspaces/ReactNativeDemo/App.tsx', 'ok')
+      log('[rn] live reload ready — edit workspaces/ReactNativeDemo/App.tsx (tap RN Live to launch)', 'ok')
     } catch (e) {
       state.rn.lastError = String(e?.message || e)
       setRnStatus('RN error — see logs', 'err')
@@ -1789,7 +1784,7 @@ sudo -n ps -ww -eo pid,comm,args | awk '
     setInterval(updateStats, 500)
     if (workspaceMode) {
       try { openTerminal() } catch {}
-      bootWorkspaceRn().catch((e) => log('[rn] startup failed: ' + (e?.stack || e), 'err'))
+      state.rnBootPromise = bootWorkspaceRn().catch((e) => log('[rn] startup failed: ' + (e?.stack || e), 'err'))
     }
   }
 

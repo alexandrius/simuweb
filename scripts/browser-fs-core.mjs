@@ -316,7 +316,10 @@ export async function handleFsRequest(req, res, roots) {
   const rootParam = u.searchParams.get('root') || 'runtime'
   if (rootParam === 'persist' && roots.persist) {
     // Allow resetting persistence by removing the directory while the server runs.
-    try { fs.mkdirSync(roots.persist, { recursive: true }) } catch {}
+    try {
+      if (typeof roots.persistEnsure === 'function') await roots.persistEnsure()
+      else fs.mkdirSync(roots.persist, { recursive: true })
+    } catch {}
   }
   if (req.method === 'POST' && (rootParam === 'workspace' || rootParam === 'persist')) {
     await handleWorkspaceWrite(req, res, roots, u)

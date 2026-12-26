@@ -19,6 +19,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import zlib from 'node:zlib'
 import { createRoots, handleFsRequest } from './browser-fs-core.mjs'
 import { createHostBridge } from './live-host-bridge.mjs'
 import { createWispBridge } from './live-wisp.mjs'
@@ -85,6 +86,19 @@ const APP_DIRS = [DEPLOY_APPS_DIR, PREBUILT_APPS_DIR].filter((d, i, a) => a.inde
 const RN_PROJECT = process.env.SIMUWEB_RN_PROJECT || path.join(ROOT, 'workspaces/ReactNativeDemo')
 // Persistent guest home / installed CLI tools; mounted at /persist in the guest.
 const PERSIST = process.env.SIMUWEB_PERSIST_ROOT || path.join(ROOT, '.simuweb-x86/persist')
+const PERSIST_EXT4_TEMPLATE = path.join(ROOT, 'scripts/persist-ext4.img.gz')
+// 256 MiB ext4 image for Codex's home: SQLite WAL needs native locks/mmap,
+// which the 9p host-bridge FS cannot provide.
+function ensurePersist() {
+  fs.mkdirSync(path.join(PERSIST, '.state'), { recursive: true })
+  const image = path.join(PERSIST, '.state/codex-home.img')
+  if (!fs.existsSync(image) && fs.existsSync(PERSIST_EXT4_TEMPLATE)) {
+    const raw = zlib.gunzipSync(fs.readFileSync(PERSIST_EXT4_TEMPLATE))
+    const tmp = `${image}.tmp-${process.pid}`
+    fs.writeFileSync(tmp, raw)
+    fs.renameSync(tmp, image)
+  }
+}
 const PORT = Number(process.env.PORT || 5192)
 
 // Seed the gitignored work tree with tracked guest helper files and the
@@ -107,8 +121,9 @@ const PORT = Number(process.env.PORT || 5192)
   }
 }
 
-fs.mkdirSync(PERSIST, { recursive: true })
+ensurePersist()
 const roots = createRoots({ workRoot: WORK, runtimeRoot: RUNTIME, metalRoot: METAL, workspaceRoot: RN_PROJECT, persistRoot: PERSIST })
+roots.persistEnsure = ensurePersist
 
 function listAppFiles(dir, rel = '') {
   let out = []

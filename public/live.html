@@ -1602,6 +1602,32 @@ if [ -d "$P" ]; then
   [ -e /root/.npmrc ] || ln -s "$P/root/.npmrc" /root/.npmrc 2>/dev/null || true
   grep -qs " /root/.local " /proc/mounts || mount --bind "$P/root/.local" /root/.local
   grep -qs " /root/.codex " /proc/mounts || mount --bind "$P/root/.codex" /root/.codex
+  if [ -f "$P/.state/codex-home.img" ]; then
+    [ -e /dev/loop0 ] || mknod /dev/loop0 b 7 0 2>/dev/null || true
+    if [ ! -e "$P/.state/codex-migrated" ] && [ -d /home/user/.codex ]; then
+      mkdir -p "$P/.state/codex-old-9p"
+      cp -a --no-preserve=ownership /home/user/.codex/. "$P/.state/codex-old-9p/" 2>/dev/null || true
+      rm -rf /home/user/.codex 2>/dev/null || true
+    fi
+    mkdir -p /home/user/.codex
+    grep -qs " /home/user/.codex " /proc/mounts || {
+      losetup --direct-io=on /dev/loop0 "$P/.state/codex-home.img" 2>/dev/null || losetup /dev/loop0 "$P/.state/codex-home.img" 2>/dev/null || true
+      mount -t ext4 -o sync /dev/loop0 /home/user/.codex 2>/dev/null || mount -t ext4 /dev/loop0 /home/user/.codex 2>/dev/null || true
+    }
+    if grep -qs " /home/user/.codex " /proc/mounts; then
+      chown 1000:1000 /home/user/.codex 2>/dev/null || true
+      chmod 700 /home/user/.codex 2>/dev/null || true
+      if [ ! -e "$P/.state/codex-migrated" ]; then
+        if [ -d "$P/.state/codex-old-9p" ]; then
+          cp -a --no-preserve=ownership "$P/.state/codex-old-9p/." /home/user/.codex/ 2>/dev/null || true
+          rm -f /home/user/.codex/*.sqlite* 2>/dev/null || true
+          rm -rf "$P/.state/codex-old-9p"
+        fi
+        : > "$P/.state/codex-migrated"
+        chown -R 1000:1000 /home/user/.codex 2>/dev/null || true
+      fi
+    fi
+  fi
 fi
 ' 2>/dev/null || true
 sudo -n sh /work/quiesce.sh >/dev/null 2>&1 || true

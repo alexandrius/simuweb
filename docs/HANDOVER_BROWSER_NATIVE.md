@@ -441,10 +441,17 @@ synced display surfaces in `simfb.c`.
   `/persist/home/user` → `/home/user`, `/persist/usr/local` → `/usr/local`,
   `/persist/root/.local` → `/root/.local`, and `/persist/root/.codex` → `/root/.codex`. It also
   seeds `~/.npmrc` with `prefix=/home/user/.local` (on `PATH`) and a `/root/.npmrc` symlink so
-  `npm install -g` persists under `~/.local/bin` + `~/.local/lib/node_modules`. Verified across
-  browser close/reopen by `test/lean-persist.mjs` (including an actual npm global install probe);
-  `?persist=0` disables the `/persist` mount. System apt installs under `/usr`/`/var` are not
-  persisted.
+  `npm install -g` persists under `~/.local/bin` + `~/.local/lib/node_modules`. Codex's
+  `~/.codex` is mounted from a 256 MiB ext4 image (template `scripts/persist-ext4.img.gz`,
+  decompressed by the server to `.simuweb-x86/persist/.state/codex-home.img`; attached with
+  `losetup --direct-io=on /dev/loop0` and mounted `-o sync`) because SQLite WAL requires real
+  POSIX locks/mmap and the 9p host FS does not support it; direct-IO+sync also makes ext4 writes
+  durable across abrupt tab closes. The old 9p `.codex` is migrated once (SQLite files dropped)
+  and config/auth/session/state DBs persist inside the image. Verified with Codex 0.180: fresh
+  `state_5.sqlite`/`logs_2.sqlite`/etc. initialize with WAL, `codex doctor` reports integrity ok,
+  and the databases survive closing/reopening a fresh browser. `test/lean-persist.mjs` checks
+  home/usr-local/root tools and the `~/.codex` ext4 mount across reopen. `?persist=0` disables
+  the `/persist` mount. System apt installs under `/usr`/`/var` are not persisted.
 - **Simulator keyboard (simax first-responder socket)**: the x86Sim `simax` dylib loaded into
   launched apps is patched (`docs/patches/x86sim-simax-keyboard.patch`,
   `scripts/build-x86sim-host-shims.sh` builds `$OUT/simax/libsimax.dylib` to replace

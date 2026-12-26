@@ -336,9 +336,13 @@ Browser tab (public/live.html)
   `/home/user/.local` (already on `PATH`), so `npm install -g @openai/codex` (or any CLI/tool
   installed into `~/.local/bin`, `/usr/local/bin`, `/root/.local/bin`, etc.) survives closing and
   reopening the tab, a fresh browser, or a server restart. Files are written through to the local
-  host persist tree immediately. Reset by deleting `.simuweb-x86/persist/`; `?persist=0` disables
-  the mount. System package installs outside these paths (e.g. apt into `/usr/bin` and
-  `/var/lib/dpkg`) still live in the snapshot overlay and are not persisted.
+  host persist tree immediately. `~/.codex` itself is mounted from a 256 MiB ext4 loop image
+  (`scripts/persist-ext4.img.gz` → `.simuweb-x86/persist/.state/codex-home.img`, `losetup
+  --direct-io=on` + `mount -o sync`) because SQLite WAL fails on the 9p host-bridge filesystem;
+  Codex's SQLite databases, config, auth, and sessions persist there across tab close/reopen.
+  Reset by deleting `.simuweb-x86/persist/`; `?persist=0` disables the mount. System package
+  installs outside these paths (e.g. apt into `/usr/bin` and `/var/lib/dpkg`) still live in the
+  snapshot overlay and are not persisted.
 - **In-browser workspace terminal**: in default workspace mode `public/live.html` spawns
   `/bin/bash -i` as a PTY in the WASM Linux guest (`vm.spawn`, `cwd=/workspace`, user `user`) and
   connects xterm.js output/input/resize directly to that `PtySession`; no host shell or WebSocket

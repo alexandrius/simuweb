@@ -28,6 +28,7 @@ const rootFile = path.join(PERSIST, 'root/.local/bin', nameRoot)
 const markerHome = `PERSIST_HOME_OK_${unique}`
 const markerUsrLocal = `PERSIST_USRLOCAL_OK_${unique}`
 const markerRoot = `PERSIST_ROOT_OK_${unique}`
+const codexMarker = `persist-codex-${unique}.txt`
 
 const browserArgs = ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--ignore-gpu-blocklist']
 
@@ -63,12 +64,16 @@ try {
     `sudo -n /root/.local/bin/${nameRoot}`,
     `cat /home/user/.npmrc`,
     `mkdir -p /persist/tmp-persist-${unique} && echo KEEP > /persist/tmp-persist-${unique}/data.txt`,
+    `grep -qs " /home/user/.codex ext4 " /proc/mounts && echo CODEX_EXT4_OK`,
+    `echo CODEX_STATE_OK > /home/user/.codex/${codexMarker}`,
   ].join('\n'), 45000)
   assert.equal(r.exitCode, 0, r.stderr)
   assert.match(r.stdout, new RegExp(markerHome))
   assert.match(r.stdout, new RegExp(markerUsrLocal))
   assert.match(r.stdout, new RegExp(markerRoot))
   assert.match(r.stdout, /prefix=\/home\/user\/\.local/)
+  assert.match(r.stdout, /CODEX_EXT4_OK/, '~/.codex is not mounted on the persistent ext4 image')
+  assert.ok(fs.existsSync(path.join(PERSIST, '.state/codex-home.img')), 'persistent ext4 image missing')
   assert.ok(fs.existsSync(homeFile), 'home tool not written to host persist tree')
   assert.ok(fs.existsSync(usrLocalFile), '/usr/local tool not written to host persist tree')
   assert.ok(fs.existsSync(rootFile), '/root/.local tool not written to host persist tree')
@@ -85,6 +90,7 @@ try {
     `cat /persist/tmp-persist-${unique}/data.txt`,
     `test -x /home/user/.local/bin/${nameHome} && echo EXEC_OK`,
     `cat /home/user/.npmrc`,
+    `cat /home/user/.codex/${codexMarker}`,
   ].join('\n'), 30000)
   assert.equal(r.exitCode, 0, r.stderr)
   assert.match(r.stdout, new RegExp(markerHome))
@@ -93,9 +99,10 @@ try {
   assert.match(r.stdout, /KEEP/)
   assert.match(r.stdout, /EXEC_OK/)
   assert.match(r.stdout, /prefix=\/home\/user\/\.local/)
+  assert.match(r.stdout, /CODEX_STATE_OK/, '~/.codex ext4 state did not survive reopen')
   assert.deepEqual(second.errors, [])
   // Clean up guest-side test files; /persist is host-backed so host files go too.
-  await exec(second.page, `rm -f /home/user/.local/bin/${nameHome}; sudo -n rm -f /usr/local/bin/${nameUsrLocal} /root/.local/bin/${nameRoot}; rm -rf /persist/tmp-persist-${unique}`, 20000)
+  await exec(second.page, `rm -f /home/user/.local/bin/${nameHome} /home/user/.codex/${codexMarker}; sudo -n rm -f /usr/local/bin/${nameUsrLocal} /root/.local/bin/${nameRoot}; rm -rf /persist/tmp-persist-${unique}`, 20000)
   await second.browser.close()
   console.log('PERSIST_REOPEN_OK')
 } finally {

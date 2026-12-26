@@ -432,6 +432,19 @@ synced display surfaces in `simfb.c`.
   seeded to `/work` and extracted by `GUEST_INIT` into the restored guest rootfs when
   `/usr/bin/nano` is absent. Dependencies (`libncursesw6`, `libtinfo6`, libc) are already in the
   base image; `nano --version` reports 8.4 on each fresh tab without apt/network access.
+- **Persistent guest home/tools**: `scripts/live-browser-server.mjs` creates
+  `.simuweb-x86/persist` (`SIMUWEB_PERSIST_ROOT`) and adds it as the writable `persist` root to
+  `scripts/browser-fs-core.mjs` (`POST /fs/{write,create,mkdir,...}?root=persist`).
+  `public/live.html` wraps it with `makeWorkspaceFs({root:'persist'})`, `public/live-runtime.mjs`
+  mounts it at `/persist` (restored snapshots mount extra host FS paths at boot too), and
+  `GUEST_INIT` seeds it once from the base guest (`/home/user`, `/usr/local`) then bind-mounts
+  `/persist/home/user` → `/home/user`, `/persist/usr/local` → `/usr/local`,
+  `/persist/root/.local` → `/root/.local`, and `/persist/root/.codex` → `/root/.codex`. It also
+  seeds `~/.npmrc` with `prefix=/home/user/.local` (on `PATH`) and a `/root/.npmrc` symlink so
+  `npm install -g` persists under `~/.local/bin` + `~/.local/lib/node_modules`. Verified across
+  browser close/reopen by `test/lean-persist.mjs` (including an actual npm global install probe);
+  `?persist=0` disables the `/persist` mount. System apt installs under `/usr`/`/var` are not
+  persisted.
 - **Simulator keyboard (simax first-responder socket)**: the x86Sim `simax` dylib loaded into
   launched apps is patched (`docs/patches/x86sim-simax-keyboard.patch`,
   `scripts/build-x86sim-host-shims.sh` builds `$OUT/simax/libsimax.dylib` to replace
@@ -738,6 +751,8 @@ works with the legacy slot mounts, but v22 is the 1x/streaming/synced base).
 - `test/lean-network-browser.mjs` — guest internet (`eth0`/DHCP/DNS + curl HTTP 200 via
   `/live/wisp`), `BrowserDemo.app` `URLSession` HTTP 200 and simulator-keyboard URL edit
   verification.
+- `test/lean-persist.mjs` — persistent `/persist` home/tool mounts across closing and reopening
+  a fresh browser.
 - `docs/patches/x86sim-metalhostd-stream-sync.patch` — streaming `vkmtl` buffer
   sync (no per-frame malloc/realloc).
 - `docs/patches/x86sim-simfb-sync-surfaces.patch` — synced display surfaces +

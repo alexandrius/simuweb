@@ -329,6 +329,16 @@ Browser tab (public/live.html)
 - **Preinstalled guest tools**: `GUEST_INIT` extracts `scripts/live-guest/nano.tar.gz` (seeded to
   `/work`) into the guest rootfs, so `nano` 8.4 with its nanorc/syntax files is available in the
   workspace terminal immediately on every tab.
+- **Persistent guest home/tools**: the local server exposes `.simuweb-x86/persist`
+  (`SIMUWEB_PERSIST_ROOT`) as the writable `persist` `/fs/*` root; `public/live-runtime.mjs` mounts
+  it at `/persist`, and `GUEST_INIT` seeds then bind-mounts `/home/user`, `/usr/local`,
+  `/root/.local`, and `/root/.codex` over it. `~/.npmrc` sets npm's global prefix to
+  `/home/user/.local` (already on `PATH`), so `npm install -g @openai/codex` (or any CLI/tool
+  installed into `~/.local/bin`, `/usr/local/bin`, `/root/.local/bin`, etc.) survives closing and
+  reopening the tab, a fresh browser, or a server restart. Files are written through to the local
+  host persist tree immediately. Reset by deleting `.simuweb-x86/persist/`; `?persist=0` disables
+  the mount. System package installs outside these paths (e.g. apt into `/usr/bin` and
+  `/var/lib/dpkg`) still live in the snapshot overlay and are not persisted.
 - **In-browser workspace terminal**: in default workspace mode `public/live.html` spawns
   `/bin/bash -i` as a PTY in the WASM Linux guest (`vm.spawn`, `cwd=/workspace`, user `user`) and
   connects xterm.js output/input/resize directly to that `PtySession`; no host shell or WebSocket

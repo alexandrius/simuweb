@@ -325,7 +325,7 @@
   let lastSeq = -1, lastSeqAt = 0, drawCount = 0, fpsWindow = []
   let ringPfn = null, ringVaddr = null, pagemapBusy = false, pagemapFetches = 0, nextPagemapAt = 0, idleRefreshDone = false
   let bbPid = null, ldPid = null
-  let vm = null, workFs = null, runtimeFs = null, workspaceFs = null
+  let vm = null, workFs = null, runtimeFs = null, workspaceFs = null, persistFs = null
 
   const b64ToBytes = (b64) => {
     const bin = atob(b64)
@@ -1577,6 +1577,33 @@ while (defined(my $line = <STDIN>)) {
   const workCache = {}, runtimeCache = {}
 
   const GUEST_INIT = `
+sudo -n sh -c '
+P=/persist
+if [ -d "$P" ]; then
+  mkdir -p "$P/.state"
+  if [ ! -e "$P/.state/home-v1" ]; then
+    mkdir -p "$P/home/user"
+    cp -a --no-preserve=ownership /home/user/. "$P/home/user/" 2>/dev/null || true
+    [ -f "$P/home/user/.bashrc" ] && : > "$P/.state/home-v1"
+  fi
+  if [ ! -e "$P/.state/usr-local-v1" ]; then
+    mkdir -p "$P/usr/local"
+    cp -a --no-preserve=ownership /usr/local/. "$P/usr/local/" 2>/dev/null || true
+    [ -e "$P/usr/local/bin/Xwayland" ] && : > "$P/.state/usr-local-v1"
+  fi
+  mkdir -p "$P/home/user" "$P/root/.local" "$P/root/.codex"
+  if [ ! -e /home/user/.npmrc ] && [ ! -e "$P/home/user/.npmrc" ]; then printf "prefix=/home/user/.local\\n" > "$P/home/user/.npmrc"; fi
+  if [ ! -e "$P/root/.npmrc" ]; then printf "prefix=/root/.local\\n" > "$P/root/.npmrc"; fi
+  grep -qs " /home/user " /proc/mounts || mount --bind "$P/home/user" /home/user
+  if [ -e "$P/usr/local/bin/Xwayland" ]; then
+    grep -qs " /usr/local " /proc/mounts || mount --bind "$P/usr/local" /usr/local
+  fi
+  mkdir -p /root/.local /root/.codex
+  [ -e /root/.npmrc ] || ln -s "$P/root/.npmrc" /root/.npmrc 2>/dev/null || true
+  grep -qs " /root/.local " /proc/mounts || mount --bind "$P/root/.local" /root/.local
+  grep -qs " /root/.codex " /proc/mounts || mount --bind "$P/root/.codex" /root/.codex
+fi
+' 2>/dev/null || true
 sudo -n sh /work/quiesce.sh >/dev/null 2>&1 || true
 sudo -n sh -c 'mkdir -p /run/user/0 /run/user/501; chmod 777 /run/user /run/user/0 /run/user/501' 2>/dev/null || true
 sudo -n sh -c 'if [ -f /work/nano.tar.gz ] && [ ! -x /usr/bin/nano ]; then tar -xzf /work/nano.tar.gz -C /; fi' 2>/dev/null || true
@@ -1609,9 +1636,12 @@ sudo -n ps -ww -eo pid,comm,args | awk '
     workFs = makeHttpFs({ root: 'work', writable: true, cacheStats: workCache })
     runtimeFs = makeHttpFs({ root: 'runtime', writable: false, cacheStats: runtimeCache })
     if (workspaceMode) workspaceFs = makeWorkspaceFs({ root: 'workspace' })
+    if (params.get('persist') !== '0') persistFs = makeWorkspaceFs({ root: 'persist' })
     state.workFs = workFs
     state.runtimeFs = runtimeFs
     state.workspaceFs = workspaceFs
+    state.persistFs = persistFs
+    if (persistFs) log('[persist] /persist -> .simuweb-x86/persist (home, /usr/local, /root/.local)')
     let m2wAssets = null
     if (params.get('m2w') !== '0') {
       try {
@@ -1625,7 +1655,7 @@ sudo -n ps -ww -eo pid,comm,args | awk '
     const wispParam = pageParams.get('wisp')
     const wispServers = wispParam ? wispParam.split(',').map((x) => x.trim()).filter(Boolean) : undefined
     const res = await createLiveKernel({
-      workFs, runtimeFs, workspaceFs, wispServers,
+      workFs, runtimeFs, workspaceFs, persistFs, wispServers,
       vk: true,
       onMemory: (m) => {
         memory = m

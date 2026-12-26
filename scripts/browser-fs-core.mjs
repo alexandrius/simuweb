@@ -53,12 +53,13 @@ function runtimeIdentity(pathStr, hostIno, hostDev) {
   return { ino: hostIno, dev }
 }
 
-export function createRoots({ workRoot, runtimeRoot, metalRoot, workspaceRoot }) {
+export function createRoots({ workRoot, runtimeRoot, metalRoot, workspaceRoot, persistRoot }) {
   const roots = {}
   if (workRoot) roots.work = path.resolve(workRoot)
   if (runtimeRoot) roots.runtime = path.resolve(runtimeRoot)
   if (metalRoot) roots.metal = path.resolve(metalRoot)
   if (workspaceRoot) roots.workspace = path.resolve(workspaceRoot)
+  if (persistRoot) roots.persist = path.resolve(persistRoot)
   return roots
 }
 
@@ -216,15 +217,19 @@ async function readBody(req, limit = 64 * 1024 * 1024) {
 }
 
 async function handleWorkspaceWrite(req, res, roots, u) {
-  if (!roots.workspace) { json(res, { error: 'ENOSYS' }, 503); return }
+  // Writable host trees: /workspace (project workspace) and /persist
+  // (persistent guest home/tools surviving tab reopen).
+  const rootName = u.searchParams.get('root') || 'workspace'
+  if (rootName !== 'workspace' && rootName !== 'persist') { json(res, { error: 'ENOSYS' }, 503); return }
+  if (!roots[rootName]) { json(res, { error: 'ENOSYS' }, 503); return }
   const action = u.pathname.slice(4)
   const rel = u.searchParams.get('path') || '/'
-  const full = safe(roots, 'workspace', rel)
+  const full = safe(roots, rootName, rel)
   if (!full) { json(res, { error: 'EACCES' }); return }
-  const target = (key) => safe(roots, 'workspace', u.searchParams.get(key) || '/')
+  const target = (key) => safe(roots, rootName, u.searchParams.get(key) || '/')
   const reply = async (attrPath) => {
     if (!attrPath) { json(res, { ok: true }); return }
-    const a = await stat(roots, 'workspace', attrPath)
+    const a = await stat(roots, rootName, attrPath)
     json(res, a)
   }
   try {
@@ -308,11 +313,16 @@ async function handleWorkspaceWrite(req, res, roots, u) {
 export async function handleFsRequest(req, res, roots) {
   const u = new URL(req.url || '/', 'http://x')
   if (!u.pathname.startsWith('/fs/')) return false
-  if (u.searchParams.get('root') === 'workspace' && req.method === 'POST') {
+  const rootParam = u.searchParams.get('root') || 'runtime'
+  if (rootParam === 'persist' && roots.persist) {
+    // Allow resetting persistence by removing the directory while the server runs.
+    try { fs.mkdirSync(roots.persist, { recursive: true }) } catch {}
+  }
+  if (req.method === 'POST' && (rootParam === 'workspace' || rootParam === 'persist')) {
     await handleWorkspaceWrite(req, res, roots, u)
     return true
   }
-  if (!roots.runtime) {
+  if (rootParam === 'runtime' && !roots.runtime) {
     json(res, { error: 'SIMUWEB_RUNTIME_ROOT is not set on the dev server' }, 503)
     return true
   }

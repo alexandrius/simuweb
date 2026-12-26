@@ -83,6 +83,8 @@ const DEPLOY_APPS_DIR = process.env.LIVE_DEPLOY_APPS_DIR || path.join(ROOT, 'art
 const PREBUILT_APPS_DIR = process.env.SIMUWEB_PREBUILT_APPS_DIR || path.join(ROOT, 'artifacts/prebuilt')
 const APP_DIRS = [DEPLOY_APPS_DIR, PREBUILT_APPS_DIR].filter((d, i, a) => a.indexOf(d) === i)
 const RN_PROJECT = process.env.SIMUWEB_RN_PROJECT || path.join(ROOT, 'workspaces/ReactNativeDemo')
+// Persistent guest home / installed CLI tools; mounted at /persist in the guest.
+const PERSIST = process.env.SIMUWEB_PERSIST_ROOT || path.join(ROOT, '.simuweb-x86/persist')
 const PORT = Number(process.env.PORT || 5192)
 
 // Seed the gitignored work tree with tracked guest helper files and the
@@ -105,7 +107,8 @@ const PORT = Number(process.env.PORT || 5192)
   }
 }
 
-const roots = createRoots({ workRoot: WORK, runtimeRoot: RUNTIME, metalRoot: METAL, workspaceRoot: RN_PROJECT })
+fs.mkdirSync(PERSIST, { recursive: true })
+const roots = createRoots({ workRoot: WORK, runtimeRoot: RUNTIME, metalRoot: METAL, workspaceRoot: RN_PROJECT, persistRoot: PERSIST })
 
 function listAppFiles(dir, rel = '') {
   let out = []
@@ -450,4 +453,5 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(`  classic terminal=ws://127.0.0.1:${PORT}/live/terminal (host shell + simuweb helper; ?setup=0)`)
   console.log(`  guest network=ws://127.0.0.1:${PORT}/live/wisp (Wisp TCP/UDP proxy)`)
   console.log(`  rnProject=${RN_PROJECT}${fs.existsSync(RN_PROJECT) ? '' : ' (missing)'} (bundler runs in the browser tab; no host Metro process)`)
+  console.log(`  persist=${PERSIST} (guest /persist: persistent home/tools)`)
 })

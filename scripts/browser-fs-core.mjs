@@ -312,7 +312,7 @@ export async function handleFsRequest(req, res, roots) {
     await handleWorkspaceWrite(req, res, roots, u)
     return true
   }
-  if (!roots.runtime) {
+  if ((u.searchParams.get('root') || 'runtime') === 'runtime' && !roots.runtime) {
     json(res, { error: 'SIMUWEB_RUNTIME_ROOT is not set on the dev server' }, 503)
     return true
   }

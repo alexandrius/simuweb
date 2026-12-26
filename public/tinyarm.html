@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>SimuWeb — TinyARM Linux guest</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #07090c; color: #e7e9ee; font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; overflow: hidden; }
+  #app { display: flex; flex-direction: column; height: 100%; }
+  header { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid #1f242e; background: #0d1015; flex: 0 0 auto; }
+  .brand { display: flex; align-items: center; gap: 8px; font: 600 14px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; color: #e9edf5; letter-spacing: .01em; }
+  .brand .mark { width: 22px; height: 22px; border-radius: 7px; display: inline-grid; place-items: center; background: linear-gradient(150deg, #5ac8fa, #0a84ff 55%, #5e5ce6); color: #fff; font-size: 12px; font-weight: 800; box-shadow: 0 4px 14px rgba(10,132,255,.35); }
+  .brand span { color: #8b93a7; font-weight: 500; font-size: 12px; }
+  header .tag { padding: 3px 8px; border-radius: 999px; background: #1a2434; border: 1px solid #2a3a54; color: #9bb8e6; font-size: 11px; }
+  header .spacer { flex: 1; }
+  header a { color: #9bb8e6; text-decoration: none; font-size: 12px; padding: 5px 9px; border: 1px solid #2b3447; border-radius: 7px; background: #141a24; }
+  header a:hover { background: #1b2432; color: #fff; }
+  #main { flex: 1; min-height: 0; display: flex; }
+  #term-col { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #0b0e13; }
+  #term-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #1f242e; color: #8b93a7; font-size: 11px; }
+  #term-head b { color: #d7dde9; font-size: 12px; font-weight: 600; }
+  #term-head .dot { width: 7px; height: 7px; border-radius: 50%; background: #4b5568; }
+  #term-head .dot.on { background: #7ee787; box-shadow: 0 0 8px rgba(126,231,135,.6); }
+  #term-wrap { flex: 1; min-height: 0; padding: 10px 12px 6px; overflow: hidden; }
+  #terminal { width: 100%; height: 100%; }
+  #side { flex: 0 0 clamp(330px, 31vw, 460px); border-left: 1px solid #1f242e; background: #0d1015; display: flex; flex-direction: column; min-height: 0; }
+  #side section { padding: 12px 14px; border-bottom: 1px solid #1f242e; }
+  #side h2 { margin: 0 0 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: #8b93a7; }
+  #status { color: #e7e9ee; white-space: pre-wrap; }
+  #status .muted { color: #8b93a7; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+  button { background: #1b2130; color: #cfd6e6; border: 1px solid #2b3447; border-radius: 7px; padding: 6px 10px; font: inherit; font-size: 11.5px; cursor: pointer; }
+  button:hover { background: #253047; color: #fff; }
+  button.primary { background: #1d3a63; border-color: #2f5d9c; color: #dceaff; }
+  button:disabled { opacity: .45; cursor: default; }
+  #stats { white-space: pre-wrap; color: #aeb8ca; font-size: 11.5px; }
+  #log-wrap { flex: 1; min-height: 120px; display: flex; flex-direction: column; padding: 10px 14px 12px; }
+  #log { flex: 1; margin: 0; overflow: auto; white-space: pre-wrap; word-break: break-word; color: #b7bfd0; font-size: 11px; line-height: 1.45; }
+  #log .ok { color: #7ee787; }
+  #log .err { color: #ff7b72; }
+  #log .warn { color: #e3b341; }
+  #overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(7,9,12,.72); z-index: 20; padding: 24px; }
+  #overlay.hidden { display: none; }
+  #overlay .card { width: min(560px, 92vw); padding: 16px 18px; border-radius: 14px; background: rgba(12,15,21,.96); border: 1px solid rgba(255,255,255,.12); }
+  #overlay b { display: block; margin-bottom: 8px; font-size: 14px; }
+  #overlay-detail { color: #9ba7bd; white-space: pre-wrap; margin-bottom: 10px; }
+  #progress { height: 6px; border-radius: 999px; background: #1a2130; overflow: hidden; }
+  #progress > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #0a84ff, #5e5ce6); transition: width .2s; }
+  #hint { padding: 8px 12px; border-top: 1px solid #1f242e; color: #8b93a7; font-size: 11px; display: flex; gap: 10px; flex-wrap: wrap; }
+  #hint code { background: #151a24; border: 1px solid #242c3b; border-radius: 4px; padding: 2px 5px; color: #cfd6e6; }
+  @media (max-width: 860px) { #main { flex-direction: column; } #side { flex: 0 0 auto; max-height: 42vh; border-left: 0; border-top: 1px solid #1f242e; overflow: auto; } #term-col { min-height: 50vh; } }
+</style>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/live/vendor/xterm.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand"><span class="mark">S</span><b>SimuWeb</b><span>TinyARM browser guest</span></div>
+    <span class="tag">migration prototype</span>
+    <span class="spacer"></span>
+    <a href="/live.html" title="Open the existing unkernel iOS app runner">iOS runner (unkernel) →</a>
+  </header>
+  <div id="main">
+    <div id="term-col">
+      <div id="term-head">
+        <span id="term-dot" class="dot"></span>
+        <b>TinyARM Linux guest</b>
+        <span id="term-subtitle">aarch64 · /workspace → host workspace · live snapshots in OPFS</span>
+      </div>
+      <div id="term-wrap"><div id="terminal"></div></div>
+      <div id="hint">
+        <span>guest shell: <code>uname -m; cat /etc/os-release</code></span>
+        <span>workspace: <code>ls /workspace</code> — edits land in <code>workspaces/ReactNativeDemo/</code></span>
+      </div>
+    </div>
+    <aside id="side">
+      <section>
+        <h2>Status</h2>
+        <div id="status">Starting…</div>
+      </section>
+      <section>
+        <h2>Controls</h2>
+        <div class="buttons">
+          <button id="new-shell" class="primary">New shell</button>
+          <button id="snap-now">Snapshot now</button>
+          <button id="restart">Restart VM</button>
+        </div>
+      </section>
+      <section>
+        <h2>Runtime</h2>
+        <div id="stats"></div>
+      </section>
+      <div id="log-wrap">
+        <h2 style="margin:0 0 6px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:#8b93a7">Log</h2>
+        <pre id="log"></pre>
+      </div>
+    </aside>
+  </div>
+</div>
+<div id="overlay">
+  <div class="card">
+    <b id="overlay-title">Starting TinyARM…</b>
+    <div id="overlay-detail">Loading runtime</div>
+    <div id="progress"><i id="progress-bar"></i></div>
+  </div>
+</div>
+<script src="/live/vendor/xterm.js"></script>
+<script src="/live/vendor/addon-fit.js"></script>
+<script type="module">
+  import { TinyArmVm } from './tinyarm-runtime.mjs'
+
+  const params = new URLSearchParams(location.search)
+  const packId = params.get('pack') || 'alpine-arm64'
+  const packBase = params.get('pack-base') || null
+  const smpCores = Math.max(1, Math.min(Number(params.get('smp') || 2), 8))
+  const jitEnabled = params.get('jit') !== '0'
+  const enableWorkspace = params.get('workspace') !== '0'
+  const snapshotsEnabled = params.get('snapshots') !== '0'
+
+  const $ = (id) => document.getElementById(id)
+  const termWrap = $('term-wrap')
+  const logEl = $('log')
+  const statusEl = $('status')
+  const statsEl = $('stats')
+  const overlayEl = $('overlay')
+  const overlayTitle = $('overlay-title')
+  const overlayDetail = $('overlay-detail')
+  const progressBar = $('progress-bar')
+  const termDot = $('term-dot')
+
+  const startedAt = performance.now()
+  const state = window.__tinyarm = {
+    stage: 'starting',
+    status: 'starting',
+    detail: 'Loading runtime',
+    error: null,
+    text: '',
+    packId,
+    packBase,
+    version: '',
+    platform: '',
+    bootMode: 'cold',
+    resumedFromSnapshot: false,
+    snapshotsAvailable: false,
+    snapshotSaved: 0,
+    terminalConnected: false,
+    terminalKind: 'tinyarm-guest-linux',
+    workspace: enableWorkspace,
+    smpCores,
+    jitEnabled,
+    snapshotRequested: 0,
+    restartCount: 0,
+    log: (s, cls) => log(s, cls),
+    getTerminalText: () => '',
+    sendInput: (s) => { vm?.sendInput(s) },
+  }
+
+  let term = null
+  let termFit = null
+  let vm = null
+  let statsTimer = null
+  let disposedPage = false
+
+  function log(line, cls) {
+    const text = String(line);
+    state.text += text.endsWith('\n') ? text : text + '\n'
+    const span = document.createElement('span')
+    if (cls) span.className = cls
+    span.textContent = (text.endsWith('\n') ? text : text + '\n')
+    logEl.appendChild(span)
+    // Keep the DOM log bounded.
+    while (logEl.childElementCount > 800) logEl.removeChild(logEl.firstElementChild)
+    logEl.scrollTop = logEl.scrollHeight
+  }
+
+  function setStatus(status, detail) {
+    state.status = status
+    state.detail = detail || ''
+    if (status !== 'live' && status !== 'error') state.stage = 'booting'
+    statusEl.textContent = `${status}${detail ? ' — ' + detail : ''}`
+  }
+
+  function setOverlayVisible(visible) {
+    overlayEl.classList.toggle('hidden', !visible)
+  }
+
+  function setProgress(p) {
+    if (!p) return
+    const total = Number(p.totalBytes) || 0
+    const loaded = Number(p.loadedBytes) || 0
+    const pct = total > 0 ? Math.max(0, Math.min(100, Math.round((loaded / total) * 100))) : 0
+    progressBar.style.width = `${pct}%`
+    const chunks = p.totalChunks ? `${p.loadedChunks || 0}/${p.totalChunks} chunks` : ''
+    overlayTitle.textContent = p.status === 'complete' ? 'Starting TinyARM Linux…' : 'Downloading TinyARM image pack'
+    overlayDetail.textContent = `${p.detail || p.status || ''}${chunks ? ' · ' + chunks : ''} · ${Math.round(loaded / 1048576)}/${Math.round(total / 1048576)} MiB${p.isLocal ? ' (local mirror)' : ''}`
+  }
+
+  function updateConnectionState() {
+    const connected = !!(state.terminalConnected && vm?.state?.().ctlReady)
+    termDot.classList.toggle('on', connected)
+    state.terminalConnected = connected
+    if (connected && state.stage !== 'error') {
+      state.stage = 'live'
+      setOverlayVisible(false)
+      setStatus('live', 'TinyARM guest shell ready')
+    }
+  }
+
+  function ensureTerminal() {
+    const TerminalCtor = window.Terminal
+    const FitCtor = window.FitAddon?.FitAddon
+    if (!TerminalCtor || !FitCtor) {
+      termWrap.textContent = 'xterm assets failed to load — run npm install and reload'
+      log('[terminal] xterm assets failed to load', 'err')
+      return null
+    }
+    term = new TerminalCtor({
+      cursorBlink: true,
+      fontSize: 13,
+      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+      theme: { background: '#0b0e13', foreground: '#d7dde9', cursor: '#7ee787', selectionBackground: '#264f78' },
+      scrollback: 5000,
+      allowProposedApi: false,
+    })
+    termFit = new FitCtor()
+    term.loadAddon(termFit)
+    term.open($('terminal'))
+    term.onData((data) => { if (state.terminalConnected) vm?.sendInput(data) })
+    term.onResize(() => { vm?.resize(term.cols || 80, term.rows || 24) })
+    state.getTerminalText = () => {
+      if (!term) return ''
+      const b = term.buffer.active
+      const out = []
+      for (let i = 0; i < b.length; i++) out.push(b.getLine(i)?.translateToString(true) || '')
+      while (out.length && !out[out.length - 1]) out.pop()
+      return out.join('\n')
+    }
+    return term
+  }
+
+  function fitTerminal() {
+    try {
+      termFit?.fit()
+      if (term) vm?.resize(term.cols || 80, term.rows || 24)
+    } catch {}
+  }
+
+  function connectPane(bootScript) {
+    if (!term || !vm) return
+    state.terminalConnected = false
+    vm.connectTerminal({
+      cols: Math.max(2, term.cols || 80),
+      rows: Math.max(1, term.rows || 24),
+      bootScript,
+      onData: (bytes) => {
+        try { term?.write(bytes) } catch {}
+      },
+    })
+  }
+
+  function startVm() {
+    if (vm) { try { vm.dispose() } catch {} }
+    const runtime = new TinyArmVm({
+      packId,
+      packBase,
+      smpCores,
+      jitEnabled,
+      enableNet: false,
+      workspace: enableWorkspace,
+      snapshotsEnabled,
+      traceWorkspace: params.has('trace'),
+      bootScript: '',
+      onStatus: (status, detail, code) => {
+        setStatus(status, detail)
+        if (status === 'error') {
+          state.stage = 'error'
+          state.error = detail || 'TinyARM error'
+          log(`[tinyarm] error: ${state.error}`, 'err')
+        }
+        if (status === 'ctl-ready') {
+          updateConnectionState()
+        }
+        if (status === 'exit') {
+          state.terminalConnected = false
+          updateConnectionState()
+        }
+      },
+      onProgress: (p) => setProgress(p),
+      onLog: (line) => {
+        const cls = /error|fail|err/i.test(line) ? 'err' : /ready|saved|boot|resum/i.test(line) ? 'ok' : ''
+        log(line, cls)
+      },
+      onDebug: () => {},
+      onError: (message) => {
+        state.error = String(message)
+        state.stage = 'error'
+        log(`[tinyarm] fatal: ${message}`, 'err')
+        setOverlayVisible(false)
+        updateConnectionState()
+      },
+      onFirstOutput: () => {
+        updateConnectionState()
+      },
+      onPaneOpen: () => {
+        // `opened` control message follows from microterm-ctl; mark connected
+        // once the shell PTY is confirmed below.
+      },
+      onControl: (msg) => {
+        if (msg.t === 'opened') {
+          state.terminalConnected = true
+          updateConnectionState()
+        } else if (msg.t === 'closed' || msg.t === 'exit') {
+          if (msg.t === 'exit') {
+            // microterm-ctl respawns wanted shells automatically.
+          } else {
+            state.terminalConnected = false
+            updateConnectionState()
+          }
+        }
+      },
+      onBootMode: (info) => {
+        state.resumedFromSnapshot = !!info.resumedFromSnapshot
+        state.bootMode = info.resumedFromSnapshot ? 'resumed' : 'cold'
+        log(`[tinyarm] boot mode: ${state.bootMode} (${info.resumedFromSnapshot ? 'warm OPFS snapshot' : 'cold boot'})`, info.resumedFromSnapshot ? 'ok' : '')
+      },
+      onSnapshot: (msg) => {
+        state.snapshotSaved = Date.now()
+        state.snapshotsAvailable = !!msg.ok
+      },
+      onSafeMode: (reason) => {
+        state.safeMode = reason
+        log(`[tinyarm] guest requested safe mode: ${reason}`, 'warn')
+      },
+    })
+    vm = runtime
+    connectPane('')
+    runtime.start().then(() => {
+      if (disposedPage) return
+      const s = runtime.state()
+      state.version = s.packVersion
+      state.platform = s.platform
+      state.snapshotsAvailable = s.snapshotsAvailable
+    }).catch((err) => {
+      state.error = String(err?.stack || err)
+      state.stage = 'error'
+      log(`[tinyarm] start failed: ${err?.stack || err}`, 'err')
+      setOverlayVisible(false)
+      updateConnectionState()
+    })
+  }
+
+  function updateStats() {
+    if (!vm) return
+    const s = vm.state()
+    state.version = s.packVersion || state.version
+    state.platform = s.platform || state.platform
+    state.snapshotsAvailable = s.snapshotsAvailable
+    const lines = []
+    lines.push(`stage ${state.stage} · ${state.status}${state.detail ? ' — ' + state.detail : ''}`)
+    lines.push(`pack ${s.packId} ${s.packVersion || ''}${s.platform ? ' · ' + s.platform : ''}`)
+    lines.push(`boot ${state.bootMode} · ${s.smpCores} vCPU · JIT ${s.jitEnabled ? 'on' : 'off'}`)
+    lines.push(`ctl ${s.ctlReady ? 'ready' : 'waiting'} · terminal ${state.terminalConnected ? 'connected' : 'offline'}`)
+    lines.push(`disk writeGen ${s.diskWriteGen} · snapshots ${s.snapshotsAvailable ? 'available' : 'off'}`)
+    lines.push(`workspace ${enableWorkspace ? '/workspace → workspaces/ReactNativeDemo (HTTP 9p bridge)' : 'disabled'}`)
+    if (state.snapshotSaved) lines.push(`last snapshot ${new Date(state.snapshotSaved).toLocaleTimeString()}`)
+    statsEl.textContent = lines.join('\n')
+    updateConnectionState()
+  }
+
+  function newShell() {
+    if (!vm) return
+    if (term) term.reset()
+    vm.disconnectTerminal()
+    connectPane('')
+    log('[shell] reopening terminal channel')
+  }
+
+  $('new-shell').addEventListener('click', newShell)
+  $('snap-now').addEventListener('click', () => {
+    if (!vm) return
+    state.snapshotRequested++
+    const ok = vm.requestSnapshot()
+    log(ok ? '[snapshot] requested live snapshot' : '[snapshot] request skipped (not ready or in flight)', ok ? '' : 'warn')
+  })
+  $('restart').addEventListener('click', () => {
+    state.restartCount++
+    state.stage = 'booting'
+    state.error = null
+    state.terminalConnected = false
+    state.bootMode = 'cold'
+    state.resumedFromSnapshot = false
+    setOverlayVisible(true)
+    setStatus('restarting', 'Restarting TinyARM VM')
+    if (term) { term.reset(); term.write('\x1b[2m[restarting TinyARM guest…]\x1b[0m\r\n') }
+    startVm()
+  })
+
+  window.addEventListener('error', (e) => {
+    state.error = String(e.message || e)
+    log(`[window error] ${e.message}`, 'err')
+  })
+  window.addEventListener('unhandledrejection', (e) => {
+    const err = e.reason
+    state.error = String(err?.stack || err)
+    log(`[unhandled] ${err?.stack || err}`, 'err')
+  })
+  window.addEventListener('pagehide', () => {
+    disposedPage = true
+    if (statsTimer) clearInterval(statsTimer)
+    try { vm?.dispose() } catch {}
+  })
+
+  ensureTerminal()
+  if (term) term.write('\x1b[2m[connecting to browser-side TinyARM Linux guest…]\x1b[0m\r\n')
+  fitTerminal()
+  requestAnimationFrame(() => { fitTerminal(); term?.focus() })
+  window.addEventListener('resize', () => fitTerminal())
+  startVm()
+  statsTimer = setInterval(updateStats, 500)
+  updateStats()
+</script>
+</body>
+</html>

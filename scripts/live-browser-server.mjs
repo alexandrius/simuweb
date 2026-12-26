@@ -83,6 +83,10 @@ const DEPLOY_APPS_DIR = process.env.LIVE_DEPLOY_APPS_DIR || path.join(ROOT, 'art
 const PREBUILT_APPS_DIR = process.env.SIMUWEB_PREBUILT_APPS_DIR || path.join(ROOT, 'artifacts/prebuilt')
 const APP_DIRS = [DEPLOY_APPS_DIR, PREBUILT_APPS_DIR].filter((d, i, a) => a.indexOf(d) === i)
 const RN_PROJECT = process.env.SIMUWEB_RN_PROJECT || path.join(ROOT, 'workspaces/ReactNativeDemo')
+// Local mirror of TinyARM/Microterm boot packs (gitignored). Populate with
+// `node scripts/fetch-tinyarm-pack.mjs`; the TinyARM prototype page falls back
+// to cdn.microterm.dev when absent.
+const TINYARM_PACKS = process.env.SIMUWEB_TINYARM_PACKS || path.join(ROOT, '.simuweb-x86/tinyarm-packs')
 const PORT = Number(process.env.PORT || 5192)
 
 // Seed the gitignored work tree with tracked guest helper files and the
@@ -371,6 +375,15 @@ const server = http.createServer(async (req, res) => {
       }
       return
     }
+    if (u.pathname.startsWith('/tinyarm-packs/')) {
+      const rel = decodeURIComponent(u.pathname.slice('/tinyarm-packs/'.length))
+      const file = path.resolve(TINYARM_PACKS, rel)
+      if (file !== TINYARM_PACKS && !file.startsWith(TINYARM_PACKS + path.sep)) { res.writeHead(403); res.end(); return }
+      if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); res.end('TinyARM pack file not found'); return }
+      // Packs cached by scripts/fetch-tinyarm-pack.mjs are already expanded to
+      // raw kernel/rootfs bytes; the manifest's uncompressedBytes match them.
+      return await serveFile(req, res, file, { noStore: rel === 'manifest.json' })
+    }
     if (u.pathname === '/live/snapshot') {
       res.setHeader('X-SimuWeb-Cache-URL', cacheUrl)
       return await serveFile(req, res, SNAPSHOT, { noStore: true, stats: liveStats.snapshot })
@@ -450,4 +463,5 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(`  classic terminal=ws://127.0.0.1:${PORT}/live/terminal (host shell + simuweb helper; ?setup=0)`)
   console.log(`  guest network=ws://127.0.0.1:${PORT}/live/wisp (Wisp TCP/UDP proxy)`)
   console.log(`  rnProject=${RN_PROJECT}${fs.existsSync(RN_PROJECT) ? '' : ' (missing)'} (bundler runs in the browser tab; no host Metro process)`)
+  console.log(`  tinyarm packs=${TINYARM_PACKS}${fs.existsSync(TINYARM_PACKS) ? '' : ' (missing; run node scripts/fetch-tinyarm-pack.mjs)'} page=/tinyarm.html`)
 })

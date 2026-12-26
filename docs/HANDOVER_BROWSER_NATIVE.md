@@ -710,6 +710,20 @@ works with the legacy slot mounts, but v22 is the 1x/streaming/synced base).
     own perl daemon on `/work/device-a64/data/hid/simhid.sock` (simhid touch),
     which is what reaches apps launched by the lean host.
 
+## TinyARM migration prototype (branch `tinyarm-migration`)
+
+`public/tinyarm.html` + `public/tinyarm-runtime.mjs` + `public/tinyarm/*` boot a
+prebuilt TinyARM AArch64 Linux guest (Alpine 3.25 / Linux 7.4 pack fetched into
+gitignored `.simuweb-x86/tinyarm-packs/` by `scripts/fetch-tinyarm-pack.mjs`)
+with a PTY terminal, `/workspace` bridged to `workspaces/ReactNativeDemo/`
+over `/fs/*`, OPFS rootfs/data disk, and live full-machine snapshots with warm
+reload resume. It does not replace unkernel yet: TinyARM has no virtio-vsock /
+virtio-gpu / `kwnet` equivalents, uses a different init/rootfs/snapshot format,
+and its Worker keeps guest RAM private. See
+[`docs/TINYARM_MIGRATION.md`](TINYARM_MIGRATION.md) for details, patches,
+measurements, and the porting checklist. Regression test:
+`test/lean-tinyarm.mjs`.
+
 ## Files
 
 - `scripts/lean-homescreen.m`, `scripts/build-lean-host.sh`,
@@ -738,6 +752,9 @@ works with the legacy slot mounts, but v22 is the 1x/streaming/synced base).
 - `test/lean-network-browser.mjs` — guest internet (`eth0`/DHCP/DNS + curl HTTP 200 via
   `/live/wisp`), `BrowserDemo.app` `URLSession` HTTP 200 and simulator-keyboard URL edit
   verification.
+- `public/tinyarm.html`, `public/tinyarm-runtime.mjs`, `public/tinyarm/*`,
+  `scripts/fetch-tinyarm-pack.mjs`, `test/lean-tinyarm.mjs` — TinyARM migration
+  prototype (separate from the unkernel runner).
 - `docs/patches/x86sim-metalhostd-stream-sync.patch` — streaming `vkmtl` buffer
   sync (no per-frame malloc/realloc).
 - `docs/patches/x86sim-simfb-sync-surfaces.patch` — synced display surfaces +

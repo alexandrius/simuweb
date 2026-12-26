@@ -1579,6 +1579,7 @@ while (defined(my $line = <STDIN>)) {
   const GUEST_INIT = `
 sudo -n sh /work/quiesce.sh >/dev/null 2>&1 || true
 sudo -n sh -c 'mkdir -p /run/user/0 /run/user/501; chmod 777 /run/user /run/user/0 /run/user/501' 2>/dev/null || true
+sudo -n sh -c 'if [ -f /work/nano.tar.gz ] && [ ! -x /usr/bin/nano ]; then tar -xzf /work/nano.tar.gz -C /; fi' 2>/dev/null || true
 sudo -n sh -c 'if [ -f /work/mdnsresponder.pl ]; then
   mkdir -p /root/.darling/var/run /root/.darling/private/var/run
   pkill -f "^perl /work/mdnsresponder[.]pl" 2>/dev/null || true

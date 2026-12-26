@@ -427,6 +427,11 @@ synced display surfaces in `simfb.c`.
   GetPID/Cancel by calling `/usr/bin/getent ahosts` in the guest and returning A/AAAA records.
   It uses `recvmsg(2)` directly to receive the per-operation error-socket fds that dnssd sends
   with shared-connection requests.
+- **Preinstalled guest nano**: `scripts/live-guest/nano.tar.gz` (Debian trixie `nano`
+  8.4-1+deb13u1 arm64 binary, `/etc/nanorc`, `/usr/share/nano/*.nanorc`, copyright; 169 KiB) is
+  seeded to `/work` and extracted by `GUEST_INIT` into the restored guest rootfs when
+  `/usr/bin/nano` is absent. Dependencies (`libncursesw6`, `libtinfo6`, libc) are already in the
+  base image; `nano --version` reports 8.4 on each fresh tab without apt/network access.
 - **Simulator keyboard (simax first-responder socket)**: the x86Sim `simax` dylib loaded into
   launched apps is patched (`docs/patches/x86sim-simax-keyboard.patch`,
   `scripts/build-x86sim-host-shims.sh` builds `$OUT/simax/libsimax.dylib` to replace

@@ -323,6 +323,9 @@ Browser tab (public/live.html)
   (`tabindex=0`), blurring the xterm terminal; keydowns targeting `#terminal-panel` or other
   editable page elements still go to the terminal. This avoids the iOS 27.3 HID keyboard service,
   whose events never reach app first responders here.
+- **Preinstalled guest tools**: `GUEST_INIT` extracts `scripts/live-guest/nano.tar.gz` (seeded to
+  `/work`) into the guest rootfs, so `nano` 8.4 with its nanorc/syntax files is available in the
+  workspace terminal immediately on every tab.
 - **In-browser workspace terminal**: in default workspace mode `public/live.html` spawns
   `/bin/bash -i` as a PTY in the WASM Linux guest (`vm.spawn`, `cwd=/workspace`, user `user`) and
   connects xterm.js output/input/resize directly to that `PtySession`; no host shell or WebSocket

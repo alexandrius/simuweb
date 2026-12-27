@@ -83,6 +83,26 @@ try {
   }, null, { timeout: 15000 })
   console.log('GUEST_TERMINAL_OK', JSON.stringify(termMeta))
 
+  // 2b. New shell opens a separate terminal tab/session; existing shells stay alive.
+  const firstTab = await page.evaluate(() => window.__live.getTerminalTabs?.()[0])
+  assert.ok(firstTab?.pid > 0, 'initial terminal tab missing pid: ' + JSON.stringify(firstTab))
+  await page.locator('#term-reconnect').click()
+  await page.waitForFunction((oldPid) => {
+    const tabs = window.__live.getTerminalTabs?.() || []
+    return tabs.length === 2 && tabs[1].active && tabs[1].connected && tabs[1].pid && tabs[1].pid !== oldPid
+  }, firstTab.pid, { timeout: 20000 })
+  const newTabText = await page.evaluate(() => window.__live.getTerminalText?.() || '')
+  assert.ok(!newTabText.includes('GUEST_TERM_user_/workspace'), 'new shell reused old terminal buffer')
+  await typeCmd('echo SECOND_SHELL_$$')
+  await page.waitForFunction(() => /SECOND_SHELL_\d+/.test(window.__live.getTerminalText?.() || ''), null, { timeout: 15000 })
+  await page.locator('.term-tab[data-term-id="term-1"]').click()
+  await page.waitForFunction(() => window.__live?.activeTerminalId === 'term-1', null, { timeout: 5000 })
+  assert.equal(await page.evaluate(() => window.__live.guestTermPid), firstTab.pid, 'switching tabs changed Shell 1 pid')
+  await typeCmd('echo FIRST_SHELL_$$')
+  await page.waitForFunction(() => /FIRST_SHELL_\d+/.test(window.__live.getTerminalText?.() || ''), null, { timeout: 15000 })
+  assert.equal(await page.evaluate(() => window.__live.getTerminalTabs().length), 2, 'terminal tab count changed')
+  console.log('TERMINAL_TABS_OK')
+
   // 3. Page load stays on the home screen; tapping RN Live deploys/launches the
   //    prebuilt RN app from the browser-built bundle.
   await page.waitForFunction(() => window.__live?.stage === 'live' && window.__live?.view === 'home', null, { timeout: 10000 })
@@ -134,8 +154,22 @@ try {
     return (r.stdout || '') + (r.stderr || '')
   }).catch(() => '')
   assert.ok(appLog.includes('RN_LIVE_RELOAD'), 'native reload watcher did not log a reload: ' + appLog)
-  assert.deepEqual(pageErrors, [])
   console.log('RN_LIVE_RELOAD_OK', JSON.stringify({ version: reloaded.rn.version, reloads: reloaded.rn.reloads, bg: bgReloaded }))
+
+  // 5. ScrollView regression: iOS 26 UIScrollView edge-effect backdrop layers
+  //    freeze simulator frames unless RnFixes strips them.
+  const scrollApp = `import React from 'react';\nimport { ScrollView, Text, View, StyleSheet } from 'react-native';\nfunction App() { return (<View style={styles.root}><ScrollView contentContainerStyle={styles.content}><View style={styles.box}><Text style={styles.text}>SCROLLVIEW_OK</Text></View></ScrollView></View>); }\nconst styles = StyleSheet.create({ root: { flex: 1, backgroundColor: '#ff0000' }, content: { padding: 12 }, box: { height: 200, backgroundColor: '#aa0000' }, text: { color: '#fff', fontSize: 20 } });\nexport default App;\n`
+  fs.writeFileSync(APP_TSX, scrollApp)
+  await page.waitForFunction((prev) => (window.__live?.rn?.reloads ?? 0) > prev, reloaded.rn.reloads, { timeout: 60000 })
+  let scrollPx = await samplePixel(0.5, 0.5)
+  const scrollDeadline = Date.now() + 25000
+  while (!near(scrollPx, [255, 0, 0], 12) && Date.now() < scrollDeadline) {
+    await page.waitForTimeout(500)
+    scrollPx = await samplePixel(0.5, 0.5)
+  }
+  assert.ok(near(scrollPx, [255, 0, 0], 12), 'ScrollView app did not render: ' + JSON.stringify(scrollPx))
+  assert.deepEqual(pageErrors, [])
+  console.log('SCROLLVIEW_OK')
 } catch (e) {
   const tail = await page.evaluate(() => ({ log: window.__live?.text?.split('\n').slice(-40).join('\n'), term: window.__live?.getTerminalText?.().split('\n').slice(-15).join('\n'), rn: window.__live?.rn })).catch(() => null)
   console.error('RN_TEST_FAILED:', e?.message || e)

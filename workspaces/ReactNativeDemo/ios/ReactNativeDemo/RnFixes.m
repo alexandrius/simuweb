@@ -1,5 +1,6 @@
 // SimuWeb compatibility shims for the React Native Fabric renderer.
 //
+// 1) CoreAnimation image-contents limit
 // The simulator's CoreAnimation drops frames when a layer's CGImage contents
 // cross the 4 KiB image-data threshold (>= 1024 RGBA pixels): small border
 // images work, while a 33x33 rounded-border image leaves the whole app scene
@@ -10,6 +11,13 @@
 // invalidateLayer runs (clipsToBounds makes RCTViewComponentView choose it),
 // and shrink any remaining auxiliary CGImage layers (e.g. non-uniform border
 // images) below the limit while preserving their displayed size.
+//
+// 2) iOS 26+ scroll edge effects
+// UIScrollView automatically installs private ScrollEdgeEffect views backed
+// by CABackdropLayer / LumaTracker layers. In this simulator those backdrop
+// layers freeze app frame delivery, leaving any ScrollView-based screen blank
+// (e.g. the workspace React Native app). Strip the overlay subviews after each
+// UIScrollView layout pass.
 
 #import <UIKit/UIKit.h>
 #import <QuartzCore/QuartzCore.h>
@@ -17,6 +25,7 @@
 #import <objc/message.h>
 
 static void (*g_orig_invalidate_layer)(id, SEL);
+static void (*g_orig_scrollview_layout)(id, SEL);
 
 static void shrink_layer_contents(CALayer *layer)
 {
@@ -74,6 +83,27 @@ static void rn_fixed_invalidate_layer(id self, SEL _cmd)
   }
 }
 
+static void rn_strip_scroll_edge_views(UIView *view)
+{
+  for (UIView *sub in [view.subviews copy]) {
+    rn_strip_scroll_edge_views(sub);
+    NSString *cls = NSStringFromClass([sub class]);
+    if ([cls containsString:@"ScrollEdgeEffect"] ||
+        [cls containsString:@"BackdropView"] ||
+        [cls containsString:@"LumaTracker"]) {
+      sub.hidden = YES;
+      sub.layer.hidden = YES;
+      [sub removeFromSuperview];
+    }
+  }
+}
+
+static void rn_fixed_scrollview_layout(id self, SEL _cmd)
+{
+  g_orig_scrollview_layout(self, _cmd);
+  rn_strip_scroll_edge_views((UIView *)self);
+}
+
 void simuweb_install_rn_fixes(void)
 {
   static BOOL installed = NO;
@@ -93,6 +123,13 @@ void simuweb_install_rn_fixes(void)
   }
   g_orig_invalidate_layer = (void *)method_getImplementation(method);
   method_setImplementation(method, (IMP)rn_fixed_invalidate_layer);
+
+  Method uvLayout = class_getInstanceMethod([UIScrollView class], sel_registerName("layoutSubviews"));
+  if (uvLayout) {
+    g_orig_scrollview_layout = (void *)method_getImplementation(uvLayout);
+    method_setImplementation(uvLayout, (IMP)rn_fixed_scrollview_layout);
+  }
+
   installed = YES;
   NSLog(@"RN_FIXES installed");
 }

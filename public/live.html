@@ -32,8 +32,15 @@
   #terminal-panel header span { color: #8b93a7; font-size: 11px; }
   #terminal-panel header button { background: #1b2130; color: #cfd6e6; border: 1px solid #2b3447; border-radius: 6px; padding: 4px 9px; font: inherit; font-size: 11px; cursor: pointer; }
   #terminal-panel header button:hover { background: #253047; }
+  #terminal-tabs { display: flex; align-items: center; gap: 4px; padding: 6px 10px 0; border-bottom: 1px solid #1f242e; background: #0b0e13; overflow-x: auto; flex: 0 0 auto; }
+  #terminal-tabs:empty { display: none; }
+  .term-tab { background: transparent; color: #8b93a7; border: 1px solid transparent; border-bottom: 0; border-radius: 6px 6px 0 0; padding: 5px 10px; font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; cursor: pointer; white-space: nowrap; }
+  .term-tab:hover { color: #cfd6e6; background: #121722; }
+  .term-tab.active { color: #e7e9ee; background: #151a24; border-color: #242c3b; }
   #terminal-wrap { flex: 1; min-height: 0; padding: 10px 10px 4px; background: #0b0e13; overflow: hidden; }
-  #terminal { width: 100%; height: 100%; }
+  #terminal { position: relative; width: 100%; height: 100%; }
+  .term-pane { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
+  .term-pane.active { visibility: visible; pointer-events: auto; }
   #terminal-hint { border-top: 1px solid #1f242e; padding: 8px 12px; font-size: 11px; color: #8b93a7; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   #terminal-hint code { background: #151a24; border: 1px solid #242c3b; border-radius: 4px; padding: 2px 5px; color: #cfd6e6; cursor: pointer; }
   #terminal-hint code:hover { background: #1c2433; color: #fff; }
@@ -240,11 +247,12 @@
   <aside id="terminal-panel">
     <header><b>Terminal</b><span id="term-subtitle">starting terminal…</span>
       <span style="margin-left:auto;display:flex;gap:6px">
-        <button id="term-reconnect" title="Start a fresh shell">New shell</button>
+        <button id="term-reconnect" title="Open a new terminal shell">New shell</button>
         <button id="term-clear" title="Clear scrollback">Clear</button>
         <button id="term-close" title="Close terminal">Close</button>
       </span>
     </header>
+    <div id="terminal-tabs" role="tablist" aria-label="Terminal shells"></div>
     <div id="terminal-wrap"><div id="terminal"></div></div>
     <div id="terminal-hint">
       <span id="rn-status">Live reload: starting…</span>
@@ -1252,66 +1260,121 @@ while (defined(my $line = <STDIN>)) {
     return res
   }
 
-  let term = null, termFit = null, termWs = null, termPending = []
-  let guestTerm = null, guestTermReader = null, guestTermConnecting = false, guestTermSeq = 0
+  let termTabs = []
+  let activeTermTab = null
+  let termTabSeq = 0
   const termEncoder = new TextEncoder()
 
-  function termSend(data) {
+  function termBufferText(tab) {
+    const term = tab?.term
+    if (!term) return ''
+    const b = term.buffer.active
+    const out = []
+    for (let i = 0; i < b.length; i++) out.push(b.getLine(i)?.translateToString(true) || '')
+    while (out.length && !out[out.length - 1]) out.pop()
+    return out.join('\n')
+  }
+  function syncActiveTerminalState() {
+    const tab = activeTermTab
+    state.term = tab?.term || null
+    state.activeTerminalId = tab?.id || null
+    state.terminalConnected = !!tab?.connected
+    state.terminalError = tab?.error || null
+    state.guestTermPid = tab?.guestSession?.pid
+    state.guestTermPts = tab?.guestSession?.pts
+  }
+  function renderTerminalTabs() {
+    const bar = $('terminal-tabs')
+    if (!bar) return
+    bar.textContent = ''
+    for (const tab of termTabs) {
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = 'term-tab' + (tab === activeTermTab ? ' active' : '')
+      btn.dataset.termId = tab.id
+      btn.setAttribute('role', 'tab')
+      btn.setAttribute('aria-selected', tab === activeTermTab ? 'true' : 'false')
+      btn.textContent = tab.label
+      btn.title = `Switch to ${tab.label}`
+      btn.addEventListener('click', () => activateTerminalTab(tab, { focus: true }))
+      bar.append(btn)
+    }
+  }
+  function activateTerminalTab(tab, { focus = false } = {}) {
+    if (!tab || !termTabs.includes(tab)) return
+    activeTermTab = tab
+    for (const t of termTabs) t.pane.classList.toggle('active', t === tab)
+    renderTerminalTabs()
+    syncActiveTerminalState()
+    requestAnimationFrame(() => {
+      if (activeTermTab !== tab) return
+      try { tab.fit?.fit() } catch {}
+      sendTermResize(tab)
+      try { tab.term?.refresh?.(0, Math.max(0, (tab.term.rows || 24) - 1)) } catch {}
+      if (focus) tab.term?.focus()
+    })
+  }
+  function termSend(data, tab = activeTermTab) {
+    if (!tab) return
     if (workspaceMode) {
-      if (guestTerm && !guestTerm.done) {
-        guestTerm.write(data).catch((e) => log('[terminal] write failed: ' + (e?.message || e), 'err'))
+      if (tab.guestSession && !tab.guestSession.done) {
+        tab.guestSession.write(data).catch((e) => log('[terminal] write failed: ' + (e?.message || e), 'err'))
       } else {
-        termPending.push(data)
-        if (!guestTermConnecting) connectTerminal()
+        tab.pending.push(data)
+        if (!tab.guestConnecting) connectTerminal(tab)
       }
       return
     }
-    if (termWs && termWs.readyState === 1) {
-      termWs.send(termEncoder.encode(data))
+    if (tab.ws && tab.ws.readyState === 1) {
+      tab.ws.send(termEncoder.encode(data))
     } else {
-      termPending.push(data)
-      if (!termWs) connectTerminal()
+      tab.pending.push(data)
+      if (!tab.ws) connectTerminal(tab)
     }
   }
-  function sendTermResize() {
-    if (!term) return
+  function sendTermResize(tab = activeTermTab) {
+    if (!tab?.term) return
+    const term = tab.term
     if (workspaceMode) {
-      if (guestTerm && !guestTerm.done) {
-        try { guestTerm.resize(term.cols, term.rows) } catch {}
+      if (tab.guestSession && !tab.guestSession.done) {
+        try { tab.guestSession.resize(term.cols, term.rows) } catch {}
       }
       return
     }
-    if (termWs?.readyState === 1) termWs.send(JSON.stringify({ type: 'resize', cols: term.cols, rows: term.rows }))
+    if (tab.ws?.readyState === 1) tab.ws.send(JSON.stringify({ type: 'resize', cols: term.cols, rows: term.rows }))
   }
-  function fitTerminal() {
-    if (!term || !termFit) return
-    try { termFit.fit() } catch {}
-    sendTermResize()
+  function fitTerminal(tab = activeTermTab) {
+    if (!tab || !tab.term || !tab.fit) return
+    try { tab.fit.fit() } catch {}
+    sendTermResize(tab)
   }
-  function stopGuestTerm() {
-    const old = guestTerm
-    guestTerm = null
-    try { guestTermReader?.cancel() } catch {}
-    guestTermReader = null
+  function stopGuestTerm(tab) {
+    if (!tab) return
+    const old = tab.guestSession
+    tab.guestSession = null
+    try { tab.guestReader?.cancel() } catch {}
+    tab.guestReader = null
     if (old) {
       try { old.kill('SIGHUP') } catch {}
       setTimeout(() => { try { old.close?.().catch?.(() => {}) } catch {} }, 250)
     }
   }
-  async function connectGuestTerminal() {
-    if (!term) return
-    const gen = ++guestTermSeq
-    guestTermConnecting = true
-    state.terminalConnected = false
-    state.terminalError = null
-    stopGuestTerm()
+  async function connectGuestTerminal(tab) {
+    if (!tab?.term) return
+    const gen = ++tab.guestSeq
+    tab.guestConnecting = true
+    tab.connected = false
+    tab.error = null
+    if (tab === activeTermTab) syncActiveTerminalState()
+    stopGuestTerm(tab)
     try {
       while ((state.stage !== 'live' && state.stage !== 'error') || (!vm && state.stage !== 'error')) {
-        if (gen !== guestTermSeq) return
+        if (gen !== tab.guestSeq || !termTabs.includes(tab)) return
         await sleep(100)
       }
-      if (gen !== guestTermSeq) return
+      if (gen !== tab.guestSeq || !termTabs.includes(tab)) return
       if (!vm) throw new Error(state.error || 'guest kernel did not start')
+      const term = tab.term
       const session = await vm.spawn('/bin/bash', ['-i'], {
         cols: Math.max(2, term.cols || 80),
         rows: Math.max(1, term.rows || 24),
@@ -1320,88 +1383,96 @@ while (defined(my $line = <STDIN>)) {
         env: { TERM: 'xterm-256color', COLORTERM: 'truecolor', LANG: 'C.UTF-8', HOME: '/home/user' },
         timeout: 20000,
       })
-      if (gen !== guestTermSeq) {
+      if (gen !== tab.guestSeq || !termTabs.includes(tab)) {
         try { session.kill('SIGHUP') } catch {}
         return
       }
-      guestTerm = session
-      guestTermConnecting = false
-      state.terminalConnected = true
-      state.terminalError = null
-      state.guestTermPid = session.pid
-      state.guestTermPts = session.pts
-      log(`[terminal] in-browser guest shell ready: pid=${session.pid} pts=${session.pts} /bin/bash in /workspace`, 'ok')
+      tab.guestSession = session
+      tab.guestConnecting = false
+      tab.connected = true
+      tab.error = null
+      if (tab === activeTermTab) syncActiveTerminalState()
+      log(`[terminal] in-browser guest shell ready (${tab.label.toLowerCase()}): pid=${session.pid} pts=${session.pts} /bin/bash in /workspace`, 'ok')
       const reader = session.output.getReader()
-      guestTermReader = reader
+      tab.guestReader = reader
       ;(async () => {
         try {
           for (;;) {
             const { value, done } = await reader.read()
             if (done) break
-            if (guestTerm === session && term && value?.length) term.write(value)
+            if (tab.guestSession === session && value?.length) tab.term?.write(value)
           }
         } catch (e) {
-          if (guestTerm === session) log('[terminal] guest output error: ' + (e?.message || e), 'err')
+          if (tab.guestSession === session) log('[terminal] guest output error: ' + (e?.message || e), 'err')
         }
       })()
       session.ended.then((end) => {
-        if (guestTerm !== session) return
-        guestTerm = null
-        guestTermReader = null
-        state.terminalConnected = false
+        if (tab.guestSession !== session) return
+        tab.guestSession = null
+        tab.guestReader = null
+        tab.connected = false
+        if (tab === activeTermTab) syncActiveTerminalState()
         const why = end.type === 'exit' ? `exit ${end.code}` : end.type === 'signal' ? `signal ${end.signal}` : String(end.type)
-        try { term?.write(`\r\n\x1b[33m[guest shell ended (${why}) — press New shell]\x1b[0m\r\n`) } catch {}
+        try { tab.term?.write(`\r\n\x1b[33m[guest shell ended (${why}) — press New shell]\x1b[0m\r\n`) } catch {}
       }, (e) => {
-        if (guestTerm !== session) return
-        guestTerm = null
-        guestTermReader = null
-        state.terminalConnected = false
-        state.terminalError = String(e?.message || e)
-        try { term?.write(`\r\n\x1b[31m[guest shell error: ${state.terminalError}]\x1b[0m\r\n`) } catch {}
+        if (tab.guestSession !== session) return
+        tab.guestSession = null
+        tab.guestReader = null
+        tab.connected = false
+        tab.error = String(e?.message || e)
+        if (tab === activeTermTab) syncActiveTerminalState()
+        try { tab.term?.write(`\r\n\x1b[31m[guest shell error: ${tab.error}]\x1b[0m\r\n`) } catch {}
       })
-      for (const data of termPending.splice(0)) {
-        guestTerm.write(data).catch((e) => log('[terminal] write failed: ' + (e?.message || e), 'err'))
+      for (const data of tab.pending.splice(0)) {
+        tab.guestSession.write(data).catch((e) => log('[terminal] write failed: ' + (e?.message || e), 'err'))
       }
     } catch (e) {
-      if (gen !== guestTermSeq) return
-      guestTermConnecting = false
-      state.terminalConnected = false
-      state.terminalError = String(e?.message || e)
+      if (gen !== tab.guestSeq) return
+      tab.guestConnecting = false
+      tab.connected = false
+      tab.error = String(e?.message || e)
+      if (tab === activeTermTab) syncActiveTerminalState()
       log('[terminal] guest shell failed: ' + (e?.stack || e), 'err')
-      try { term?.write(`\r\n\x1b[31m[guest shell unavailable: ${state.terminalError}]\x1b[0m\r\n`) } catch {}
+      try { tab.term?.write(`\r\n\x1b[31m[guest shell unavailable: ${tab.error}]\x1b[0m\r\n`) } catch {}
     }
   }
-  function connectTerminal() {
-    if (!term) return
-    if (workspaceMode) { connectGuestTerminal(); return }
-    const old = termWs
-    termWs = null
+  function connectTerminal(tab = activeTermTab) {
+    if (!tab?.term) return
+    if (workspaceMode) { connectGuestTerminal(tab); return }
+    const old = tab.ws
+    tab.ws = null
     if (old) { try { old.onclose = null; old.close() } catch {} }
     const proto = location.protocol === 'https:' ? 'wss' : 'ws'
+    const term = tab.term
     const ws = new WebSocket(`${proto}://${location.host}/live/terminal?tab=${encodeURIComponent(state.tabId)}&cols=${term.cols}&rows=${term.rows}`)
-    termWs = ws
+    tab.ws = ws
     ws.binaryType = 'arraybuffer'
     ws.onopen = () => {
-      if (termWs !== ws) return
-      state.terminalConnected = true
-      state.terminalError = null
-      sendTermResize()
-      for (const data of termPending.splice(0)) ws.send(termEncoder.encode(data))
+      if (tab.ws !== ws) return
+      tab.connected = true
+      tab.error = null
+      if (tab === activeTermTab) syncActiveTerminalState()
+      sendTermResize(tab)
+      for (const data of tab.pending.splice(0)) ws.send(termEncoder.encode(data))
     }
     ws.onmessage = (ev) => {
-      if (typeof ev.data === 'string') { try { term?.write(ev.data) } catch {}; return }
-      try { term?.write(new Uint8Array(ev.data)) } catch {}
+      if (typeof ev.data === 'string') { try { term.write(ev.data) } catch {}; return }
+      try { term.write(new Uint8Array(ev.data)) } catch {}
     }
     ws.onclose = () => {
-      if (termWs !== ws) return
-      termWs = null
-      state.terminalConnected = false
-      try { term?.write('\r\n\x1b[33m[terminal disconnected — press New shell]\x1b[0m\r\n') } catch {}
+      if (tab.ws !== ws) return
+      tab.ws = null
+      tab.connected = false
+      if (tab === activeTermTab) syncActiveTerminalState()
+      try { term.write('\r\n\x1b[33m[terminal disconnected — press New shell]\x1b[0m\r\n') } catch {}
     }
-    ws.onerror = () => { state.terminalError = 'terminal websocket error'; state.terminalConnected = false }
+    ws.onerror = () => {
+      tab.error = 'terminal websocket error'
+      tab.connected = false
+      if (tab === activeTermTab) syncActiveTerminalState()
+    }
   }
-  function ensureTerminal() {
-    if (term) return term
+  function createTerminalTab() {
     const TerminalCtor = window.Terminal
     const FitCtor = window.FitAddon?.FitAddon
     if (!TerminalCtor || !FitCtor) {
@@ -1409,7 +1480,13 @@ while (defined(my $line = <STDIN>)) {
       log('[terminal] xterm assets failed to load', 'err')
       return null
     }
-    term = new TerminalCtor({
+    const n = ++termTabSeq
+    const id = 'term-' + n
+    const pane = document.createElement('div')
+    pane.className = 'term-pane'
+    pane.dataset.termId = id
+    $('terminal').append(pane)
+    const term = new TerminalCtor({
       cursorBlink: true,
       fontSize: 12.5,
       fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
@@ -1417,44 +1494,62 @@ while (defined(my $line = <STDIN>)) {
       scrollback: 5000,
       allowProposedApi: false,
     })
-    termFit = new FitCtor()
-    term.loadAddon(termFit)
-    term.open($('terminal'))
-    term.onData((data) => termSend(data))
-    term.onResize(() => sendTermResize())
-    state.term = term
-    state.getTerminalText = () => {
-      if (!term) return ''
-      const b = term.buffer.active
-      const out = []
-      for (let i = 0; i < b.length; i++) out.push(b.getLine(i)?.translateToString(true) || '')
-      while (out.length && !out[out.length - 1]) out.pop()
-      return out.join('\n')
+    const fit = new FitCtor()
+    term.loadAddon(fit)
+    term.open(pane)
+    const tab = {
+      id, label: `Shell ${n}`, pane, term, fit,
+      ws: null, pending: [], connected: false, error: null,
+      guestSession: null, guestReader: null, guestConnecting: false, guestSeq: 0,
     }
+    term.onData((data) => termSend(data, tab))
+    term.onResize(() => sendTermResize(tab))
+    termTabs.push(tab)
     if (workspaceMode) term.write('\x1b[2m[connecting to in-browser Linux guest shell…]\x1b[0m\r\n')
-    connectTerminal()
-    return term
+    return tab
+  }
+  function ensureTerminal() {
+    if (!termTabs.length) {
+      const tab = createTerminalTab()
+      if (!tab) return null
+      activateTerminalTab(tab)
+      connectTerminal(tab)
+      return tab.term
+    }
+    if (!activeTermTab) activateTerminalTab(termTabs[0])
+    return activeTermTab?.term || null
+  }
+  function openNewTerminalTab() {
+    ensureTerminal()
+    const tab = createTerminalTab()
+    if (!tab) return null
+    activateTerminalTab(tab, { focus: true })
+    connectTerminal(tab)
+    return tab
   }
   function openTerminal() {
     document.body.classList.remove('logs-open')
     document.body.classList.add('terminal-open')
     ensureTerminal()
-    requestAnimationFrame(() => { fitTerminal(); term?.focus() })
+    requestAnimationFrame(() => { fitTerminal(); activeTermTab?.term?.focus() })
   }
   function closeTerminal() {
     document.body.classList.remove('terminal-open')
   }
+  state.getTerminalText = () => termBufferText(activeTermTab)
+  state.getTerminalTabs = () => termTabs.map((tab) => ({
+    id: tab.id, label: tab.label, active: tab === activeTermTab,
+    connected: !!tab.connected, pid: tab.guestSession?.pid ?? null, pts: tab.guestSession?.pts ?? null,
+  }))
   $('term-toggle').addEventListener('click', () => {
     if (document.body.classList.contains('terminal-open')) closeTerminal()
     else openTerminal()
   })
   $('term-close').addEventListener('click', closeTerminal)
-  $('term-clear').addEventListener('click', () => { term?.clear(); term?.focus() })
+  $('term-clear').addEventListener('click', () => { activeTermTab?.term?.clear(); activeTermTab?.term?.focus() })
   $('term-reconnect').addEventListener('click', () => {
-    ensureTerminal()
-    termPending = []
-    connectTerminal()
-    term?.focus()
+    const tab = openNewTerminalTab()
+    if (tab) requestAnimationFrame(() => { if (activeTermTab === tab) tab.term?.focus() })
   })
   for (const id of ['hint-build', 'hint-run']) {
     $(id).addEventListener('click', () => {
@@ -1819,9 +1914,9 @@ sudo -n ps -ww -eo pid,comm,args | awk '
     $('hint-note').textContent = 'guest edits → browser live reload'
     $('term-toggle').title = 'Toggle in-browser guest terminal'
     $('term-toggle').setAttribute('aria-label', 'Toggle in-browser guest terminal')
-    $('term-reconnect').title = 'Start a fresh in-guest shell'
+    $('term-reconnect').title = 'Open a new in-guest terminal'
     ensureTerminal()
-    requestAnimationFrame(() => { fitTerminal(); term?.focus() })
+    requestAnimationFrame(() => { fitTerminal(); activeTermTab?.term?.focus() })
   } else {
     $('term-subtitle').textContent = 'local shell · repo root · xcodebuild ready'
     $('term-toggle').title = 'Toggle host terminal (local shell)'

@@ -478,7 +478,8 @@ synced display surfaces in `simfb.c`.
   `vm.spawn('/bin/bash', ['-i'], { cwd: '/workspace', user: 'user', cols, rows,
   env: { TERM: 'xterm-256color', … } })`; `session.output` feeds xterm.js,
   `session.write` sends keyboard input, `session.resize` updates `stty size`,
-  and **New shell** kills the old session and spawns a fresh one (no host shell
+  and **New shell** opens an additional terminal tab with its own xterm.js instance and guest
+  `PtySession` (earlier shells stay alive and are selectable from the tab strip; no host shell
   or `/live/terminal` WebSocket is used). `/workspace` is mounted by
   `public/live-runtime.mjs` from `makeWorkspaceFs` (`public/live-fs.mjs`), a
   writable 9p Fs backed directly by the local server's `/fs/*` GET/POST
@@ -535,7 +536,10 @@ synced display surfaces in `simfb.c`.
     `RnFixes.m` swizzles `RCTViewComponentView.invalidateLayer` so rounded borders use native
     CoreAnimation borders and shrinks any remaining auxiliary border image below the simulator
     CoreAnimation CGImage-contents limit (layer contents images whose pixel buffers cross the
-    4 KiB threshold, i.e. >=1024 RGBA pixels, make the app's frames freeze/drop).
+    4 KiB threshold, i.e. >=1024 RGBA pixels, make the app's frames freeze/drop). It also
+    swizzles `UIScrollView.layoutSubviews` and strips iOS 26+'s private `ScrollEdgeEffect` /
+    `BackdropView` / `LumaTracker` overlay views: their `CABackdropLayer` layers freeze frame
+    delivery in this simulator, leaving ScrollView-based apps blank.
   - `SceneDelegate.bundleURL()` prefers `/Volumes/SystemRoot/work/rn/index.bundle`; a 0.25 s
     `DispatchSourceTimer` reads `/Volumes/SystemRoot/work/rn/reload.token` and, when it changes,
     calls `RCTTriggerReloadCommandListeners("simuweb live reload")` (new-arch `RCTHost` reloads
@@ -574,8 +578,9 @@ synced display surfaces in `simfb.c`.
     `clang`/`swift-frontend`/`ld` into the WASM guest (option 1) remains the next step for native
     edits. JS/TS edits need no native rebuild. Verified end-to-end by `node test/lean-rn-live.mjs`
     (workspace layout, in-guest Linux shell probe in `/workspace`, RN boot with the browser
-    packager, in-guest terminal edit of `App.tsx`, incremental browser rebuild, native reload and
-    repainted background). Guest internet + BrowserDemo verified by
+    packager, separate terminal tabs for **New shell**, in-guest terminal edit of `App.tsx`,
+    incremental browser rebuild, native reload, repainted background, and a ScrollView
+    regression reload). Guest internet + BrowserDemo verified by
     `node test/lean-network-browser.mjs` (eth0/DHCP/DNS, guest curl HTTP 200 through `/live/wisp`,
     `URLSession` HTTP 200 from inside `BrowserDemo.app` exercising guest `mDNSResponder` DNS + TLS,
     and browser-keyboard typing/backspace/Return editing the URL field to

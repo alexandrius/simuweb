@@ -32,11 +32,13 @@ JavaScript edits reload live.
 
 `node_modules/`, CocoaPods and build outputs are gitignored; the project
 sources, lockfile, `SceneDelegate.swift`, app-local FJCVTZS emulation
-(`LiveTrapFix.c`) and the Fabric border-rendering shim (`RnFixes.m`) are
+(`LiveTrapFix.c`) and the Fabric rendering shim (`RnFixes.m`) are
 versioned so the native shell can be regenerated from source.
 
 `LiveTrapFix.c` handles Hermes's ARMv8.3 FJCVTZS instruction under the
 simulator. `RnFixes.m` works around a CoreAnimation image-contents limit in
 this runner (layers with CGImage contents >= 4 KiB freeze app frames): it
 keeps Fabric's border/background rendering on native CoreAnimation layers and
-shrinks any remaining large auxiliary border images below the limit.
+shrinks any remaining large auxiliary border images below the limit. It also
+strips iOS 26+ `UIScrollView` scroll-edge-effect backdrop overlay views, whose
+`CABackdropLayer` layers freeze frame delivery for ScrollView screens.

@@ -82,8 +82,8 @@ No backend VM, no video streaming, and no HTML imitations of the apps: **UIKit D
       (`vm.spawn('/bin/bash', …)`, `cwd=/workspace`), not a local host shell. Output streams into
       xterm.js, input and resize events go back over vsock/kwtty, and `/workspace` writes go
       straight to `workspaces/ReactNativeDemo/` (writable HTTP-backed 9p mount) so the
-      browser-side RN bundler picks them up immediately. **New shell** starts a fresh in-guest
-      shell.
+      browser-side RN bundler picks them up immediately. **New shell** opens another terminal tab
+      with its own in-guest shell; earlier shells stay alive in the tab strip.
     - **Classic `?setup=0` / `?workspace=0`**: the `Terminal` button opens a local host PTY at the
       repo root over a same-origin WebSocket. `simuweb build samples/AnimationDemo` runs
       `xcodebuild` for the iOS Simulator (`arm64`, `Release`), streams build output into the
@@ -223,8 +223,11 @@ paths before rebuilding. No guest Node download or guest Metro startup is needed
 reaches the RN app in about 15 s even with the full snapshot restore. `node_modules/` is still
 installed on the host as the workspace's JS dependency tree mirrored over 9p. The ~14 MB Release
 prebuilt app lives under gitignored `artifacts/prebuilt/`; the workspace sources, Podfile.lock,
-`SceneDelegate.swift`, app-local FJCVTZS shim (`LiveTrapFix.c`) and Fabric border-rendering shim
-(`RnFixes.m`) are versioned so it can be rebuilt.
+`SceneDelegate.swift`, app-local FJCVTZS shim (`LiveTrapFix.c`) and Fabric rendering shim
+(`RnFixes.m`) are versioned so it can be rebuilt. `RnFixes.m` keeps rounded borders on native
+CoreAnimation layers, shrinks auxiliary border images below the simulator's CGImage-contents
+limit, and strips iOS 26+ `UIScrollView` scroll-edge-effect backdrop overlays whose
+`CABackdropLayer` layers freeze app frame delivery in this simulator.
 
 ### Build the sample apps
 
@@ -389,13 +392,17 @@ Latest local iOS 27.3 (24C64) result with the WebGPU `m2w` snapshot (snapshots a
 React Native live workspace check (`node test/lean-rn-live.mjs`):
 
 - Default `/live.html` opens with the in-browser Linux guest xterm terminal left of the simulator
-  stage and the prebuilt RN app running on the right. The test verifies the terminal is the guest
-  Linux shell (`uname -s` → `Linux`, `id -un` → `user`, `cwd` → `/workspace`).
+  stage and the prebuilt RN app on the right. The test verifies the terminal is the guest
+  Linux shell (`uname -s` → `Linux`, `id -un` → `user`, `cwd` → `/workspace`), that **New shell**
+  opens a separate terminal tab/session without killing the first shell, and that switching tabs
+  returns to the original interactive shell.
 - Clicking the simulator canvas moves keyboard focus off the guest terminal onto the canvas
   (`document.activeElement.id === 'screen'`).
 - Editing `App.tsx` from the in-guest terminal (as a harness would) changes the host workspace
   file, updates the page's workspace fingerprint, the in-tab browser bundler rebuilds the bundle
   incrementally, the native reload watcher fires, and the simulator repaints with the edited UI.
+- A ScrollView regression reload verifies a `ScrollView` screen paints instead of freezing on the
+  iOS 26 scroll-edge-effect backdrop layers.
 
 Guest internet / Browser Demo check (`node test/lean-network-browser.mjs`):
 
